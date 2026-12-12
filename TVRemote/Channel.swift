@@ -1,0 +1,113 @@
+import Foundation
+import Network
+import Security
+
+// All callbacks run on the main queue. Cancelling detaches stale callbacks before reconnect.
+@MainActor
+final class Channel {
+    private let connection: NWConnection
+    private var reader = FrameReader()
+    private final class Verification {
+        var certificate: Data?
+        var changed = false
+    }
+    private let verification = Verification()
+    private var closed = false
+    var onReady: ((Data) -> Void)?
+    var onMessage: ((Message) throws -> Void)?
+    var onFailure: ((String) -> Void)?
+
+    init(tv: Television, pairing: Bool, identity: RemoteIdentity) throws {
+        let tls = NWProtocolTLS.Options()
+        let options = tls.securityProtocolOptions
+        sec_protocol_options_set_local_identity(options, try identity.tlsIdentity())
+        sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
+        let expected = identity.pinnedServer
+        guard pairing || expected != nil else { throw RemoteError.changedTV }
+        let tcp = NWProtocolTCP.Options()
+        tcp.enableKeepalive = true
+        tcp.keepaliveIdle = 15
+        tcp.keepaliveInterval = 5
+        tcp.keepaliveCount = 3
+        let port = pairing ? 6467 : tv.port
+        guard let endpointPort = NWEndpoint.Port(rawValue: port) else { throw RemoteError.invalidPacket }
+        sec_protocol_options_set_verify_block(options, { [verification] _, trust, complete in
+            let trust = sec_trust_copy_ref(trust).takeRetainedValue()
+            guard let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
+                  let leaf = chain.first else { complete(false); return }
+            let cert = SecCertificateCopyData(leaf) as Data
+            guard (try? RemoteIdentity.publicNumbers(cert)) != nil else { complete(false); return }
+            // The first connection is authenticated by the on-screen code. All later
+            // control connections must present the same certificate.
+            guard pairing || cert == expected else {
+                verification.changed = true
+                complete(false)
+                return
+            }
+            verification.certificate = cert
+            complete(true)
+        }, .main)
+        connection = NWConnection(host: NWEndpoint.Host(tv.host), port: endpointPort,
+                                  using: NWParameters(tls: tls, tcp: tcp))
+    }
+
+    func start() {
+        connection.stateUpdateHandler = { [weak self] state in
+            MainActor.assumeIsolated {
+                guard let self, !self.closed else { return }
+                switch state {
+                case .ready:
+                    guard let peer = self.verification.certificate else { self.fail("無法驗證電視身分。"); return }
+                    self.onReady?(peer)
+                    self.receive()
+                case .failed(let error):
+                    self.fail(self.verification.changed ? RemoteError.changedTV.localizedDescription :
+                                "連線失敗，請檢查 Wi-Fi 或重新配對。\n\(error.localizedDescription)")
+                default: break
+                }
+            }
+        }
+        connection.start(queue: .main)
+    }
+
+    func send(_ payload: Data) {
+        guard !closed else { return }
+        connection.send(content: Wire.frame(payload), completion: .contentProcessed { [weak self] error in
+            MainActor.assumeIsolated {
+                if error != nil { self?.fail("傳送失敗，請重新連線。") }
+            }
+        })
+    }
+
+    private func receive() {
+        guard !closed else { return }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, done, error in
+            MainActor.assumeIsolated {
+                guard let self, !self.closed else { return }
+                do {
+                    if let data {
+                        for frame in try self.reader.append(data) where !self.closed {
+                            try self.onMessage?(Message(frame))
+                        }
+                    }
+                    if done || error != nil { self.fail("電視已中斷連線，請重試或重新配對。") }
+                    else { self.receive() }
+                } catch {
+                    self.fail(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func fail(_ reason: String) {
+        guard !closed else { return }
+        close()
+        onFailure?(reason)
+    }
+
+    func close() {
+        closed = true
+        connection.stateUpdateHandler = nil
+        connection.cancel()
+    }
+}

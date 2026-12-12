@@ -1,0 +1,112 @@
+import SwiftUI
+
+struct DeviceSheet: View {
+    let remote: Remote
+    @Environment(\.dismiss) private var dismiss
+    @State private var address = ""
+    @State private var code = ""
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if remote.busy {
+                    Section(remote.selected?.name ?? "電視") {
+                        if remote.state == .code {
+                            TextField("電視畫面上的 6 碼", text: $code)
+                                .font(.title2.monospaced()).keyboardType(.asciiCapable)
+                                .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                                .focused($editing).accessibilityIdentifier("code")
+                                .onChange(of: code) { _, value in
+                                    code = String(value.uppercased().filter { $0.isHexDigit }.prefix(6))
+                                }
+                                .onAppear { editing = true }
+                            Button("確認配對") { remote.submit(code) }.disabled(code.count != 6)
+                        } else {
+                            HStack { ProgressView(); Text(remote.status) }
+                        }
+                        Button("取消連線", role: .cancel) { remote.disconnect(); code = "" }
+                    }
+                } else {
+                    if let tv = remote.selected {
+                        Section(tv.name) {
+                            if remote.online {
+                                Button("中斷連線") { remote.disconnect() }
+                            } else {
+                                Button("重新連線") { remote.connect(tv) }
+                            }
+                            Button("重新配對") { code = ""; remote.connect(tv, pairAgain: true) }
+                        }
+                    }
+                    Section {
+                        ForEach(remote.discovery.devices) { tv in
+                            Button { remote.connect(tv) } label: {
+                                Label(tv.name, systemImage: "tv").frame(maxWidth: .infinity, alignment: .leading)
+                            }.accessibilityIdentifier("tv-\(tv.name)")
+                        }
+                        if let problem = remote.discovery.problem {
+                            Text(problem)
+                            Link("開啟設定", destination: URL(string: UIApplication.openSettingsURLString)!)
+                        } else if remote.discovery.devices.isEmpty {
+                            HStack { ProgressView(); Text("正在搜尋附近的電視…") }
+                        }
+                        Button("重新搜尋") { remote.discovery.start() }
+                    } header: { Text("區域網路") } footer: {
+                        Text("請連上與電視相同的 Wi-Fi，並允許 TVRemote 存取區域網路。")
+                    }
+                    Section("手動連線") {
+                        TextField("電視的 IP 位址", text: $address).keyboardType(.asciiCapable)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .accessibilityIdentifier("address")
+                        Button("用 IP 連線") {
+                            if let tv = Television.manual(address) { remote.connect(tv) }
+                        }.disabled(Television.manual(address) == nil)
+                    }
+                }
+                if let error = remote.error { Text(error).foregroundStyle(.red) }
+                Section {
+                    Text("音量、靜音和電源由 Google TV 處理。若原廠遙控器使用紅外線，請改用電視支援的 HDMI-CEC 或 Chromecast 音量控制。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(remote.busy ? "連接電視" : "選擇電視")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("關閉") {
+                        if remote.busy { remote.disconnect() }
+                        dismiss()
+                    }
+                }
+            }
+            .interactiveDismissDisabled(remote.busy)
+            .onChange(of: remote.state) { _, new in if new != .code { code = "" } }
+        }
+    }
+}
+
+struct KeyboardSheet: View {
+    let remote: Remote
+    @State private var value = ""
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("輸入文字", text: $value, axis: .vertical).focused($editing)
+                        .lineLimit(1...4).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    Button("傳送文字") { remote.type(value); value = "" }.disabled(value.isEmpty)
+                } footer: { Text("請先在電視選取輸入欄位。部分 App 只接受螢幕鍵盤。") }
+                Section {
+                    Button("刪除一字") { remote.send(.delete) }
+                    Button("送出 Enter") { remote.send(.enter) }
+                }
+            }
+            .navigationTitle("電視鍵盤").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("完成") { dismiss() } }
+            .onAppear { editing = true }
+        }
+    }
+}

@@ -1,0 +1,56 @@
+# TVRemote 輕觸遙控器
+
+用 iPhone 或 iPad 在家中 Wi-Fi 操作 Chromecast with Google TV。支援 iOS 與 iPadOS 17 以上，採用 SwiftUI，無廣告、訂閱、分析服務或雲端後端。
+
+TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. It uses Android TV Remote Service v2 on your local network. No ads, accounts, analytics or cloud backend.
+
+## 第一次連線
+
+1. 讓手機或平板和 Chromecast 連上能彼此通訊的同一個區域網路。開啟 App，允許「區域網路」存取。
+2. 點「選擇電視」，選取電視名稱。找不到時按「重新搜尋」，或輸入 Chromecast 的 IP 位址。
+3. 電視顯示配對碼後，在 App 輸入 6 碼（0–9、A–F），按「確認配對」。每部手機、平板各自配對。
+4. 看到綠點和「已連線」後，按方向鍵與 OK。下次啟動會嘗試連回上次成功連線的裝置。
+
+**未連線時**，先確認電視已喚醒、網路沒有隔離裝置，且系統設定允許 App 存取區域網路，再按「重連」。若電視身分變更，先確認選對電視才按「重新配對」。手動 IP 和自動搜尋使用不同的識別方式，切換時可能要再配對一次。
+
+## 操作與限制
+
+| 功能 | 操作方式 |
+| --- | --- |
+| 選片與播放 | 按方向鍵、OK、返回、首頁、播放／暫停。左右、倒轉和快轉可按住連發。 |
+| 觸控板 | 輕點確認。上下滑動一次移一格，左右依滑動距離連發。滑到左右邊緣按住可持續移動，放開停止。 |
+| 調整進度 | 先讓播放器選到進度條再左右滑。App 傳送方向鍵，步幅與選片時能移幾格由電視上的 App 決定。 |
+| 音量與靜音 | 以 Google TV 回報為準。紅底斜線表示已靜音，聲波表示未靜音，單獨喇叭表示尚未收到狀態。 |
+| 鍵盤 | 在電視選取文字欄位後，開啟鍵盤輸入並傳送。部分 App 只接受螢幕鍵盤。 |
+| 電源、輸入來源與捷徑 | 電源和輸入切換受裝置、待機與 HDMI-CEC 支援限制。YouTube 與 Netflix 由電視端的 App 處理連結。 |
+
+手機不會發送原廠遙控器的紅外線訊號。若實體遙控器直接控制電視或擴大機，Google TV 可能無法得知它們的音量或靜音狀態。可參考 [Google 音量控制說明](https://support.google.com/chromecast/answer/10094150?hl=zh-Hant)。
+
+## 建置與測試
+
+用 Xcode 開啟 [TVRemote.xcodeproj](TVRemote.xcodeproj)，選取 TVRemote 和 iPhone 或 iPad 模擬器即可執行。專案已包含共用 Scheme，正常建置不需要先安裝 XcodeGen。
+
+若要裝到自己的裝置，請在 Xcode 登入 Apple 開發者帳號，並在專案內建立 `Config/Local.xcconfig`。將下列範例換成自己的開發團隊 ID 和唯一的 App 識別碼，再選取裝置執行。
+
+```xcconfig
+DEVELOPMENT_TEAM = YOURTEAMID
+TVREMOTE_BUNDLE_ID = com.example.yourname.TVRemote
+```
+
+[Config/Signing.xcconfig](Config/Signing.xcconfig) 會自動載入本機覆寫值。Git 已忽略 `Config/Local.xcconfig`。為了沿用配對資料，更新時請維持相同的開發團隊與 App 識別碼。
+
+在專案根目錄執行以下指令。這組指令使用 Xcode 27.2 與 iOS 27.2 模擬器，其他環境請改成已安裝的模擬器名稱。
+
+```sh
+xcodebuild -project TVRemote.xcodeproj -scheme TVRemote -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO test
+```
+
+修改建置設定、來源清單或 Info.plist 時，先編輯 [project.yml](project.yml)，再以 XcodeGen 2.49.1 執行 `xcodegen generate`，一併檢查產生的專案與 plist 差異。
+
+[架構、狀態轉移與驗證範圍](docs/verification.md) 包含通訊協定、配對安全、效能量測與實機驗收重點。
+
+## 回報問題與授權
+
+歡迎回報電視型號、Android TV Remote Service 版本、操作步驟和實際結果。請先移除配對碼、IP 位址、憑證、帳號與私人畫面。
+
+本專案採用 [MIT License](LICENSE)。TVRemote 為獨立開發的非官方專案。產品名稱和商標屬於各自的權利人。

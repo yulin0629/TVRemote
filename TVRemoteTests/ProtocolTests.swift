@@ -1,0 +1,104 @@
+import XCTest
+@testable import TVRemote
+
+final class ProtocolTests: XCTestCase {
+    // Expected wire bytes generated independently with androidtvremote2 0.3.3.
+    func testPairingAndDirections() throws {
+        XCTAssertEqual(Pairing.request.hex, "080210c80152150a0961747672656d6f74651208545652656d6f7465")
+        let keys: [TVKey] = [.up, .down, .left, .right, .ok, .mute, .input]
+        XCTAssertEqual(keys.map { $0.packet.hex }, ["520408131003", "520408141003", "520408151003",
+                                                  "520408161003", "520408171003", "520508a4011003", "520508b2011003"])
+        let client = Data([1, 2, 3])
+        let server = Data([4, 5, 6])
+        let secret = try Pairing.proof(code: "E300ab", client: client, server: server)
+        XCTAssertEqual(try Message(secret).child(40)?.fields[1]?.hex,
+                       "e31109babfec67668bc36c3c55685283c2ffa774b4d13f4abca2d528702de1b5")
+        for invalid in ["0000ab", "E30ab", "00+-ab"] {
+            XCTAssertThrowsError(try Pairing.proof(code: invalid, client: client, server: server))
+        }
+    }
+
+    func testStreamBoundaries() throws {
+        let first = Data(repeating: 5, count: 260)
+        let bytes = Wire.frame(first) + Wire.frame(TVKey.ok.packet)
+        for split in 0...bytes.count {
+            var reader = FrameReader()
+            let head = try reader.append(bytes.prefix(split))
+            let tail = try reader.append(bytes.dropFirst(split))
+            XCTAssertEqual(head + tail, [first, TVKey.ok.packet])
+        }
+        var reader = FrameReader()
+        XCTAssertThrowsError(try reader.append(Data(repeating: 255, count: 10)))
+        XCTAssertThrowsError(try Message(Data([10, 11, 12])))
+    }
+
+    func testNegotiationAndPing() throws {
+        var session = ControlSession()
+        let config = try Message(Data([10, 2, 8, 15]))
+        let reply = try XCTUnwrap(session.receive(config))
+        XCTAssertEqual(try Message(reply).child(1)?.numbers[1], 7)
+        XCTAssertFalse(session.started)
+        XCTAssertEqual(try session.receive(Message(Data([18, 0])))?.hex, "12020807")
+        XCTAssertEqual(try session.receive(Message(Data([66, 3, 8, 128, 1])))?.hex, "4a03088001")
+        _ = try session.receive(Message(Data([194, 2, 0])))
+        XCTAssertTrue(session.started)
+        XCTAssertFalse(session.features.contains(.volume))
+    }
+
+    func testMuteFollowsVolumeReports() throws {
+        var session = ControlSession()
+        XCTAssertNil(session.isMuted)
+        _ = try session.receive(Message(Data([0x92, 3, 6, 48, 25, 56, 8, 64, 1])))
+        XCTAssertEqual(session.isMuted, true)
+        _ = try session.receive(Message(Data([66, 3, 8, 128, 1])))
+        XCTAssertEqual(session.isMuted, true)
+        // Same volume level, with the default false flag omitted.
+        _ = try session.receive(Message(Data([0x92, 3, 4, 48, 25, 56, 8])))
+        XCTAssertEqual(session.isMuted, false)
+    }
+
+    func testFocusedFieldAndAppLink() throws {
+        var session = ControlSession()
+        let focus = Data([0xa2, 1, 9, 10, 3, 8, 0xc1, 2, 18, 2, 8, 19])
+        _ = try session.receive(Message(focus))
+        XCTAssertEqual(session.text("台灣").hex, "aa011708c10210131a100801120c080210021a06e58fb0e781a3")
+        XCTAssertEqual(ControlSession.launch("netflix://").hex, "d2050c0a0a6e6574666c69783a2f2f")
+    }
+
+    func testKeyboardUsesLatestBatchUntilFocusProvidesCounters() throws {
+        var session = ControlSession()
+        let first = try Message(Data([0xaa, 1, 4, 8, 1, 16, 2]))
+        let next = try Message(Data([0xaa, 1, 4, 8, 3, 16, 4]))
+        _ = try session.receive(first)
+        _ = try session.receive(next)
+        XCTAssertEqual(session.text("a").hex, "aa0111080310041a0b08011207080110011a0161")
+
+        _ = try session.receive(Message(Data([0xa2, 1, 9, 10, 3, 8, 0xc1, 2, 18, 2, 8, 19])))
+        _ = try session.receive(first)
+        XCTAssertEqual(session.text("a").hex, "aa011208c10210131a0b08011207080110011a0161")
+        _ = try session.receive(Message(Data([0xa2, 1, 0])))
+        XCTAssertEqual(try Message(session.text("a")).child(21)?.numbers[1] ?? 0, 0)
+    }
+
+    func testKeychainRoundTrip() throws {
+        let id = "test-" + UUID().uuidString
+        defer {
+            let query: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "TVRemote.v2.identity",
+                                          kSecAttrAccount: id]
+            SecItemDelete(query as CFDictionary)
+        }
+        var identity = try RemoteIdentity.generate()
+        let key = try RemoteIdentity.publicNumbers(identity.certificate)
+        XCTAssertEqual(key.count, 259)
+        XCTAssertEqual(key.suffix(3), Data([1, 0, 1]))
+        identity.pinnedServer = identity.certificate
+        try identity.save(id)
+        let restored = try XCTUnwrap(RemoteIdentity.load(id))
+        XCTAssertEqual(restored.pinnedServer, identity.certificate)
+        XCTAssertNoThrow(try restored.tlsIdentity())
+    }
+}
+
+private extension Data {
+    var hex: String { map { String(format: "%02x", $0) }.joined() }
+}

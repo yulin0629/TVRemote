@@ -1,0 +1,186 @@
+import Foundation
+import Observation
+
+@Observable
+@MainActor
+final class Remote {
+    enum State: Equatable {
+        case offline, connecting, pairing, code, verifying, online
+    }
+
+    let discovery = Discovery()
+    private(set) var state = State.offline
+    private(set) var selected: Television?
+    private(set) var error: String?
+    private(set) var control = ControlSession()
+    private var channel: Channel?
+    @ObservationIgnored private var pairingTask: Task<Void, Never>?
+    private var timeout: DispatchWorkItem?
+    private var identity: RemoteIdentity?
+    private var expectedReply = 0
+    private var reconnectWhenActive = false
+
+    var online: Bool { state == .online }
+    var busy: Bool { state != .offline && !online }
+    var status: String {
+        switch state {
+        case .offline: return "未連線"
+        case .connecting: return "連線中"
+        case .pairing: return "正在取得配對碼"
+        case .code: return "等待配對碼"
+        case .verifying: return "驗證中"
+        case .online: return "已連線"
+        }
+    }
+
+    func resume() {
+        discovery.start()
+        guard state == .offline else { return }
+        if reconnectWhenActive, let selected {
+            connect(selected)
+        } else if selected == nil, let data = UserDefaults.standard.data(forKey: "lastTV"),
+                  let last = try? JSONDecoder().decode(Television.self, from: data) {
+            connect(last, savedOnly: true)
+        }
+        reconnectWhenActive = false
+    }
+
+    func suspend() {
+        discovery.stop()
+        reconnectWhenActive = online || state == .connecting
+        disconnect()
+    }
+
+    func disconnect(_ reason: String? = nil) {
+        pairingTask?.cancel()
+        pairingTask = nil
+        timeout?.cancel()
+        channel?.close()
+        channel = nil
+        identity = nil
+        control = ControlSession()
+        state = .offline
+        error = reason
+    }
+
+    func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
+        disconnect()
+        selected = tv
+        state = .connecting
+        do {
+            if !pairAgain, let saved = try RemoteIdentity.load(tv.id), saved.pinnedServer != nil {
+                try open(tv, saved, pairing: false)
+                return
+            }
+            guard !savedOnly else { disconnect(); return }
+            state = .pairing
+            // RSA generation may take several hundred milliseconds.
+            pairingTask = Task { @MainActor [weak self] in
+                guard !Task.isCancelled else { return }
+                let result = await Task.detached { Result { try RemoteIdentity.generate() } }.value
+                // A retry for the same TV can start while the old RSA key is being generated.
+                guard let self, !Task.isCancelled else { return }
+                self.pairingTask = nil
+                do { try self.open(tv, result.get(), pairing: true) }
+                catch { self.disconnect(error.localizedDescription) }
+            }
+        } catch { disconnect(error.localizedDescription) }
+    }
+
+    private func open(_ tv: Television, _ credentials: RemoteIdentity, pairing: Bool) throws {
+        let connection = try Channel(tv: tv, pairing: pairing, identity: credentials)
+        channel = connection
+        connection.onFailure = { [weak self] in self?.disconnect($0) }
+        if pairing {
+            identity = credentials
+            connection.onReady = { [weak self] peer in
+                self?.identity?.pinnedServer = peer
+                self?.expectedReply = 11
+                self?.channel?.send(Pairing.request)
+            }
+            connection.onMessage = { [weak self] in try self?.pair($0, tv: tv) }
+        } else {
+            connection.onMessage = { [weak self] message in
+                guard let self else { return }
+                if message.fields[3] != nil {
+                    self.error = "電視未接受此操作。"
+                    return
+                }
+                if let reply = try self.control.receive(message) { self.channel?.send(reply) }
+                if self.control.started && !self.online {
+                    self.timeout?.cancel()
+                    self.state = .online
+                    UserDefaults.standard.set(try JSONEncoder().encode(tv), forKey: "lastTV")
+                }
+            }
+        }
+        deadline()
+        connection.start()
+    }
+
+    private func deadline(_ seconds: Double = 15) {
+        timeout?.cancel()
+        let timer = DispatchWorkItem { [weak self] in
+            self?.disconnect("等待電視回應逾時，請確認裝置在同一個 Wi-Fi 後重試。")
+        }
+        timeout = timer
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: timer)
+    }
+
+    private func pair(_ message: Message, tv: Television) throws {
+        guard message.numbers[2] == 200 else { throw RemoteError.pairingRejected }
+        guard message.numbers[1] == 2, message.fields[expectedReply] != nil else {
+            throw RemoteError.invalidPacket
+        }
+        switch expectedReply {
+        case 11:
+            expectedReply = 20
+            channel?.send(Pairing.options)
+        case 20:
+            expectedReply = 31
+            channel?.send(Pairing.configuration)
+        case 31:
+            expectedReply = 0
+            state = .code
+            deadline(120)
+        case 41:
+            guard state == .verifying, let identity else { throw RemoteError.invalidPacket }
+            try identity.save(tv.id)
+            disconnect()
+            state = .connecting
+            try open(tv, identity, pairing: false)
+        default: throw RemoteError.invalidPacket
+        }
+    }
+
+    func submit(_ code: String) {
+        guard state == .code, let identity, let peer = identity.pinnedServer else { return }
+        do {
+            let packet = try Pairing.proof(code: code, client: RemoteIdentity.publicNumbers(identity.certificate),
+                                           server: RemoteIdentity.publicNumbers(peer))
+            error = nil
+            expectedReply = 41
+            state = .verifying
+            deadline()
+            channel?.send(packet)
+        } catch { self.error = error.localizedDescription }
+    }
+
+    func send(_ key: TVKey) {
+        guard online else { return }
+        error = nil
+        channel?.send(key.packet)
+    }
+
+    func launch(_ link: String) {
+        guard online, control.features.contains(.links) else { return }
+        error = nil
+        channel?.send(ControlSession.launch(link))
+    }
+
+    func type(_ value: String) {
+        guard online, control.features.contains(.ime), !value.isEmpty else { return }
+        error = nil
+        channel?.send(control.text(value))
+    }
+}
