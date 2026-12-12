@@ -1,0 +1,392 @@
+import Foundation
+import Observation
+
+// YouTube's BrowserChannel frames contain a decimal length line and a JSON batch.
+private struct LoungeFrames {
+    private var buffer = Data()
+    private var expected: Int?
+
+    mutating func push(_ byte: UInt8) throws -> [[Any]] {
+        if expected == nil && byte == 10 {
+            guard !buffer.isEmpty else { return [] }
+            guard let count = Int(String(decoding: buffer, as: UTF8.self)), (1...524288).contains(count)
+            else { throw URLError(.cannotParseResponse) }
+            expected = count
+            buffer.removeAll(keepingCapacity: true)
+            return []
+        }
+        if expected == nil, !(48...57).contains(byte) || buffer.count >= 6 {
+            throw URLError(.cannotParseResponse)
+        }
+        buffer.append(byte)
+        guard buffer.count == expected else { return [] }
+        guard let batch = try JSONSerialization.jsonObject(with: buffer) as? [[Any]]
+        else { throw URLError(.cannotParseResponse) }
+        expected = nil
+        buffer.removeAll(keepingCapacity: true)
+        return batch
+    }
+}
+
+// Session parameters must never follow redirects or persist in a shared cache.
+private final class LoungeDelegate: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+@MainActor
+private final class LoungeChannel {
+    private let session: URLSession
+    private var parameters: [String: String] = [:]
+    private var rid = 1
+    private var lastEvent = -1
+    private var bound = false
+
+    init() {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        config.timeoutIntervalForRequest = 12
+        session = URLSession(configuration: config, delegate: LoungeDelegate(), delegateQueue: nil)
+    }
+
+    private func request(_ path: String = "bc/bind", query: [String: String] = [:],
+                         form: [String: String]? = nil) -> URLRequest {
+        func encode(_ values: [String: String]) -> String {
+            var components = URLComponents()
+            components.queryItems = values.map(URLQueryItem.init)
+            return (components.percentEncodedQuery ?? "").replacingOccurrences(of: "+", with: "%2B")
+        }
+        var url = URLComponents(string: "https://www.youtube.com/api/lounge/" + path)!
+        if !query.isEmpty { url.percentEncodedQuery = encode(query) }
+        var request = URLRequest(url: url.url!)
+        if let form {
+            request.httpMethod = "POST"
+            request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data(encode(form).utf8)
+        } else {
+            request.timeoutInterval = 70
+        }
+        return request
+    }
+
+    private func fetch(_ request: URLRequest) async throws -> Data {
+        let (data, response) = try await session.data(for: request)
+        try Task.checkCancellation()
+        guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 524288
+        else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    func connect(screen: String, event: (String, [String: String]) -> Void) async throws {
+        let auth = try await fetch(request("pairing/get_lounge_token_batch", form: ["screen_ids": screen]))
+        let json = try JSONSerialization.jsonObject(with: auth) as? [String: Any]
+        guard let screens = json?["screens"] as? [[String: Any]], screens.count == 1,
+              screens[0]["screenId"] as? String == screen,
+              let token = screens[0]["loungeToken"] as? String, !token.isEmpty
+        else { throw URLError(.userAuthenticationRequired) }
+        parameters = ["loungeIdToken": token, "device": "REMOTE_CONTROL", "name": "TVRemote"]
+        var registration = parameters
+        registration.merge(["app": "web", "id": UUID().uuidString, "capabilities": "que,dsdtr,atp,vsp",
+                            "ui": "false", "theme": "cl", "mdx-version": "3"]) { _, new in new }
+        let data = try await fetch(request(query: ["RID": "1", "VER": "8", "CVER": "1",
+                                                  "auth_failure_option": "send_error"], form: registration))
+        var frames = LoungeFrames()
+        for byte in data {
+            try consume(frames.push(byte), event: event)
+        }
+        guard parameters["SID"] != nil, parameters["gsessionid"] != nil else {
+            throw URLError(.cannotParseResponse)
+        }
+        parameters["app"] = "youtube-desktop"
+        parameters["VER"] = "8"
+        parameters["v"] = "2"
+        bound = true
+    }
+
+    private func consume(_ events: [[Any]], event: (String, [String: String]) -> Void) throws {
+        for row in events {
+            guard row.count == 2, let index = row[0] as? Int, index > lastEvent,
+                  let body = row[1] as? [Any], let type = body.first as? String else { continue }
+            lastEvent = index
+            if type == "c" || type == "S" {
+                guard !bound, body.count > 1, let id = body[1] as? String, !id.isEmpty
+                else { throw URLError(.cannotParseResponse) }
+                parameters[type == "c" ? "SID" : "gsessionid"] = id
+            } else if type == "loungeScreenDisconnected" || type == "stop" {
+                throw URLError(.networkConnectionLost)
+            } else if body.count > 1, let fields = body[1] as? [String: Any] {
+                event(type, fields.compactMapValues { $0 as? String })
+            }
+        }
+    }
+
+    private var query: [String: String] {
+        var fields = parameters
+        fields["AID"] = String(lastEvent)
+        return fields
+    }
+
+    func listen(event: (String, [String: String]) -> Void) async throws {
+        while !Task.isCancelled {
+            var stream = query
+            stream["RID"] = "rpc"
+            stream["CI"] = "0"
+            stream["TYPE"] = "xmlhttp"
+            let (bytes, response) = try await session.bytes(for: request(query: stream))
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            var frames = LoungeFrames()
+            for try await byte in bytes {
+                try Task.checkCancellation()
+                try consume(frames.push(byte), event: event)
+            }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+    }
+
+    func send(_ name: String, _ args: [String: String] = [:]) async throws {
+        try Task.checkCancellation()
+        guard bound else { throw URLError(.notConnectedToInternet) }
+        var form = ["count": "1", "ofs": String(rid), "req0__sc": name]
+        for (key, value) in args { form["req0_" + key] = value }
+        rid += 1
+        var params = query
+        params["RID"] = String(rid)
+        _ = try await fetch(request(query: params, form: form))
+    }
+
+    func close() {
+        guard bound else { session.invalidateAndCancel(); return }
+        bound = false
+        var params = query
+        params["RID"] = String(rid + 1)
+        params["CVER"] = "1"
+        var bye = request(query: params, form: ["TYPE": "terminate", "ui": "",
+            "clientDisconnectReason": "MDX_SESSION_DISCONNECT_REASON_DISCONNECTED_BY_USER"])
+        bye.timeoutInterval = 4
+        session.dataTask(with: bye) { _, _, _ in }.resume()
+        session.finishTasksAndInvalidate()
+    }
+}
+
+@MainActor @Observable
+final class YouTubeLounge: Identifiable {
+    enum Phase { case connecting, ready, failed }
+    private(set) var phase = Phase.connecting
+    private(set) var video: String?
+    private(set) var speed: Double?
+    private(set) var autoplay: Bool?
+    private(set) var captions: String?
+    private(set) var lastLanguage: String?
+    private(set) var quality: Int?
+    private(set) var queue: [String]?
+    private(set) var busy = false
+    private(set) var notice: String?
+    private var pendingCaptions: (id: String, language: String)?
+    private var pendingQuality: (id: String, height: Int)?
+    private let requestScreen: () -> Void
+    private var channel: LoungeChannel?
+    @ObservationIgnored private var stream: Task<Void, Never>?
+    @ObservationIgnored private var command: Task<Void, Never>?
+    @ObservationIgnored private var deadline: Task<Void, Never>?
+
+    init(requestScreen: @escaping () -> Void) {
+        self.requestScreen = requestScreen
+    }
+
+    func start() {
+        close()
+        deadline = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(15)) } catch { return }
+            self?.fail()
+        }
+        requestScreen()
+    }
+
+    func receiveScreen(_ id: String) {
+        guard phase == .connecting, deadline != nil, channel == nil, (1...512).contains(id.utf8.count) else { return }
+        let link = LoungeChannel()
+        channel = link
+        stream = Task { [weak self] in
+            let update: (String, [String: String]) -> Void = { [weak self] type, fields in
+                guard let self, self.channel === link else { return }
+                self.receive(type, fields)
+            }
+            do {
+                try await link.connect(screen: id, event: update)
+                try await link.send("getNowPlaying")
+                try Task.checkCancellation()
+                try await link.listen(event: update)
+            } catch {
+                if self?.channel === link { self?.fail() }
+            }
+        }
+    }
+
+    private func fail() {
+        close()
+        phase = .failed
+    }
+
+    func close() {
+        deadline?.cancel()
+        deadline = nil
+        stream?.cancel()
+        stream = nil
+        command?.cancel()
+        command = nil
+        channel?.close()
+        channel = nil
+        phase = .connecting
+        busy = false
+        notice = nil
+        video = nil
+        queue = nil
+        speed = nil
+        autoplay = nil
+        captions = nil
+        quality = nil
+        pendingCaptions = nil
+        pendingQuality = nil
+    }
+
+    nonisolated static func validID(_ value: String) -> Bool {
+        value.utf8.count == 11 && value.utf8.allSatisfy {
+            (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45 || $0 == 95
+        }
+    }
+
+    nonisolated static func videoID(_ link: String) -> String? {
+        guard let url = URLComponents(string: link.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let host = url.host?.lowercased(), ["http", "https"].contains(url.scheme?.lowercased()),
+              url.user == nil, url.password == nil else { return nil }
+        let parts = url.path.split(separator: "/").map(String.init)
+        let id: String?
+        switch host {
+        case "youtu.be": id = parts.first
+        case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
+            if url.path == "/watch" { id = url.queryItems?.first { $0.name == "v" }?.value }
+            else if parts.count == 2, ["shorts", "live", "embed"].contains(parts[0]) { id = parts[1] }
+            else { return nil }
+        default: return nil
+        }
+        guard let id, validID(id) else { return nil }
+        return id
+    }
+
+    func receive(_ type: String, _ fields: [String: String]) {
+        let id = fields["videoId"].flatMap { Self.validID($0) ? $0 : nil }
+        switch type {
+        case "nowPlaying":
+            deadline?.cancel()
+            deadline = nil
+            if id != video {
+                video = id
+                captions = nil
+                quality = nil
+                queue = nil
+                notice = nil
+                if let id, pendingCaptions?.id == id, let language = pendingCaptions?.language {
+                    setCaptions(language)
+                }
+                if let id, pendingQuality?.id == id { quality = pendingQuality?.height }
+                pendingCaptions = nil
+                pendingQuality = nil
+            }
+            if let raw = fields["mdxExpandedReceiverVideoIdList"], let id {
+                let ids = raw.split(separator: ",").map(String.init)
+                if ids.contains(id), ids.allSatisfy(Self.validID) { queue = ids }
+            }
+            phase = .ready
+        case "onPlaybackSpeedChanged":
+            if let info = fields["playbackSpeedInfo"]?.data(using: .utf8),
+               let json = try? JSONSerialization.jsonObject(with: info) as? [String: Any],
+               json["isContentSupportVSP"] as? Bool == false { speed = nil; return }
+            if let rate = fields["playbackSpeed"].flatMap(Double.init), (0.25...4).contains(rate) { speed = rate }
+        case "onAutoplayModeChanged":
+            switch fields["autoplayMode"] {
+            case "ENABLED": autoplay = true
+            case "DISABLED": autoplay = false
+            default: autoplay = nil
+            }
+        case "onSubtitlesTrackChanged":
+            guard let id else { return }
+            let language = fields["languageCode"] ?? ""
+            guard language.utf8.count <= 32 else { return }
+            if id == video { setCaptions(language) }
+            else { pendingCaptions = (id, language) }
+        case "onVideoQualityChanged":
+            guard let id, let height = fields["qualityLevel"].flatMap(Int.init), (0...8640).contains(height) else { return }
+            if id == video { quality = height }
+            else { pendingQuality = (id, height) }
+        default: break
+        }
+    }
+
+    private func setCaptions(_ language: String) {
+        captions = language
+        // Retain the last track until CastPlayback discards this receiver.
+        if !language.isEmpty { lastLanguage = language }
+    }
+
+    enum Action {
+        case rate(Double), subtitles(String), auto(Bool), add(String), remove(String)
+    }
+
+    func change(_ action: Action) {
+        guard let link = channel, phase == .ready, !busy, let video else { return }
+        let name: String
+        let fields: [String: String]
+        let matches: (YouTubeLounge) -> Bool
+        switch action {
+        case .rate(let rate):
+            guard speed != nil, speed != rate, (0.25...2).contains(rate) else { return }
+            name = "setPlaybackSpeed"
+            fields = ["playbackSpeed": String(rate)]
+            matches = { $0.speed == rate }
+        case .subtitles(let language):
+            guard captions != nil, captions != language, language.isEmpty || language == lastLanguage else { return }
+            name = "setSubtitlesTrack"
+            fields = ["videoId": video, "languageCode": language]
+            matches = { $0.captions == language }
+        case .auto(let enabled):
+            guard autoplay == !enabled else { return }
+            name = "setAutoplayMode"
+            fields = ["autoplayMode": enabled ? "ENABLED" : "DISABLED"]
+            matches = { $0.autoplay == enabled }
+        case .add(let id):
+            guard Self.validID(id), id != video, queue?.contains(id) != true else { return }
+            name = "addVideo"
+            fields = ["videoId": id]
+            matches = { $0.queue?.contains(id) == true }
+        case .remove(let id):
+            guard id != video, queue?.filter({ $0 == id }).count == 1 else { return }
+            name = "removeVideo"
+            fields = ["videoId": id]
+            matches = { $0.queue?.contains(id) == false }
+        }
+        busy = true
+        notice = nil
+        command = Task { [weak self] in
+            guard let self, self.channel === link, !Task.isCancelled else { return }
+            defer { if self.channel === link { self.busy = false } }
+            guard self.video == video else { return }
+            do {
+                try await link.send(name, fields)
+                for i in 0..<20 {
+                    try await Task.sleep(for: .milliseconds(200))
+                    guard self.video == video else { return }
+                    if matches(self) { return }
+                    if i == 1 || i == 8 { try await link.send("getNowPlaying") }
+                }
+                self.notice = name == "setSubtitlesTrack" ? "電視未確認字幕變更，這部影片可能沒有該語言。" : "電視未確認變更，請稍後再試。"
+            } catch {
+                if self.channel === link { self.fail() }
+            }
+        }
+    }
+}

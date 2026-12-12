@@ -18,6 +18,7 @@ struct RemoteView: View {
     let remote: Remote
     @State private var devices = false
     @State private var keyboard = false
+    @State private var youtubeSheet: YouTubeLounge?
     @State private var feedback = 0
     @Environment(\.colorScheme) private var scheme
 
@@ -63,6 +64,8 @@ struct RemoteView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
+        .sheet(item: $youtubeSheet) { YouTubeSheet(lounge: $0) }
+        .onChange(of: remote.playback.youtube?.id) { _, _ in youtubeSheet = nil }
         .onChange(of: remote.state) { _, state in
             if state == .online { devices = false }
             if state != .online { keyboard = false }
@@ -142,7 +145,20 @@ struct RemoteView: View {
             if !remote.online || remote.control.features.contains(.volume) { volumeControls }
             if !remote.online || remote.control.features.contains(.links) {
                 HStack(spacing: 16) {
-                    shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
+                    if let lounge = remote.playback.youtube {
+                        Button { youtubeSheet = lounge } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "play.rectangle.fill").foregroundStyle(.red)
+                                Text("YouTube 設定").lineLimit(1).minimumScaleFactor(0.75)
+                            }
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(face, in: Capsule())
+                        }
+                        .accessibilityIdentifier("youtube-settings")
+                    } else {
+                        shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
+                    }
                     shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
                 }
             }

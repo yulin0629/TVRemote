@@ -114,7 +114,7 @@ final class ProtocolTests: XCTestCase {
             return try Message(Wire.string(2, source) + Wire.string(4, namespace) + Wire.bytes(6, payload))
         }
         let app: [String: Any] = ["displayName": "YouTube", "transportId": "video",
-                                  "namespaces": [["name": CastWire.media]]]
+                                  "namespaces": [["name": CastWire.media], ["name": CastWire.youtube]]]
         let receiver = try message("receiver-0", CastWire.receiver, [
             "type": "RECEIVER_STATUS", "status": ["applications": [app]]
         ])
@@ -125,16 +125,51 @@ final class ProtocolTests: XCTestCase {
         playback.foregroundChanged("com.google.android.youtube.tv")
         playback.handle(receiver)
         playback.handle(paused)
+        let youtube = try XCTUnwrap(playback.youtube)
+        youtube.receive("nowPlaying", ["videoId": "A2345678901"])
         XCTAssertEqual(playback.playing, false)
         XCTAssertEqual(playback.position?.duration, 60)
         for package in ["com.netflix.ninja", "com.google.android.apps.tv.launcherx"] {
             playback.foregroundChanged(package)
             XCTAssertNil(playback.position)
+            XCTAssertNil(playback.youtube)
+            XCTAssertNil(youtube.video)
             playback.handle(receiver)
             playback.handle(paused)
+            XCTAssertNil(playback.youtube)
             XCTAssertNil(playback.playing)
             XCTAssertNil(playback.position)
         }
+    }
+
+    @MainActor
+    func testReopeningCaptionsKeepsLanguageOnlyForSameReceiver() {
+        let lounge = YouTubeLounge {}
+        let id = "A2345678901"
+        lounge.receive("nowPlaying", ["videoId": id])
+        lounge.receive("onSubtitlesTrackChanged", ["videoId": id, "languageCode": "zh-TW"])
+        lounge.receive("onSubtitlesTrackChanged", ["videoId": id])
+        lounge.close()
+        lounge.receive("nowPlaying", ["videoId": id])
+        lounge.receive("onSubtitlesTrackChanged", ["videoId": id])
+        XCTAssertEqual(lounge.captions, "")
+        XCTAssertEqual(lounge.lastLanguage, "zh-TW")
+        XCTAssertNil(YouTubeLounge {}.lastLanguage)
+    }
+
+    @MainActor
+    func testLateTrackCannotReplaceLanguageOfCurrentVideo() {
+        let lounge = YouTubeLounge {}
+        let first = "A2345678901", next = "B2345678901"
+        lounge.receive("nowPlaying", ["videoId": first, "mdxExpandedReceiverVideoIdList": first + "," + next])
+        lounge.receive("onVideoQualityChanged", ["videoId": first, "qualityLevel": "1080"])
+        lounge.receive("onSubtitlesTrackChanged", ["videoId": next, "languageCode": "zh-TW"])
+        lounge.receive("nowPlaying", ["videoId": next])
+        lounge.receive("onSubtitlesTrackChanged", ["videoId": first, "languageCode": "en"])
+        XCTAssertNil(lounge.quality)
+        XCTAssertNil(lounge.queue)
+        XCTAssertEqual(lounge.captions, "zh-TW")
+        XCTAssertEqual(lounge.lastLanguage, "zh-TW")
     }
 
     func testKeychainRoundTrip() throws {

@@ -9,6 +9,7 @@ enum CastWire {
     static let heartbeat = "urn:x-cast:com.google.cast.tp.heartbeat"
     static let receiver = "urn:x-cast:com.google.cast.receiver"
     static let media = "urn:x-cast:com.google.cast.media"
+    static let youtube = "urn:x-cast:com.google.youtube.mdx"
     static let limit = 65536
 
     static func frame(_ namespace: String, to destination: String, body: [String: Any]) throws -> Data {
@@ -65,6 +66,7 @@ struct CastPosition: Equatable {
 // Only observe an existing media session. Never launch a receiver or send a URL.
 @MainActor @Observable
 final class CastPlayback {
+    private(set) var youtube: YouTubeLounge?
     private(set) var position: CastPosition?
     private(set) var playing: Bool?
     private(set) var appName: String?
@@ -281,7 +283,17 @@ final class CastPlayback {
                     }
                     attach(next)
                     fetchMedia(next)
+                    if appName == "YouTube", let names = mediaApp?["namespaces"] as? [[String: Any]],
+                       names.contains(where: { $0["name"] as? String == CastWire.youtube }) {
+                        youtube = YouTubeLounge { [weak self] in
+                            self?.send(CastWire.youtube, to: next, ["type": "getMdxSessionStatus"])
+                        }
+                    }
                 }
+            }
+        case (CastWire.youtube, "mdxSessionStatus") where source == transport:
+            if let data = body["data"] as? [String: Any], let screen = data["screenId"] as? String {
+                youtube?.receiveScreen(screen)
             }
         case (CastWire.connection, "CLOSE") where source == transport:
             clearMedia()
@@ -314,6 +326,8 @@ final class CastPlayback {
     }
 
     private func clearMedia() {
+        youtube?.close()
+        youtube = nil
         keyRefresh?.cancel()
         keyRefresh = nil
         playing = nil

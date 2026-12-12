@@ -20,11 +20,11 @@ App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://github
 
 [CastPlayback](../TVRemote/CastPlayback.swift) 只在遙控連線驗證成功後使用。Discovery 比對兩個 Bonjour 服務的位址。若 Remote 使用區域連結 IPv6，Cast 可能只公布其他位址，這時以兩份位址清單的交集配對。連線仍使用已配對遙控通道的實際對端位址與 TCP 8009，檢查 Cast 自簽憑證名稱是否符合服務宣告的 UUID。這項比對不能取代完整的 Cast 裝置憑證鏈驗證，請在可信任的區域網路使用。
 
-App 不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊息](https://developers.google.com/cast/docs/media/messages) 追蹤既有工作階段。電視回報播放中或已暫停才顯示對應操作。時間軸還需要可跳轉的非直播內容、有效片長與目前位置。拖曳只預覽，放手才送出跳轉，並要求保留播放或暫停狀態。未收到位置確認時會撤掉目標值。前景 App 改變時清除舊狀態，忽略與已知前景 App 不符的回報。
+Cast 連線不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊息](https://developers.google.com/cast/docs/media/messages) 追蹤既有工作階段。電視回報播放中或已暫停才顯示對應操作。時間軸還需要可跳轉的非直播內容、有效片長與目前位置。拖曳只預覽，放手才送出跳轉，並要求保留播放或暫停狀態。未收到位置確認時會撤掉目標值。前景 App 改變時清除舊狀態，忽略與已知前景 App 不符的回報。
 
 ## YouTube 設定實測
 
-2026-12-12 用獨立測試工具連到一台 Chromecast with Google TV，使用 YouTube 的 [MDX 連線](https://github.com/home-assistant-libs/pychromecast/blob/master/pychromecast/controllers/youtube.py)及 [Lounge 通訊協定](https://github.com/FabioGNR/pyytlounge)。當時 YouTube 已在電視上執行，透過 Cast 取得螢幕識別資訊，未要求額外配對碼。Lounge 會連到 YouTube 的網路服務，協定可能變動。TVRemote 第 11 版未整合 Lounge。
+2026-12-12 用獨立測試工具連到一台 Chromecast with Google TV，使用 YouTube 的 [MDX 連線](https://github.com/home-assistant-libs/pychromecast/blob/master/pychromecast/controllers/youtube.py)及 [Lounge 通訊協定](https://github.com/FabioGNR/pyytlounge)。當時 YouTube 已在電視上執行，透過 Cast 取得螢幕識別資訊，未要求額外配對碼。Lounge 會連到 YouTube 的網路服務，協定可能變動。下表為獨立工具的測試結果。
 
 | 項目 | 實測結果與限制 |
 | --- | --- |
@@ -35,18 +35,23 @@ App 不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊息](http
 
 重測時先確認無播放中的影片及待播項目。測試結束後另開連線，確認已退出影片、待播清單為空、速度為 1 倍、自動播放已開啟、未選取字幕。畫質回報只代表解析度，無法分辨原本是自動選擇或指定 1080p。
 
+[YouTube 設定面板](../TVRemote/YouTubeSheet.swift) 開啟時才透過 [YouTubeLounge](../TVRemote/YouTubeLounge.swift) 建立暫時連線。關閉面板、換 App 或斷線時釋放工作階段。只有電視回報解析度時才顯示畫質。單獨開啟面板時可能收不到既有的畫質。
+
+第 12 版以 iPad 模擬器上的 App 操作實體 Chromecast，由第二條連線核對 1 → 1.5 → 1 倍、英文字幕及自動播放各關閉再開啟。首次輸入連結後未確認新增，獨立重測時輸入後確認欄位內容與加號可用，再點加號及減號，另一條連線核對到清單加入及移除指定影片。鍵盤送出與字幕重開修正後，未重跑整套實機測試。
+
 ## 審查與測試證據
 
 2026-12-12 在 Xcode 27.2 檢查。以下區分專案自帶測試與一次性的隔離測試。
 
 | 範圍 | 結果與邊界 |
 | --- | --- |
-| 專案測試 | [ProtocolTests](../TVRemoteTests/ProtocolTests.swift) 在 iPhone 14 與 iPad Pro 11 吋模擬器各 10 項通過，涵蓋配對、長按、媒體鍵、訊息分框、協商、音量、鍵盤、Keychain、時間軸支援度及換 App 時遲到的播放訊息。 |
+| 專案測試 | [ProtocolTests](../TVRemoteTests/ProtocolTests.swift) 在 iPhone 14 與 iPad Pro 11 吋模擬器各 12 項通過，涵蓋配對、長按、媒體鍵、訊息分框、協商、音量、鍵盤、Keychain、時間軸支援度、換 App 時遲到的播放訊息及字幕語言的切換與保留。 |
 | 取消配對後重試 | 限定同一台電視、兩次嘗試，舊結果成功或失敗都曾在 4 步內干擾重試。以隔離的 Swift 測試控制完成順序，兩例均先失敗再通過。修正後 TLC 遍歷 16 個狀態，3 項條件通過，3 個指定交錯皆可達。模型到開啟通道為止，不涵蓋網路、配對碼或 Keychain 故障。 |
 | 架構與並行 | Remote、Channel 和 CastPlayback 限定 MainActor。App 原始碼通過 Swift 6 嚴格並行型別檢查，專案仍使用 Swift 5 語言模式。 |
 | iPhone 介面 | iPhone 14 模擬器用隔離資料檢查深淺色與放大字體。播放時圓盤和時間軸並存，YouTube 為前景 App 時保留可點的 Netflix 捷徑。 |
-| 實體 Chromecast | 已配對的 iPad 模擬器可重新連線。先前已用獨立連線確認 YouTube 播放、暫停、雙向跳轉，以及 Google TV 首頁、YouTube 和 Netflix 入口的前景 App 回報。未測 Netflix 片中控制。 |
-| 實體行動裝置 | iPhone 開發版曾與 Chromecast 配對、遙控並確認靜音圖示切換。第 11 版已驗證簽署建置、無線安裝與啟動。新版手勢的電視端反應與 iPad 實機尚未驗收。 |
+| 實體 Chromecast | 已配對的 iPad 模擬器可重新連線。確認 YouTube 播放、暫停、雙向跳轉，以及 Google TV 首頁、YouTube 和 Netflix 的前景 App 回報。 |
+| 切換到 Netflix | YouTube 設定面板已收起，方向圓盤仍可用。電視回報 Netflix 在前景時，間隔 4 秒讀取 4 次 Cast 接收端狀態，都沒有可查詢的媒體工作階段。無法由這組回報判斷播放、暫停、片名或進度。未操作 Netflix 播放鍵。 |
+| 實體行動裝置 | iPhone 開發版曾與 Chromecast 配對、遙控並確認靜音圖示切換。第 12 版已驗證簽署建置、無線安裝與啟動。實體 iPhone 上的 YouTube 設定與 iPad 實機尚未驗收。 |
 
 ## 手勢驗證
 

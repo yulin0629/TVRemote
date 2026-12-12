@@ -2,7 +2,7 @@
 
 用 iPhone 或 iPad 在家中 Wi-Fi 操作 Chromecast with Google TV。支援 iOS 與 iPadOS 17 以上，採用 SwiftUI，無廣告、訂閱、分析服務或雲端後端。
 
-TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. It uses Android TV Remote Service v2 on your local network. No ads, accounts, analytics or cloud backend.
+TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. Basic controls use Android TV Remote Service v2 on your local network. Optional YouTube settings connect directly to YouTube. No ads, subscriptions, analytics or developer-operated backend.
 
 ## 第一次連線
 
@@ -22,12 +22,16 @@ TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. It uses
 | 播放影片 | 圓盤一直可用。收到播放狀態時，同頁顯示播放控制列。播放中顯示暫停鍵，暫停時顯示播放鍵。 |
 | 影片進度 | 播放器回報可跳轉和片長時，點時間軸或拖曳後放手可跳到指定位置。直播、廣告或部分 App 可能沒有時間軸。 |
 | 切換 App | 電視支援開啟連結時，YouTube 和 Netflix 捷徑在播放期間也會保留。綠點標示電視回報的前景 App，避免重複開啟。 |
+| YouTube 設定 | 電視上的 YouTube 提供連線時，捷徑會變成「YouTube 設定」。播放影片後可操作電視回報的倍速、字幕與自動播放。收到解析度時會顯示目前畫質，無法指定畫質。 |
+| 待播清單 | 在「YouTube 設定」貼上影片連結，點加號加入。點減號移除指定影片。目前播放的影片不提供移除操作。 |
 | 未回報播放狀態 | 保留導覽畫面，「⋯」提供手動播放／暫停、倒轉與快轉。單靠開啟 App 無法確認影片正在播放。 |
 | 音量與靜音 | Google TV 有回報音量時，音量鍵下方會出現細線。紅色斜線喇叭表示靜音，聲波表示未靜音，單獨喇叭表示狀態未知。 |
 | 鍵盤 | 在電視選取文字欄位後，開啟鍵盤輸入並傳送。部分 App 只接受螢幕鍵盤。 |
 | 電源、輸入來源與捷徑 | 「⋯」可切換輸入來源。電源和輸入切換受裝置、待機與 HDMI-CEC 支援限制。YouTube 與 Netflix 由電視端的 App 處理連結。 |
 
 手機不會發送原廠遙控器的紅外線訊號。若實體遙控器直接控制電視或擴大機，Google TV 可能無法得知它們的音量或靜音狀態。可參考 [Google 音量控制說明](https://support.google.com/chromecast/answer/10094150?hl=zh-Hant)。
+
+**YouTube 連線與隱私**　開啟設定面板時，App 會直接向 YouTube 傳送螢幕識別資訊以連線，並用影片識別碼查詢標題及管理清單。關閉面板會中斷連線。基本遙控不依賴這項服務。字幕沿用電視回報的語言，若尚未取得語言，請先在電視選一次。YouTube 的非官方通訊協定可能變動。
 
 ## 建置與測試
 
