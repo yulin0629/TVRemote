@@ -18,8 +18,6 @@ struct RemoteView: View {
     let remote: Remote
     @State private var devices = false
     @State private var keyboard = false
-    @AppStorage("touchpad") private var touch = false
-    @State private var showNavigation = false
     @State private var feedback = 0
     @Environment(\.colorScheme) private var scheme
 
@@ -35,7 +33,7 @@ struct RemoteView: View {
             let size = wide ? min(330, geometry.size.width * 0.41) :
                 min(302, geometry.size.width * 0.75, max(204, geometry.size.height * 0.40))
             ScrollView {
-                VStack(spacing: wide ? 34 : 26) {
+                VStack(spacing: wide ? 34 : (hasPlayer ? 16 : 26)) {
                     header
                     if let error = remote.error {
                         Text(error).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center)
@@ -65,8 +63,6 @@ struct RemoteView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
-        .onChange(of: remote.playback.playing != nil) { _, _ in showNavigation = false }
-        .onChange(of: remote.control.appPackage) { _, _ in showNavigation = false }
         .onChange(of: remote.state) { _, state in
             if state == .online { devices = false }
             if state != .online { keyboard = false }
@@ -118,66 +114,18 @@ struct RemoteView: View {
 
     private var hasPlayer: Bool { remote.online && remote.playback.playing != nil }
 
-    @ViewBuilder
     private func primaryControl(size: CGFloat) -> some View {
-        VStack(spacing: 16) {
-            if let playing = remote.playback.playing, remote.online && !showNavigation {
-                playbackControls(playing: playing)
-                    .frame(maxWidth: 340, minHeight: size)
-            } else {
-                navigation(size: size)
-            }
-            if hasPlayer {
-                Button {
-                    showNavigation.toggle()
-                } label: {
-                    Label(showNavigation ? "回到播放器" : "操作電視選單",
-                          systemImage: showNavigation ? "play.rectangle" : "dpad")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("switch-control")
-            }
-        }
-    }
-
-    private func navigation(size: CGFloat) -> some View {
-        ZStack {
-            Circle().fill(face.gradient)
-                .shadow(color: .black.opacity(0.13), radius: 8, y: 6)
-                .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
-            if touch {
-                Touchpad(size: size, remote: remote, press: press)
-            } else {
-                ForEach(0..<4, id: \.self) { index in
-                    let direction: TVKey = [.up, .right, .down, .left][index]
-                    let label = ["上", "右", "下", "左"][index]
-                    remoteButton(direction) {
-                        Image(systemName: "chevron.up").font(.system(size: 23, weight: .semibold))
-                            .frame(width: size, height: size, alignment: .center)
-                            .offset(y: -size * 0.35)
-                            .contentShape(Sector())
-                    }
-                    .rotationEffect(.degrees(Double(index) * 90))
-                    .accessibilityLabel(label).accessibilityIdentifier("dpad-\(direction.rawValue)")
-                }
-                Button { press(.ok) } label: {
-                    Text("OK").font(.system(size: size * 0.098, weight: .semibold, design: .rounded))
-                        .frame(width: size * 0.435, height: size * 0.435)
-                        .background(face, in: Circle())
-                        .overlay(Circle().stroke(ink.opacity(0.12), lineWidth: 1.5))
-                        .shadow(color: .black.opacity(0.14), radius: 4, y: 3)
-                        .contentShape(Circle())
-                }.accessibilityIdentifier("dpad-23")
-            }
-        }
-        .frame(width: size, height: size)
-        .disabled(!remote.online)
-        .opacity(remote.online ? 1 : 0.68)
+        DirectionPad(size: size, face: face, accent: scheme == .dark ? .mint : accent,
+                     remote: remote, press: press)
+            .disabled(!remote.online)
+            .opacity(remote.online ? 1 : 0.68)
     }
 
     private var controls: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: hasPlayer ? 14 : 18) {
+            if let playing = remote.playback.playing, remote.online {
+                playbackControls(playing: playing)
+            }
             HStack {
                 key(.back, "arrow.uturn.left", "返回")
                 Spacer()
@@ -192,10 +140,10 @@ struct RemoteView: View {
                 moreMenu
             }
             if !remote.online || remote.control.features.contains(.volume) { volumeControls }
-            if !hasPlayer && (!remote.online || remote.control.features.contains(.links)) {
+            if !remote.online || remote.control.features.contains(.links) {
                 HStack(spacing: 16) {
-                    shortcut("YouTube", link: "https://www.youtube.com")
-                    shortcut("NETFLIX", link: "netflix://")
+                    shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
+                    shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
                 }
             }
         }
@@ -205,42 +153,27 @@ struct RemoteView: View {
     }
 
     private func playbackControls(playing: Bool) -> some View {
-        VStack(spacing: 22) {
-            HStack(spacing: 24) {
-                if let position = remote.playback.position { skip(-10, position: position) }
-                Button(action: togglePlayback) {
-                    Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .font(.system(size: 34, weight: .bold))
-                        .contentTransition(.symbolEffect(.replace))
-                        .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-                        .frame(width: 88, height: 88)
-                        .background(scheme == .dark ? Color.mint : accent, in: Circle())
-                }
-                .accessibilityLabel(playing ? "暫停" : "播放")
-                .accessibilityIdentifier("media-toggle")
-                if let position = remote.playback.position { skip(10, position: position) }
+        HStack(spacing: 14) {
+            Button(action: togglePlayback) {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 20, weight: .bold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                    .frame(width: 50, height: 50)
+                    .background(scheme == .dark ? Color.mint : accent, in: Circle())
             }
+            .accessibilityLabel(playing ? "暫停" : "播放")
+            .accessibilityIdentifier("media-toggle")
             if let position = remote.playback.position {
                 PlaybackTimeline(position: position, playback: remote.playback)
                     .id("\(position.transport)/\(position.session)")
+            } else {
+                Text(playing ? "播放中" : "已暫停").font(.headline)
+                Spacer()
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16).padding(.vertical, 32)
-        .background(face, in: RoundedRectangle(cornerRadius: 34))
-    }
-
-    private func skip(_ seconds: Double, position: CastPosition) -> some View {
-        Button {
-            feedback += 1
-            remote.playback.seek((remote.playback.seekTarget ?? position.current) + seconds, from: position)
-        } label: {
-            Image(systemName: seconds < 0 ? "gobackward.10" : "goforward.10")
-                .font(.system(size: 25, weight: .medium)).frame(width: 52, height: 52)
-                .contentShape(Circle())
-        }
-        .accessibilityLabel(seconds < 0 ? "回退 10 秒" : "前進 10 秒")
-        .accessibilityIdentifier(seconds < 0 ? "media-back" : "media-forward")
+        .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 10)
+        .background(face, in: RoundedRectangle(cornerRadius: 24))
     }
 
     private func togglePlayback() {
@@ -255,24 +188,11 @@ struct RemoteView: View {
 
     private var moreMenu: some View {
         Menu {
-            if !hasPlayer || showNavigation {
-                Button {
-                    touch.toggle()
-                } label: {
-                    Label(touch ? "改用方向鍵" : "改用觸控板", systemImage: touch ? "dpad" : "hand.draw")
-                }
-            }
             if !hasPlayer {
                 Section("手動控制播放") {
                     Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback)
                     Button("倒轉", systemImage: "backward.fill") { press(.rewind) }
                     Button("快轉", systemImage: "forward.fill") { press(.fastForward) }
-                }
-            }
-            if hasPlayer && remote.control.features.contains(.links) {
-                Section("開啟 App") {
-                    Button("YouTube") { remote.launch("https://www.youtube.com") }
-                    Button("Netflix") { remote.launch("netflix://") }
                 }
             }
             Section("需電視支援網路按鍵或 HDMI-CEC") {
@@ -322,7 +242,7 @@ struct RemoteView: View {
     }
 
     private func volumeKey(_ key: TVKey, _ symbol: String, _ label: String) -> some View {
-        remoteButton(key) {
+        Button { press(key) } label: {
             Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
                 .offset(y: remote.control.volumeLevel == nil ? 0 : -3)
                 .frame(minWidth: 44, maxWidth: .infinity, minHeight: 52)
@@ -344,22 +264,12 @@ struct RemoteView: View {
     }
 
     private func key(_ key: TVKey, _ symbol: String, _ label: String, color: Color? = nil) -> some View {
-        remoteButton(key) { icon(symbol, color: color) }.accessibilityLabel(label)
+        Button { press(key) } label: { icon(symbol, color: color) }.accessibilityLabel(label)
     }
 
-    @ViewBuilder
-    private func remoteButton<Label: View>(_ key: TVKey, @ViewBuilder label: () -> Label) -> some View {
-        let button = Button { press(key) } label: { label() }
-        switch key {
-        case .left, .right, .up, .down:
-            button.buttonStyle(DirectionPress())
-        default:
-            button
-        }
-    }
-
-    private func shortcut(_ name: String, link: String) -> some View {
-        Button {
+    private func shortcut(_ name: String, package: String, link: String) -> some View {
+        let current = remote.online && remote.control.appPackage == package
+        return Button {
             feedback += 1
             remote.launch(link)
         } label: {
@@ -367,51 +277,69 @@ struct RemoteView: View {
                 if name == "YouTube" { Image(systemName: "play.rectangle.fill").font(.system(size: 17)).foregroundStyle(.red) }
                 Text(name).font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(name == "NETFLIX" ? .red : ink)
-            }.frame(maxWidth: .infinity, minHeight: 50).background(face, in: Capsule())
-        }
-    }
-}
-
-@MainActor
-private func repeatWhileHeld(_ action: () -> Void) async {
-    do {
-        try await Task.sleep(for: .milliseconds(350))
-        while !Task.isCancelled {
-            action()
-            try await Task.sleep(for: .milliseconds(150))
-        }
-    } catch { return }
-}
-
-private struct DirectionPress: PrimitiveButtonStyle {
-    @GestureState private var pressed = false
-    @Environment(\.isEnabled) private var enabled
-    @Environment(\.scenePhase) private var phase
-
-    func makeBody(configuration: Configuration) -> some View {
-        let active = pressed && enabled && phase == .active
-        configuration.label
-            .opacity(active ? 0.6 : 1)
-            .gesture(DragGesture(minimumDistance: 0)
-                .updating($pressed) { value, state, _ in
-                    state = max(abs(value.translation.width), abs(value.translation.height)) < 36
-                })
-            .task(id: active) {
-                guard active else { return }
-                configuration.trigger()
-                await repeatWhileHeld { configuration.trigger() }
+                if current { Circle().fill(scheme == .dark ? Color.mint : accent).frame(width: 7, height: 7) }
             }
-            .accessibilityAction { configuration.trigger() }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(face, in: Capsule())
+        }
+        .accessibilityLabel(name)
+        .accessibilityValue(current ? "目前使用中" : "")
+        .disabled(current)
     }
 }
 
-private struct Touchpad: View {
+// Track the finger from touch-down even when a parent recognizer delays a drag.
+private struct PadSurface: UIViewRepresentable {
+    let update: (CGPoint, CGPoint, Bool) -> Void
+    let finish: (Bool) -> Void
+
+    func makeUIView(context: Context) -> Surface { Surface() }
+
+    func updateUIView(_ view: Surface, context: Context) {
+        view.handler = self
+    }
+
+    final class Surface: UIView {
+        var handler: PadSurface?
+        private var start = CGPoint.zero
+
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            UIBezierPath(ovalIn: bounds).contains(point)
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let touch = touches.first else { return }
+            start = touch.location(in: self)
+            handler?.update(start, start, true)
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard let touch = touches.first else { return }
+            handler?.update(start, touch.location(in: self), false)
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            if let touch = touches.first { handler?.update(start, touch.location(in: self), false) }
+            handler?.finish(true)
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            handler?.finish(false)
+        }
+    }
+}
+
+private struct DirectionPad: View {
     let size: CGFloat
+    let face: Color
+    let accent: Color
     let remote: Remote
     let press: (TVKey) -> Void
     @Environment(\.isEnabled) private var enabled
     @Environment(\.scenePhase) private var phase
-    @GestureState private var touching = false
+    @State private var touching = false
+    @State private var highlighted: TVKey?
+    @State private var repeating = false
     @State private var axis: Axis?
     @State private var anchor: CGFloat = 0
     @State private var edge: TVKey?
@@ -420,65 +348,56 @@ private struct Touchpad: View {
     @State private var moving: Task<Void, Never>?
     @State private var holding = false
 
+    private var centerSize: CGFloat { size * 0.435 }
+
     var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Image(systemName: "chevron.left.2").opacity(edge == .left ? 1 : 0.35)
-                Spacer()
-                Image(systemName: "hand.draw").font(.largeTitle)
-                Spacer()
-                Image(systemName: "chevron.right.2").opacity(edge == .right ? 1 : 0.35)
-            }.frame(width: size * 0.78)
-            Text("滑動移動・輕點確認").font(.subheadline)
-                .lineLimit(1).minimumScaleFactor(0.65).frame(width: size * 0.9)
-            Text("滑到邊緣按住，連續移動")
-                .font(.caption).foregroundStyle(.secondary)
-                .lineLimit(1).minimumScaleFactor(0.65).frame(width: size * 0.8)
+        ZStack {
+            Circle().fill(face.gradient)
+                .shadow(color: .black.opacity(0.13), radius: 8, y: 6)
+                .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
+            arrow(.up, "上", "chevron.up").offset(y: -size * 0.35)
+            arrow(.right, "右", "chevron.right").offset(x: size * 0.35)
+            arrow(.down, "下", "chevron.down").offset(y: size * 0.35)
+            arrow(.left, "左", "chevron.left").offset(x: -size * 0.35)
+            VStack(spacing: 4) {
+                Text("OK").font(.system(size: size * 0.098, weight: .semibold, design: .rounded))
+                Text("全區可滑").font(.system(size: max(12, size * 0.044))).opacity(0.7)
+            }
+            .frame(width: centerSize, height: centerSize)
+            .background(face, in: Circle())
+            .overlay(Circle().stroke(.primary.opacity(0.12), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.14), radius: 4, y: 3)
+            .scaleEffect(highlighted == .ok ? 0.94 : 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("OK")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("dpad-23")
+            .accessibilityAction { press(.ok) }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(width: size, height: size)
         .contentShape(Circle())
-        .accessibilityIdentifier("touchpad")
-        .gesture(DragGesture(minimumDistance: 0)
-            .updating($touching) { _, active, _ in active = true }
-            .onChanged { value in
-                guard enabled, phase == .active else { return }
-                let dx = min(size, max(0, value.location.x)) - value.startLocation.x
-                let dy = min(size, max(0, value.location.y)) - value.startLocation.y
-                if axis == nil {
-                    guard max(abs(dx), abs(dy)) >= 12 else { return }
-                    axis = abs(dx) > abs(dy) ? .horizontal : .vertical
-                    let delta = axis == .horizontal ? dx : dy
-                    press(direction(delta > 0))
-                    lastStep = .now
-                    anchor = delta > 0 ? 12 : -12
-                }
-                let delta = axis == .horizontal ? dx : dy
-                let location = axis == .horizontal ? value.location.x : value.location.y
-                let next: TVKey?
-                if location > size * 0.88 && delta > 0 { next = direction(true) }
-                else if location < size * 0.12 && delta < 0 { next = direction(false) }
-                else { next = nil }
-                if edge != next {
-                    if holding { remote.endHold(); holding = false; anchor = delta }
-                    edge = next
-                }
-                guard !holding else { return }
-                let stride = size / 9
-                let steps = Int((delta - anchor) / stride)
-                guard steps != 0 else { return }
-                anchor += CGFloat(steps) * stride
-                enqueue(steps)
-            }
-            .onEnded { value in
+        .overlay {
+            PadSurface(update: update) { ended in
                 defer { reset() }
-                guard enabled, phase == .active else { return }
-                if axis == nil { press(.ok) }
-            })
-        .onChange(of: touching) { _, active in if !active { reset() } }
+                guard ended, enabled, phase == .active, axis == nil, !repeating, let highlighted else { return }
+                press(highlighted)
+            }.accessibilityHidden(true)
+        }
         .onDisappear { reset() }
+        .onChange(of: remote.control.appPackage) { _, _ in reset() }
         .onChange(of: phase) { _, state in if state != .active { reset() } }
         .onChange(of: enabled) { _, value in if !value { reset() } }
+        .task(id: touching && axis == nil ? highlighted : nil) {
+            guard let key = highlighted, key != .ok, axis == nil, touching else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(350))
+                while touching, axis == nil, highlighted == key, enabled, phase == .active, !Task.isCancelled {
+                    repeating = true
+                    press(key)
+                    try await Task.sleep(for: .milliseconds(150))
+                }
+            } catch { return }
+        }
         .task(id: touching ? edge : nil) {
             guard let edge, touching else { return }
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
@@ -487,6 +406,68 @@ private struct Touchpad: View {
             holding = true
             remote.beginHold(edge)
         }
+    }
+
+    private func arrow(_ key: TVKey, _ label: String, _ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 23, weight: .semibold))
+            .frame(width: 48, height: 48)
+            .background(accent.opacity(highlighted == key ? 0.22 : 0), in: Circle())
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityRemoveTraits(.isImage)
+            .accessibilityIdentifier("dpad-\(key.rawValue)")
+            .accessibilityAction { press(key) }
+    }
+
+    private func tapKey(at point: CGPoint) -> TVKey {
+        let x = point.x - size / 2
+        let y = point.y - size / 2
+        if hypot(x, y) <= centerSize / 2 { return .ok }
+        if abs(x) > abs(y) { return x > 0 ? .right : .left }
+        return y > 0 ? .down : .up
+    }
+
+    private func update(_ startLocation: CGPoint, _ locationInPad: CGPoint, _ began: Bool) {
+        guard enabled, phase == .active, began || touching else { return }
+        touching = true
+        let dx = locationInPad.x - startLocation.x
+        let dy = locationInPad.y - startLocation.y
+        if axis == nil {
+            // Defer the tap until release so a swipe can start on any arrow or OK.
+            guard max(abs(dx), abs(dy)) >= 12 else {
+                highlighted = tapKey(at: startLocation)
+                return
+            }
+            axis = abs(dx) > abs(dy) ? .horizontal : .vertical
+            let delta = axis == .horizontal ? dx : dy
+            step(delta > 0)
+            anchor = delta > 0 ? 12 : -12
+        }
+        let location = axis == .horizontal ? locationInPad.x : locationInPad.y
+        let start = axis == .horizontal ? startLocation.x : startLocation.y
+        let delta = min(size, max(0, location)) - start
+        let next: TVKey?
+        if location > size * 0.88 && delta > 0 { next = direction(true) }
+        else if location < size * 0.12 && delta < 0 { next = direction(false) }
+        else { next = nil }
+        if edge != next {
+            if holding { remote.endHold(); holding = false; anchor = delta }
+            edge = next
+        }
+        guard !holding else { return }
+        let stride = size / 9
+        let steps = Int((delta - anchor) / stride)
+        guard steps != 0 else { return }
+        anchor += CGFloat(steps) * stride
+        enqueue(steps)
+    }
+
+    private func step(_ positive: Bool) {
+        let key = direction(positive)
+        highlighted = key
+        lastStep = .now
+        press(key)
     }
 
     private func direction(_ positive: Bool) -> TVKey {
@@ -503,10 +484,9 @@ private struct Touchpad: View {
                 do { try await Task.sleep(until: lastStep + .milliseconds(120), clock: .continuous) }
                 catch { return }
                 guard !Task.isCancelled, touching, enabled, phase == .active, pending != 0 else { break }
-                let step = pending.signum()
-                pending -= step
-                lastStep = .now
-                press(direction(step > 0))
+                let sign = pending.signum()
+                pending -= sign
+                step(sign > 0)
             }
             if !Task.isCancelled { moving = nil }
         }
@@ -521,6 +501,9 @@ private struct Touchpad: View {
 
     private func reset() {
         cancelMotion()
+        touching = false
+        highlighted = nil
+        repeating = false
         axis = nil
         anchor = 0
         edge = nil
@@ -546,14 +529,15 @@ private struct PlaybackTimeline: View {
                     Spacer()
                     if playback.seekTarget != nil { ProgressView().controlSize(.mini) }
                     Spacer()
-                    Text("−" + timestamp(position.duration - value)).foregroundStyle(.secondary)
+                    if playback.seekFailed && preview == nil {
+                        Text("未確認跳轉").foregroundStyle(.secondary)
+                    } else {
+                        Text("−" + timestamp(position.duration - value)).foregroundStyle(.secondary)
+                    }
                 }
                 .font(.subheadline.monospacedDigit().weight(.medium))
                 .lineLimit(1).minimumScaleFactor(0.65)
                 scrubber(value)
-                if playback.seekFailed {
-                    Text("未確認跳轉，已同步電視進度").font(.caption).foregroundStyle(.secondary).padding(.top, 6)
-                }
             }
         }
         .sensoryFeedback(.selection, trigger: feedback)
@@ -604,18 +588,6 @@ private struct PlaybackTimeline: View {
         let time = Int(max(0, value))
         if time >= 3600 { return String(format: "%d:%02d:%02d", time / 3600, time / 60 % 60, time % 60) }
         return String(format: "%d:%02d", time / 60, time % 60)
-    }
-}
-
-private struct Sector: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let center = CGPoint(x: rect.midX, y: rect.midY)
-        path.move(to: center)
-        path.addArc(center: center, radius: rect.width / 2, startAngle: .degrees(-135),
-                    endAngle: .degrees(-45), clockwise: false)
-        path.closeSubpath()
-        return path
     }
 }
 
