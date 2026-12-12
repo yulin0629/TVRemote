@@ -6,6 +6,7 @@ struct RemoteIdentity: Codable {
     let privateKey: Data
     let certificate: Data
     var pinnedServer: Data?
+    var companion: CompanionIdentity?
 
     static func generate() throws -> RemoteIdentity {
         let attributes: [CFString: Any] = [kSecAttrKeyType: kSecAttrKeyTypeRSA, kSecAttrKeySizeInBits: 2048]

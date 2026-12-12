@@ -28,7 +28,7 @@
 		<string>_googlecast._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵與控制投放中的影片。</string>
+	<string>搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵、同步播放狀態與控制投放中的影片。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

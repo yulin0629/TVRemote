@@ -20,6 +20,7 @@ TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. Basic c
 | 首頁與找片 | 輕點圓盤外圈的上、下、左、右移動一格，點中央 OK 確認。長按方向鍵可連續移動。 |
 | 滑動選片 | 從圓盤任一處起滑，包含箭頭和 OK。滑到邊緣按住可持續移動，放手停止。實際移動格數由電視端 App 決定。 |
 | 播放影片 | 圓盤一直可用。收到播放狀態時，同頁顯示播放控制列。播放中顯示暫停鍵，暫停時顯示播放鍵。 |
+| Netflix 播放同步 | 選用。與電視端 TVRemote 配對後，Netflix 在前景且有回報狀態時，圓盤下方會出現播放或暫停鍵。這項功能沒有時間軸。 |
 | 影片進度 | 播放器回報可跳轉和片長時，點時間軸或拖曳後放手可跳到指定位置。直播、廣告或部分 App 可能沒有時間軸。 |
 | 切換 App | 電視支援開啟連結時，YouTube 和 Netflix 捷徑在播放期間也會保留。綠點標示電視回報的前景 App，避免重複開啟。 |
 | YouTube 設定 | 電視上的 YouTube 提供連線時，捷徑會變成「YouTube 設定」。播放影片後可操作電視回報的倍速、字幕與自動播放。收到解析度時會顯示目前畫質，無法指定畫質。 |
@@ -32,6 +33,16 @@ TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. Basic c
 手機不會發送原廠遙控器的紅外線訊號。若實體遙控器直接控制電視或擴大機，Google TV 可能無法得知它們的音量或靜音狀態。可參考 [Google 音量控制說明](https://support.google.com/chromecast/answer/10094150?hl=zh-Hant)。
 
 **YouTube 連線與隱私**　開啟設定面板時，App 會直接向 YouTube 傳送螢幕識別資訊以連線，並用影片識別碼查詢標題及管理清單。關閉面板會中斷連線。基本遙控不依賴這項服務。字幕沿用電視回報的語言，若尚未取得語言，請先在電視選一次。YouTube 的非官方通訊協定可能變動。
+
+## Netflix 播放同步（選用）
+
+基本遙控只需原本的 Google TV 配對。部分電視上的 Netflix 沒有提供 Cast 播放狀態，這時可以另外在電視上安裝 [TVRemote 配套程式](TVCompanion/README.md)。手機直接連到電視，平常使用不用開電腦或啟用無線偵錯。
+
+1. 在 Google TV 打開 TVRemote，允許通知存取權，選「顯示配對碼」。請在可信任的區域網路操作。
+2. 在已連線的 iPhone 或 iPad 點上方電視名稱，選「配對電視端 TVRemote」。輸入電視顯示的六位數字，按「確認同步配對」。每部裝置各配對一次。
+3. 回到 Netflix。播放時手機顯示暫停鍵，暫停時顯示播放鍵。若沒有狀態，仍可從「⋯」手動控制。
+
+Android 的通知存取權範圍比這項功能需要的更廣。電視端程式排除所有通知類別，只讀取 Netflix 的播放狀態，不讀取片名或通知內容。可在電視設定取消授權。取消後仍能使用一般遙控。
 
 ## 建置與測試
 

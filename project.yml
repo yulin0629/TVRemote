@@ -18,7 +18,7 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: "$(TVREMOTE_BUNDLE_ID)"
       MARKETING_VERSION: 1.0
-      CURRENT_PROJECT_VERSION: 12
+      CURRENT_PROJECT_VERSION: 14
     info:
       path: TVRemote/Info.plist
       properties:
@@ -27,7 +27,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ITSAppUsesNonExemptEncryption: false
-        NSLocalNetworkUsageDescription: "搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵與控制投放中的影片。"
+        NSLocalNetworkUsageDescription: "搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵、同步播放狀態與控制投放中的影片。"
         NSBonjourServices: ["_androidtvremote2._tcp", "_googlecast._tcp"]
         UILaunchScreen: {}
         UIApplicationSceneManifest:

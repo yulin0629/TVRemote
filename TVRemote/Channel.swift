@@ -26,6 +26,8 @@ final class Channel {
         let options = tls.securityProtocolOptions
         sec_protocol_options_set_local_identity(options, try identity.tlsIdentity())
         sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
+        // A resumed handshake may omit the certificate callback required by onReady.
+        sec_protocol_options_set_tls_resumption_enabled(options, false)
         let expected = identity.pinnedServer
         guard pairing || expected != nil else { throw RemoteError.changedTV }
         let tcp = NWProtocolTCP.Options()

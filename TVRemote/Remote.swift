@@ -10,6 +10,13 @@ final class Remote {
 
     let discovery = Discovery()
     let playback = CastPlayback()
+    let netflix = NetflixSync()
+    var netflixInFront: Bool { control.appPackage == "com.netflix.ninja" }
+    var playing: Bool? {
+        guard online else { return nil }
+        if netflixInFront && netflix.linked { return netflix.playing }
+        return playback.playing
+    }
     private var castTarget: CastTarget?
     private var heldKey: TVKey?
     @ObservationIgnored private var releaseTimer: Task<Void, Never>?
@@ -73,6 +80,7 @@ final class Remote {
         timeout?.cancel()
         endHold()
         castTarget = nil
+        netflix.close()
         playback.close()
         playback.foregroundChanged(nil)
         channel?.close()
@@ -120,6 +128,7 @@ final class Remote {
             }
             connection.onMessage = { [weak self] in try self?.pair($0, tv: tv) }
         } else {
+            let companion = credentials.companion
             connection.onMessage = { [weak self] message in
                 guard let self else { return }
                 if message.fields[3] != nil {
@@ -135,6 +144,9 @@ final class Remote {
                 if self.control.started && !self.online {
                     self.timeout?.cancel()
                     self.state = .online
+                    if let host = self.channel?.peerHost {
+                        self.netflix.attach(host, tv: tv.id, saved: companion)
+                    }
                     self.updateCast()
                     UserDefaults.standard.set(try JSONEncoder().encode(tv), forKey: "lastTV")
                 }

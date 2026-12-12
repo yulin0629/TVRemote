@@ -34,7 +34,7 @@ struct RemoteView: View {
             let size = wide ? min(330, geometry.size.width * 0.41) :
                 min(302, geometry.size.width * 0.75, max(204, geometry.size.height * 0.40))
             ScrollView {
-                VStack(spacing: wide ? 34 : (hasPlayer ? 16 : 26)) {
+                VStack(spacing: wide ? 34 : (showsPlaybackRow ? 16 : 26)) {
                     header
                     if let error = remote.error {
                         Text(error).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center)
@@ -75,8 +75,9 @@ struct RemoteView: View {
 
     private var statusText: String {
         guard remote.online else { return remote.status }
-        if let playing = remote.playback.playing {
+        if let playing = remote.playing {
             let state = playing ? "播放中" : "已暫停"
+            if remote.netflixInFront { return "Netflix · \(state)" }
             if let app = remote.playback.appName { return "\(app) · \(state)" }
             return state
         }
@@ -115,7 +116,8 @@ struct RemoteView: View {
         }
     }
 
-    private var hasPlayer: Bool { remote.online && remote.playback.playing != nil }
+    private var usesNetflixSync: Bool { remote.netflixInFront && remote.netflix.linked }
+    private var showsPlaybackRow: Bool { remote.playing != nil && !usesNetflixSync }
 
     private func primaryControl(size: CGFloat) -> some View {
         DirectionPad(size: size, face: face, accent: scheme == .dark ? .mint : accent,
@@ -125,20 +127,25 @@ struct RemoteView: View {
     }
 
     private var controls: some View {
-        VStack(spacing: hasPlayer ? 14 : 18) {
-            if let playing = remote.playback.playing, remote.online {
+        VStack(spacing: showsPlaybackRow ? 14 : 18) {
+            if let playing = remote.playing, showsPlaybackRow {
                 playbackControls(playing: playing)
             }
-            HStack {
+            HStack(spacing: 0) {
                 key(.back, "arrow.uturn.left", "返回")
-                Spacer()
+                Spacer(minLength: 0)
                 key(.home, "house.fill", "首頁")
-                Spacer()
+                Spacer(minLength: 0)
+                if usesNetflixSync, let playing = remote.playing {
+                    playbackButton(playing: playing)
+                    Spacer(minLength: 0)
+                }
                 if !remote.online || remote.control.features.contains(.ime) {
                     Button { keyboard = true } label: {
-                        icon("keyboard", color: .white, background: accent)
+                        icon("keyboard", color: usesNetflixSync ? ink : .white,
+                             background: usesNetflixSync ? face : accent)
                     }.accessibilityLabel("鍵盤")
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
                 moreMenu
             }
@@ -168,18 +175,22 @@ struct RemoteView: View {
         .opacity(remote.online ? 1 : 0.66)
     }
 
+    private func playbackButton(playing: Bool) -> some View {
+        Button(action: togglePlayback) {
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: 20, weight: .bold))
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(scheme == .dark ? Color.black : Color.white)
+                .frame(width: 50, height: 50)
+                .background(scheme == .dark ? Color.mint : accent, in: Circle())
+        }
+        .accessibilityLabel(playing ? "暫停" : "播放")
+        .accessibilityIdentifier("media-toggle")
+    }
+
     private func playbackControls(playing: Bool) -> some View {
         HStack(spacing: 14) {
-            Button(action: togglePlayback) {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 20, weight: .bold))
-                    .contentTransition(.symbolEffect(.replace))
-                    .foregroundStyle(scheme == .dark ? Color.black : Color.white)
-                    .frame(width: 50, height: 50)
-                    .background(scheme == .dark ? Color.mint : accent, in: Circle())
-            }
-            .accessibilityLabel(playing ? "暫停" : "播放")
-            .accessibilityIdentifier("media-toggle")
+            playbackButton(playing: playing)
             if let position = remote.playback.position {
                 PlaybackTimeline(position: position, playback: remote.playback)
                     .id("\(position.transport)/\(position.session)")
@@ -194,9 +205,9 @@ struct RemoteView: View {
 
     private func togglePlayback() {
         feedback += 1
-        if let playing = remote.playback.playing {
+        if let playing = remote.playing {
             remote.send(playing ? .pause : .play)
-            remote.playback.refreshAfterKey()
+            if !usesNetflixSync { remote.playback.refreshAfterKey() }
         } else {
             remote.send(.playPause)
         }
@@ -204,7 +215,7 @@ struct RemoteView: View {
 
     private var moreMenu: some View {
         Menu {
-            if !hasPlayer {
+            if remote.playing == nil {
                 Section("手動控制播放") {
                     Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback)
                     Button("倒轉", systemImage: "backward.fill") { press(.rewind) }

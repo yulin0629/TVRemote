@@ -188,6 +188,19 @@ final class ProtocolTests: XCTestCase {
         let restored = try XCTUnwrap(RemoteIdentity.load(id))
         XCTAssertEqual(restored.pinnedServer, identity.certificate)
         XCTAssertNoThrow(try restored.tlsIdentity())
+        XCTAssertNil(restored.companion)
+
+        identity.companion = CompanionIdentity(pin: Data([1, 2]), token: Data(repeating: 7, count: 32))
+        try identity.save(id)
+        var linked = try XCTUnwrap(RemoteIdentity.load(id))
+        XCTAssertEqual(linked.companion?.pin, identity.companion?.pin)
+        XCTAssertEqual(linked.companion?.token, identity.companion?.token)
+        linked.companion = nil
+        try linked.save(id)
+        let unlinked = try XCTUnwrap(RemoteIdentity.load(id))
+        XCTAssertNil(unlinked.companion)
+        XCTAssertEqual(unlinked.pinnedServer, restored.pinnedServer)
+        XCTAssertEqual(unlinked.privateKey, restored.privateKey)
     }
 }
 

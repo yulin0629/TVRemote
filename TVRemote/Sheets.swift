@@ -38,6 +38,7 @@ struct DeviceSheet: View {
                             Button("重新配對") { code = ""; remote.connect(tv, pairAgain: true) }
                         }
                     }
+                    if remote.online { NetflixSection(sync: remote.netflix) }
                     Section {
                         ForEach(remote.discovery.devices) { tv in
                             Button { remote.connect(tv) } label: {
@@ -81,6 +82,50 @@ struct DeviceSheet: View {
             }
             .interactiveDismissDisabled(remote.busy)
             .onChange(of: remote.state) { _, new in if new != .code { code = "" } }
+        }
+    }
+}
+
+private struct NetflixSection: View {
+    let sync: NetflixSync
+    @State private var code = ""
+    @State private var editing = false
+
+    var body: some View {
+        Section {
+            if sync.status == .connected {
+                Label("已連線", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            } else if sync.status == .connecting {
+                ProgressView("連線中…")
+            } else {
+                if sync.status == .unavailable { Text("無法連線，請檢查電視端 TVRemote 的通知存取權。") }
+                if sync.status == .rejected { Text("配對碼失效或電視端授權已變更，請重新配對。") }
+                if sync.status == .storageError { Text("無法儲存配對，請解鎖裝置後重試。") }
+                if editing || sync.status == .rejected {
+                    SecureField("電視端 TVRemote 的 6 碼", text: $code)
+                        .keyboardType(.numberPad)
+                        .accessibilityIdentifier("netflix-code")
+                        .onChange(of: code) { _, new in
+                            code = String(new.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                        }
+                    Button("確認同步配對") { sync.connect(code: code); code = "" }
+                        .disabled(code.count != 6).accessibilityIdentifier("netflix-confirm")
+                } else if sync.linked {
+                    Button("重試連線") { sync.connect() }
+                } else {
+                    Button("配對電視端 TVRemote") { editing = true }
+                        .accessibilityIdentifier("netflix-link")
+                }
+            }
+            if sync.linked {
+                Button("解除此裝置的同步", role: .destructive) { sync.forget(); editing = false }
+            }
+        } header: {
+            Text("Netflix 播放同步")
+        } footer: {
+            if sync.status != .connected {
+                Text("選用功能。請在 Google TV 開啟 TVRemote，允許通知存取並選取「顯示配對碼」。一般遙控不需要這項權限。")
+            }
         }
     }
 }

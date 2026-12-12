@@ -89,6 +89,7 @@ final class CastPlayback {
         let tls = NWProtocolTLS.Options()
         let options = tls.securityProtocolOptions
         sec_protocol_options_set_min_tls_protocol_version(options, .TLSv12)
+        sec_protocol_options_set_tls_resumption_enabled(options, false)
         // The receiver rotates its self-signed certificate. Match the advertised
         // UUID on the same numeric endpoint as the authenticated remote channel.
         sec_protocol_options_set_verify_block(options, { _, trust, complete in

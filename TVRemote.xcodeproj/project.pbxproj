@@ -16,6 +16,7 @@
 		3BD845E4BE013DA0FA3FF6A0 /* YouTubeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67F250B082D7235D4B15634 /* YouTubeSheet.swift */; };
 		4A7BB144AC919F90E8FD11BE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 56E0A9BFB7367858DD0AB3E5 /* PrivacyInfo.xcprivacy */; };
 		4F6F27EB18FD9B0FF713D7AB /* TVRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A46E339FC62F654E112631 /* TVRemoteApp.swift */; };
+		699FA2B0FF19CB481D8F5BF7 /* NetflixSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F8641D08F827F02A05F0AF /* NetflixSync.swift */; };
 		7C0B16A58732E45AA992486C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7710BFB4F02645288E5B22EE /* Assets.xcassets */; };
 		A40D84FEE360AB3271E507DB /* CastPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */; };
 		A677E828FA68524315B80BE8 /* Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27214AE42E9EB8A1163B834 /* Discovery.swift */; };
@@ -44,6 +45,7 @@
 		82ADD07FCFD0762340947580 /* ProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolTests.swift; sourceTree = "<group>"; };
 		94A46E339FC62F654E112631 /* TVRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteApp.swift; sourceTree = "<group>"; };
 		94AA5878466EE299DCA2ED75 /* Identity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identity.swift; sourceTree = "<group>"; };
+		A7F8641D08F827F02A05F0AF /* NetflixSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetflixSync.swift; sourceTree = "<group>"; };
 		B27214AE42E9EB8A1163B834 /* Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Discovery.swift; sourceTree = "<group>"; };
 		BF8188B45C432EDBDEA0E813 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		C312E9C7FC9B612C7292F1D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -62,6 +64,7 @@
 				B27214AE42E9EB8A1163B834 /* Discovery.swift */,
 				94AA5878466EE299DCA2ED75 /* Identity.swift */,
 				C312E9C7FC9B612C7292F1D0 /* Info.plist */,
+				A7F8641D08F827F02A05F0AF /* NetflixSync.swift */,
 				56E0A9BFB7367858DD0AB3E5 /* PrivacyInfo.xcprivacy */,
 				768417EB477745E03423E5E7 /* Remote.swift */,
 				D8F8E21A290A84DE2791A6AF /* Sheets.swift */,
@@ -205,6 +208,7 @@
 				353236BD5A2AC96A3A8F4E11 /* Channel.swift in Sources */,
 				A677E828FA68524315B80BE8 /* Discovery.swift in Sources */,
 				1ADB8D9D167689A2FF365850 /* Identity.swift in Sources */,
+				699FA2B0FF19CB481D8F5BF7 /* NetflixSync.swift in Sources */,
 				2AEC1B0C58320FFF9A884878 /* Remote.swift in Sources */,
 				F503EA355FA14715C6C82F7A /* Sheets.swift in Sources */,
 				4F6F27EB18FD9B0FF713D7AB /* TVRemoteApp.swift in Sources */,
@@ -238,7 +242,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				INFOPLIST_FILE = TVRemote/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -415,7 +419,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 14;
 				INFOPLIST_FILE = TVRemote/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
