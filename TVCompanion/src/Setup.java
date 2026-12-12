@@ -63,7 +63,7 @@ public final class Setup extends Activity {
                 getSharedPreferences("peers", MODE_PRIVATE).edit().clear().apply();
             }).show());
         root.addView(reset);
-        label(root, "只同步播放與暫停狀態。離開這個畫面即取消配對碼。", 15);
+        label(root, "允許配對的手機取得播放進度並控制 Netflix。不讀片名或通知內容。", 15);
         action.requestFocus();
     }
 

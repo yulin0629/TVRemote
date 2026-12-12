@@ -8,7 +8,61 @@ struct CompanionIdentity: Codable {
     let token: Data
 }
 
-/// Receives a read-only stream from the same host as the pinned remote connection.
+// Big-endian, fixed-size records. No strings, media identifiers or arbitrary actions.
+struct NetflixFrame {
+    enum Action: UInt8 { case seek = 1, captions = 2, previous = 4, next = 8 }
+    static let size = 26
+    let playing: Bool?
+    let session: UInt32
+    let revision: UInt32
+    let seconds: Double?
+    let duration: Double?
+    let updated = ContinuousClock.now
+    private let flags: UInt8
+
+    init?(_ data: Data) {
+        guard data.count == Self.size else { return nil }
+        let bytes = [UInt8](data)
+        func number(_ range: Range<Int>) -> UInt64 {
+            bytes[range].reduce(0) { $0 << 8 | UInt64($1) }
+        }
+        guard [0, 2, 3].contains(bytes[0]), bytes[1] <= 15 else { return nil }
+        playing = bytes[0] == 0 ? nil : bytes[0] == 3
+        flags = bytes[1]
+        session = UInt32(number(2..<6))
+        revision = UInt32(number(6..<10))
+        let position = number(10..<18), length = number(18..<26)
+        guard length <= 31_536_000_000 else { return nil }
+        duration = length > 0 ? Double(length) / 1000 : nil
+        if flags & Action.seek.rawValue != 0 {
+            guard position <= 31_536_000_000, length == 0 || position <= length else { return nil }
+            seconds = Double(position) / 1000
+        } else { seconds = nil }
+        guard playing == nil ? (flags == 0 && session == 0) : session != 0 else { return nil }
+    }
+
+    func supports(_ action: Action) -> Bool { playing != nil && flags & action.rawValue != 0 }
+
+    var current: Double? {
+        guard let seconds else { return nil }
+        let elapsed = updated.duration(to: .now).components
+        let delta = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+        return playing == true ? min(duration ?? 31_536_000, seconds + max(0, delta)) : seconds
+    }
+
+    func command(_ action: Action, value: UInt64 = 0) -> Data? {
+        guard supports(action) else { return nil }
+        switch action {
+        case .seek: guard value <= UInt64(((duration ?? 31_536_000) * 1000).rounded()) else { return nil }
+        case .captions: guard value <= 1 else { return nil }
+        case .previous, .next: guard value == 0 else { return nil }
+        }
+        return Data([action.rawValue]) + withUnsafeBytes(of: session.bigEndian) { Data($0) }
+            + withUnsafeBytes(of: value.bigEndian) { Data($0) }
+    }
+}
+
+/// Connect only to the same host as the authenticated remote channel.
 @MainActor @Observable
 final class NetflixSync {
     enum Status: Equatable {
@@ -16,7 +70,14 @@ final class NetflixSync {
     }
 
     private(set) var status = Status.unlinked
-    private(set) var playing: Bool?
+    private(set) var frame: NetflixFrame?
+    private(set) var legacy = false
+    private var legacyPlaying: Bool?
+    var playing: Bool? { legacy ? legacyPlaying : frame?.playing }
+    private(set) var seekTarget: Double?
+    private(set) var seekFailed = false
+    @ObservationIgnored private var confirmation: Task<Void, Never>?
+    @ObservationIgnored private var seekRevision: UInt32?
     private(set) var linked = false
     @ObservationIgnored private var connection: NWConnection?
     @ObservationIgnored private var timer: Task<Void, Never>?
@@ -61,7 +122,10 @@ final class NetflixSync {
         connection?.stateUpdateHandler = nil
         connection?.cancel()
         connection = nil
-        playing = nil
+        frame = nil
+        legacy = false
+        legacyPlaying = nil
+        clearSeek()
     }
 
     @MainActor private final class Verification {
@@ -80,13 +144,18 @@ final class NetflixSync {
             guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return }
             token = Data(bytes)
             pin = nil
-            packet = Data([1]) + token + Data(code.utf8)
+            packet = Data([3]) + token + Data(code.utf8)
         } else {
             guard let identity else { return }
             token = identity.token
             pin = identity.pin
-            packet = Data([2]) + token
+            packet = Data([4]) + token
         }
+        start(host, tv: device, token: token, pin: pin, packet: packet, pairing: code != nil)
+    }
+
+    private func start(_ host: NWEndpoint.Host, tv device: String, token: Data, pin: Data?,
+                       packet: Data, pairing: Bool) {
         stop()
         status = .connecting
         let tls = NWProtocolTLS.Options()
@@ -115,9 +184,16 @@ final class NetflixSync {
                 switch state {
                 case .ready:
                     guard let cert = verification.certificate else { self.fail(.rejected); return }
-                    let newIdentity = pin == nil ? CompanionIdentity(pin: cert, token: token) : nil
+                    let newIdentity = pairing ? CompanionIdentity(pin: cert, token: token) : nil
+                    self.legacy = packet[0] <= 2
+                    // 1.0.x closes on an unknown mode. Retry once, pinned to this same certificate.
+                    let retry: @MainActor @Sendable () -> Void = { [weak self] in
+                        var old = packet
+                        old[0] -= 2
+                        self?.start(host, tv: device, token: token, pin: cert, packet: old, pairing: pairing)
+                    }
                     socket.send(content: packet, completion: .idempotent)
-                    self.read(socket, tv: device, pending: newIdentity)
+                    self.read(socket, tv: device, pending: newIdentity, fallback: self.legacy ? nil : retry)
                 case .failed, .cancelled:
                     self.fail(verification.mismatch ? .rejected : .unavailable)
                 case .waiting where verification.mismatch:
@@ -130,12 +206,25 @@ final class NetflixSync {
         socket.start(queue: .main)
     }
 
-    private func read(_ socket: NWConnection, tv: String, pending: CompanionIdentity?) {
-        socket.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self, weak socket] data, _, done, error in
+    private func read(_ socket: NWConnection, tv: String, pending: CompanionIdentity?,
+                      partial: Data = Data(), fallback: (@MainActor @Sendable () -> Void)? = nil) {
+        let remaining = legacy ? 1 : NetflixFrame.size - partial.count
+        socket.receive(minimumIncompleteLength: 1, maximumLength: remaining) { [weak self, weak socket] data, _, done, error in
             MainActor.assumeIsolated {
                 guard let self, let socket, self.connection === socket, tv == self.device else { return }
-                if data?.first == 255 { self.fail(.rejected); return }
-                guard let byte = data?.first, [0, 2, 3].contains(byte), !done, error == nil else {
+                if partial.isEmpty && data?.first == 255 { self.fail(.rejected); return }
+                if let fallback, data?.isEmpty != false, done || error != nil { fallback(); return }
+                guard let data, !data.isEmpty, !done, error == nil else {
+                    self.fail(.unavailable)
+                    return
+                }
+                let buffer = partial + data
+                if !self.legacy && buffer.count < NetflixFrame.size {
+                    self.read(socket, tv: tv, pending: pending, partial: buffer)
+                    return
+                }
+                let next = NetflixFrame(buffer)
+                guard self.legacy ? [0, 2, 3].contains(buffer[0]) : next != nil else {
                     self.fail(.unavailable)
                     return
                 }
@@ -149,11 +238,61 @@ final class NetflixSync {
                     } catch { self.fail(.storageError); return }
                 }
                 self.status = .connected
-                self.playing = byte == 3 ? true : (byte == 2 ? false : nil)
+                if let next {
+                    if next.session != self.frame?.session || !next.supports(.seek) {
+                        self.clearSeek()
+                    } else if let target = self.seekTarget, next.revision != self.seekRevision,
+                              let actual = next.seconds, abs(actual - target) <= 2 {
+                        self.clearSeek()
+                    }
+                    self.frame = next
+                } else {
+                    self.legacyPlaying = buffer[0] == 3 ? true : (buffer[0] == 2 ? false : nil)
+                }
                 self.watchdog()
                 self.read(socket, tv: tv, pending: nil)
             }
         }
+    }
+
+    func clearSeek(failed: Bool = false) {
+        confirmation?.cancel()
+        confirmation = nil
+        seekRevision = nil
+        seekTarget = nil
+        seekFailed = failed
+    }
+
+    private func send(_ packet: Data) {
+        guard let connection else { return }
+        connection.send(content: packet, completion: .contentProcessed { [weak self, weak connection] error in
+            MainActor.assumeIsolated {
+                guard let self, let connection, connection === self.connection, error != nil else { return }
+                self.fail(.unavailable)
+            }
+        })
+    }
+
+    func seek(_ seconds: Double, from snapshot: NetflixFrame) {
+        guard seconds.isFinite, let frame, frame.session == snapshot.session,
+              frame.duration == snapshot.duration, frame.updated.duration(to: .now) < .seconds(6) else { return }
+        let target = max(0, min(frame.duration ?? 31_536_000, seconds))
+        guard let packet = frame.command(.seek, value: UInt64((target * 1000).rounded())) else { return }
+        clearSeek()
+        seekRevision = frame.revision
+        seekTarget = target
+        send(packet)
+        confirmation = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            self?.clearSeek(failed: true)
+        }
+    }
+
+    func request(_ action: NetflixFrame.Action, value: UInt64 = 0, from snapshot: NetflixFrame) {
+        guard action != .seek, let frame, frame.session == snapshot.session,
+              frame.updated.duration(to: .now) < .seconds(6),
+              let packet = frame.command(action, value: value) else { return }
+        send(packet)
     }
 
     private func watchdog() {

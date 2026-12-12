@@ -139,6 +139,7 @@ final class Remote {
                 if let reply = try self.control.receive(message) { self.channel?.send(reply) }
                 if previous != self.control.appPackage {
                     self.endHold()
+                    self.netflix.clearSeek()
                     self.playback.foregroundChanged(self.control.appPackage)
                 }
                 if self.control.started && !self.online {

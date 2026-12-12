@@ -1,6 +1,6 @@
 # Google TV 端的 Netflix 播放同步
 
-這是選用的 Android TV 測試版。只在電視和已配對的手機之間傳送播放中、暫停或狀態未知。一般遙控、YouTube 和 Cast 不需要它。未提供商店下載。
+這是選用的 Android TV 測試版。1.1 版將 Netflix 的播放狀態、進度、片長和可用操作傳給已配對的裝置。配對裝置能在區域網路內要求跳轉、開關字幕或切換上一個、下一個。一般遙控、YouTube 和 Cast 不需要它。未提供商店下載。
 
 ## 自行建置和安裝
 
@@ -13,6 +13,8 @@ adb -s "電視的裝置識別碼" install -r TVCompanion/build/TVRemote.apk
 ```
 
 請先依 [Android 偵錯橋接器說明](https://developer.android.com/tools/adb)授權自己的開發機，並將指令中的識別碼換成對應電視。安裝後即可關閉無線偵錯。建置工具將更新用的簽署金鑰和密碼留在本機 `~/.local/share/TVRemote/android/`，請妥善保管，勿加入 Git。
+
+使用同一把金鑰更新 1.0.x 會保留已配對的裝置。這些裝置更新手機 App 後也能使用新控制。若有不再信任的裝置，請先在電視上解除所有手機配對。搭配舊版手機時仍只回傳播放狀態。
 
 ## 啟用與停用
 

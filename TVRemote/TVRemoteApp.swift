@@ -117,7 +117,12 @@ struct RemoteView: View {
     }
 
     private var usesNetflixSync: Bool { remote.netflixInFront && remote.netflix.linked }
-    private var showsPlaybackRow: Bool { remote.playing != nil && !usesNetflixSync }
+    private var netflixFrame: NetflixFrame? {
+        usesNetflixSync && remote.online ? remote.netflix.frame : nil
+    }
+    private var showsPlaybackRow: Bool {
+        remote.playing != nil && (!usesNetflixSync || netflixFrame?.supports(.seek) == true)
+    }
 
     private func primaryControl(size: CGFloat) -> some View {
         DirectionPad(size: size, face: face, accent: scheme == .dark ? .mint : accent,
@@ -136,7 +141,7 @@ struct RemoteView: View {
                 Spacer(minLength: 0)
                 key(.home, "house.fill", "首頁")
                 Spacer(minLength: 0)
-                if usesNetflixSync, let playing = remote.playing {
+                if usesNetflixSync, !showsPlaybackRow, let playing = remote.playing {
                     playbackButton(playing: playing)
                     Spacer(minLength: 0)
                 }
@@ -191,9 +196,28 @@ struct RemoteView: View {
     private func playbackControls(playing: Bool) -> some View {
         HStack(spacing: 14) {
             playbackButton(playing: playing)
-            if let position = remote.playback.position {
-                PlaybackTimeline(position: position, playback: remote.playback)
-                    .id("\(position.transport)/\(position.session)")
+            if let frame = netflixFrame {
+                if let duration = frame.duration {
+                    PlaybackTimeline(duration: duration, current: { frame.current ?? 0 },
+                                     target: remote.netflix.seekTarget, failed: remote.netflix.seekFailed,
+                                     netflix: true) { value in
+                        guard usesNetflixSync else { return }
+                        remote.netflix.seek(value, from: frame)
+                    }
+                    .id(frame.session)
+                } else {
+                    Spacer()
+                    skipButton(-10, frame)
+                    skipButton(10, frame)
+                    if remote.netflix.seekFailed { Text("未確認跳轉").font(.caption) }
+                }
+            } else if let position = remote.playback.position {
+                PlaybackTimeline(duration: position.duration, current: { position.current },
+                                 target: remote.playback.seekTarget, failed: remote.playback.seekFailed,
+                                 netflix: false) { value in
+                    remote.playback.seek(value, from: position)
+                }
+                .id("\(position.transport)/\(position.session)")
             } else {
                 Text(playing ? "播放中" : "已暫停").font(.headline)
                 Spacer()
@@ -201,6 +225,25 @@ struct RemoteView: View {
         }
         .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 10)
         .background(face, in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func skip(_ offset: Double, _ frame: NetflixFrame) {
+        guard usesNetflixSync, let current = remote.netflix.seekTarget ?? frame.current else { return }
+        feedback += 1
+        remote.netflix.seek(current + offset, from: frame)
+    }
+
+    private func request(_ action: NetflixFrame.Action, _ frame: NetflixFrame, value: UInt64 = 0) {
+        guard usesNetflixSync else { return }
+        remote.netflix.request(action, value: value, from: frame)
+    }
+
+    private func skipButton(_ offset: Double, _ frame: NetflixFrame) -> some View {
+        Button { skip(offset, frame) } label: {
+            Image(systemName: offset > 0 ? "goforward.10" : "gobackward.10")
+                .font(.title2).frame(width: 48, height: 48)
+        }
+        .accessibilityLabel(offset > 0 ? "前進十秒" : "倒退十秒")
     }
 
     private func togglePlayback() {
@@ -215,6 +258,26 @@ struct RemoteView: View {
 
     private var moreMenu: some View {
         Menu {
+            if let frame = netflixFrame, frame.playing != nil {
+                Section("Netflix・依播放器支援") {
+                    if frame.supports(.seek), frame.duration != nil {
+                        Button("倒退 10 秒", systemImage: "gobackward.10") { skip(-10, frame) }
+                        Button("前進 10 秒", systemImage: "goforward.10") { skip(10, frame) }
+                    }
+                    if frame.supports(.captions) {
+                        Menu("字幕", systemImage: "captions.bubble") {
+                            Button("開啟字幕") { request(.captions, frame, value: 1) }
+                            Button("關閉字幕") { request(.captions, frame) }
+                        }
+                    }
+                    if frame.supports(.previous) {
+                        Button("上一個", systemImage: "backward.end.fill") { request(.previous, frame) }
+                    }
+                    if frame.supports(.next) {
+                        Button("下一個", systemImage: "forward.end.fill") { request(.next, frame) }
+                    }
+                }
+            }
             if remote.playing == nil {
                 Section("手動控制播放") {
                     Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback)
@@ -538,8 +601,12 @@ private struct DirectionPad: View {
 }
 
 private struct PlaybackTimeline: View {
-    let position: CastPosition
-    let playback: CastPlayback
+    let duration: Double
+    let current: () -> Double
+    let target: Double?
+    let failed: Bool
+    let netflix: Bool
+    let commit: (Double) -> Void
     @GestureState private var preview: Double?
     @State private var feedback = 0
     @Environment(\.scenePhase) private var phase
@@ -549,17 +616,17 @@ private struct PlaybackTimeline: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-            let value = preview ?? playback.seekTarget ?? position.current
+            let value = preview ?? target ?? current()
             VStack(spacing: 0) {
                 HStack {
                     Text(timestamp(value)).foregroundStyle(preview == nil ? Color.primary : accent)
                     Spacer()
-                    if playback.seekTarget != nil { ProgressView().controlSize(.mini) }
+                    if target != nil { ProgressView().controlSize(.mini) }
                     Spacer()
-                    if playback.seekFailed && preview == nil {
+                    if failed && preview == nil {
                         Text("未確認跳轉").foregroundStyle(.secondary)
                     } else {
-                        Text("−" + timestamp(position.duration - value)).foregroundStyle(.secondary)
+                        Text("−" + timestamp(duration - value)).foregroundStyle(.secondary)
                     }
                 }
                 .font(.subheadline.monospacedDigit().weight(.medium))
@@ -570,12 +637,16 @@ private struct PlaybackTimeline: View {
         .sensoryFeedback(.selection, trigger: feedback)
     }
 
+    private func time(at x: CGFloat, width: CGFloat) -> Double {
+        duration * min(1, max(0, (x - 8) / width))
+    }
+
     private func scrubber(_ value: Double) -> some View {
         GeometryReader { rect in
             let width = max(1, rect.size.width - 16)
-            let x = width * min(1, max(0, value / position.duration))
+            let x = width * min(1, max(0, value / duration))
             let diameter: CGFloat = preview == nil ? 14 : 20
-            ZStack(alignment: .leading) {
+            let track = ZStack(alignment: .leading) {
                 Capsule().fill(Color.secondary.opacity(0.25))
                     .frame(width: width, height: preview == nil ? 5 : 8)
                 Capsule().fill(accent)
@@ -587,19 +658,36 @@ private struct PlaybackTimeline: View {
             .padding(.horizontal, 8)
             .frame(width: rect.size.width, height: rect.size.height, alignment: .leading)
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
+            let drag = DragGesture(minimumDistance: netflix ? 3 : 0)
                 .updating($preview) { gesture, state, _ in
-                    state = position.duration * min(1, max(0, (gesture.location.x - 8) / width))
+                    state = time(at: gesture.location.x, width: width)
                 }
                 .onEnded { gesture in
-                    seek(position.duration * min(1, max(0, (gesture.location.x - 8) / width)))
-                })
+                    seek(time(at: gesture.location.x, width: width))
+                }
+            if netflix {
+                // Let the double tap win before a single tap can seek across the entire film.
+                let taps = SpatialTapGesture(count: 2)
+                    .exclusively(before: SpatialTapGesture())
+                    .onEnded { tap in
+                        switch tap {
+                        case .first(let event):
+                            seek((target ?? current()) + (event.location.x < rect.size.width / 2 ? -10 : 10))
+                        case .second(let event):
+                            seek(time(at: event.location.x, width: width))
+                        }
+                    }
+                track.gesture(drag.exclusively(before: taps))
+            } else {
+                track.gesture(drag)
+            }
         }
         .frame(height: 44)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("影片進度")
         .accessibilityValue(timestamp(value))
-        .accessibilityIdentifier("cast-timeline")
+        .accessibilityIdentifier(netflix ? "netflix-timeline" : "cast-timeline")
+        .accessibilityHint(netflix ? "拖曳後放開跳轉，點兩下左半邊倒退十秒，右半邊前進十秒。" : "拖曳後放開跳轉。")
         .accessibilityAdjustableAction { direction in
             seek(value + (direction == .increment ? 10 : -10))
         }
@@ -608,7 +696,7 @@ private struct PlaybackTimeline: View {
     private func seek(_ seconds: Double) {
         guard phase == .active else { return }
         feedback += 1
-        playback.seek(seconds, from: position)
+        commit(seconds)
     }
 
     private func timestamp(_ value: Double) -> String {

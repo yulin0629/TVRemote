@@ -5,8 +5,10 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.os.SystemClock;
 import android.util.Base64;
+import java.io.BufferedOutputStream;
 import java.io.Closeable;
 import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.net.Socket;
@@ -36,13 +38,22 @@ final class StatusServer extends Thread {
             new SynchronousQueue<>());
     private volatile boolean stopped;
     private volatile ServerSocket listener;
-    private int state;
+    interface Command {
+        void perform(StatusServer sender, String key, int session, int action, long value);
+    }
+    private final Command command;
+    private NowPlaying state = NowPlaying.idle();
     private static byte[] challenge;
     private static Runnable onPaired;
     private static long expires;
     private static int tries;
 
-    StatusServer(SharedPreferences peers) { this.peers = peers; }
+    StatusServer(SharedPreferences peers, Command command) {
+        this.peers = peers;
+        this.command = command;
+    }
+
+    boolean authorized(String key) { return !stopped && peers.getBoolean(key, false); }
 
     static synchronized String beginPairing(Runnable confirmed) {
         String code = String.format(java.util.Locale.ROOT, "%06d", new SecureRandom().nextInt(1000000));
@@ -107,7 +118,7 @@ final class StatusServer extends Thread {
         } finally { shutdown(); }
     }
 
-    // Only status leaves the TV. No playback controls, notifications or media metadata.
+    // Modes 1 and 2 keep the original one-byte, read-only stream for older clients.
     private void serve(SSLSocket socket) {
         try (SSLSocket client = socket) {
             client.setSoTimeout(7000);
@@ -115,11 +126,11 @@ final class StatusServer extends Thread {
             client.startHandshake();
             DataInputStream input = new DataInputStream(client.getInputStream());
             int mode = input.readUnsignedByte();
-            if (mode != 1 && mode != 2) return;
+            if (mode < 1 || mode > 4) return;
             byte[] token = new byte[32];
             input.readFully(token);
             String key = Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(token), Base64.NO_WRAP);
-            if (mode == 1) {
+            if (mode == 1 || mode == 3) {
                 byte[] code = new byte[6];
                 input.readFully(code);
                 if (!accept(code, peers, key)) {
@@ -131,20 +142,50 @@ final class StatusServer extends Thread {
                 client.getOutputStream().write(255);
                 return;
             }
-            while (!stopped && peers.getBoolean(key, false)) {
-                int value;
+            if (mode >= 3) {
+                client.setSoTimeout(0);
+                client.setTcpNoDelay(true);
+                // The bounded pool limits active clients. Closing either half unblocks the other.
+                Thread incoming = new Thread(() -> receive(client, input, key), "TVRemote commands");
+                incoming.start();
+            }
+            DataOutputStream output = new DataOutputStream(new BufferedOutputStream(client.getOutputStream(), 26));
+            while (authorized(key) && !client.isClosed()) {
+                NowPlaying value;
                 synchronized (this) { value = state; }
-                client.getOutputStream().write(value);
-                client.getOutputStream().flush();
-                synchronized (this) { if (state == value && !stopped) wait(2500); }
+                if (mode >= 3) value.write(output);
+                else output.writeByte(value.state);
+                output.flush();
+                synchronized (this) { if (state == value && !stopped && !client.isClosed()) wait(2500); }
             }
         } catch (Exception ignored) {
             // A phone may leave Wi-Fi or suspend at any time.
         } finally { sockets.remove(socket); }
     }
 
-    synchronized void publish(int value) {
-        if (state != value) { state = value; notifyAll(); }
+    private void receive(Socket client, DataInputStream input, String key) {
+        long last = -100;
+        try {
+            while (authorized(key)) {
+                int action = input.readUnsignedByte();
+                int session = input.readInt();
+                long value = input.readLong();
+                long now = SystemClock.elapsedRealtime();
+                if (now - last < 60) continue;
+                last = now;
+                command.perform(this, key, session, action, value);
+            }
+        } catch (IOException ignored) {
+            // The phone closed the stream.
+        } finally {
+            close(client);
+            synchronized (this) { notifyAll(); }
+        }
+    }
+
+    synchronized void publish(NowPlaying value) {
+        state = value;
+        notifyAll();
     }
 
     synchronized void shutdown() {

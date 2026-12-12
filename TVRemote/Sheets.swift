@@ -95,10 +95,11 @@ private struct NetflixSection: View {
         Section {
             if sync.status == .connected {
                 Label("已連線", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                if sync.legacy { Text("目前只同步播放與暫停。進度控制需要電視端 TVRemote 1.1 以上版本。") }
             } else if sync.status == .connecting {
                 ProgressView("連線中…")
             } else {
-                if sync.status == .unavailable { Text("無法連線，請檢查電視端 TVRemote 的通知存取權。") }
+                if sync.status == .unavailable { Text("無法連線，請檢查電視端 TVRemote 是否已更新至 1.1 以上，並允許通知存取。") }
                 if sync.status == .rejected { Text("配對碼失效或電視端授權已變更，請重新配對。") }
                 if sync.status == .storageError { Text("無法儲存配對，請解鎖裝置後重試。") }
                 if editing || sync.status == .rejected {
@@ -124,7 +125,7 @@ private struct NetflixSection: View {
             Text("Netflix 播放同步")
         } footer: {
             if sync.status != .connected {
-                Text("選用功能。請在 Google TV 開啟 TVRemote，允許通知存取並選取「顯示配對碼」。一般遙控不需要這項權限。")
+                Text("選用功能。請在 Google TV 開啟 TVRemote 1.1 以上版本，允許通知存取並選取「顯示配對碼」。配對後可取得進度並控制 Netflix。一般遙控不需要這項權限。")
             }
         }
     }

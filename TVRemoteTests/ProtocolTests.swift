@@ -106,6 +106,34 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
     }
 
+    func testNetflixTimingAndControls() throws {
+        // Google TV test player paused at 86 seconds of a 180-second recording.
+        let bytes = Data([2, 15, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 79, 240, 0, 0, 0, 0, 0, 2, 191, 32])
+        let frame = try XCTUnwrap(NetflixFrame(bytes))
+        XCTAssertEqual(frame.playing, false)
+        XCTAssertEqual(frame.current, 86)
+        XCTAssertEqual(frame.duration, 180)
+        XCTAssertEqual(frame.command(.seek, value: 18000)?.hex, "01000000020000000000004650")
+        XCTAssertNil(frame.command(.seek, value: 180001))
+        XCTAssertNil(frame.command(.captions, value: 2))
+        XCTAssertNil(NetflixFrame(bytes.dropLast()))
+        var invalid = bytes
+        invalid[15] = 5
+        XCTAssertNil(NetflixFrame(invalid))
+        var noDuration = bytes
+        noDuration.replaceSubrange(18..<26, with: Data(repeating: 0, count: 8))
+        let relative = try XCTUnwrap(NetflixFrame(noDuration))
+        XCTAssertNil(relative.duration)
+        XCTAssertEqual(relative.current, 86)
+        var captionsOnly = bytes
+        captionsOnly[1] = 2
+        let limited = try XCTUnwrap(NetflixFrame(captionsOnly))
+        XCTAssertNil(limited.current)
+        XCTAssertNil(limited.command(.seek, value: 12000))
+        XCTAssertNil(limited.command(.next))
+        XCTAssertEqual(limited.command(.captions, value: 1)?.hex, "02000000020000000000000001")
+    }
+
     @MainActor
     func testSwitchingAppsDiscardsLateYouTubeStatus() async throws {
         let playback = CastPlayback()
