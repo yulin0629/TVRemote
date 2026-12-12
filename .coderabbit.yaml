@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: zh-TW
+reviews:
+  auto_review:
+    enabled: true
+  path_instructions:
+    - path: "TVRemote/**/*.swift"
+      instructions: |
+        優先檢查配對憑證與 Keychain 隔離、重連時舊回呼是否會干擾新連線，
+        以及手勢結束或 App 進入背景後是否仍會連發按鍵。
+        指出能重現問題的操作順序，區分模擬器測試與實機才能驗證的行為。
