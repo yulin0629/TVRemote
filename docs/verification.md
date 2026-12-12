@@ -39,6 +39,16 @@ Cast 連線不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊�
 
 第 12 版以 iPad 模擬器上的 App 操作實體 Chromecast，由第二條連線核對 1 → 1.5 → 1 倍、英文字幕及自動播放各關閉再開啟。首次輸入連結後未確認新增，獨立重測時輸入後確認欄位內容與加號可用，再點加號及減號，另一條連線核對到清單加入及移除指定影片。鍵盤送出與字幕重開修正後，未重跑整套實機測試。
 
+## Netflix 播放狀態
+
+2026-12-13 在一台 Android TV OS 14 的 Chromecast with Google TV 上，以獲授權的 [ADB 診斷工具](https://developer.android.com/tools/dumpsys)唯讀觀察 Netflix 的 [MediaSession 播放狀態](https://developer.android.com/reference/android/media/session/PlaybackState)。未在電視安裝程式。TVRemote 第 12 版不使用 ADB，也未接收這些狀態。
+
+| 驗證 | 結果與限制 |
+| --- | --- |
+| 手動播放、暫停、繼續 | 一輪約 104 秒、104 次取樣。設定頁的 Netflix 工作階段未啟用，回報停止。開啟正片後依序讀到播放、暫停、播放。暫停時工作階段仍啟用且速度仍為 1，判斷播放圖示須讀取狀態欄位。未驗證首頁預覽。 |
+| 與 Cast 同步比對 | 約 7 秒內各查詢 3 次。MediaSession 都回報播放，Cast 都未列出接收端應用程式。讀到位置欄位和跳轉能力旗標，未驗證進度準確度或實際跳轉。 |
+| 電視端程式 | Google TV 模擬器用獨立播放器驗證狀態切換及過濾其他 App。實體電視尚未驗證配套程式能否在取得[所需權限](https://developer.android.com/reference/android/media/session/MediaSessionManager)後讀取 Netflix，也未驗證傳送到 iPhone。 |
+
 ## 審查與測試證據
 
 2026-12-12 在 Xcode 27.2 檢查。以下區分專案自帶測試與一次性的隔離測試。
@@ -50,7 +60,7 @@ Cast 連線不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊�
 | 架構與並行 | Remote、Channel 和 CastPlayback 限定 MainActor。App 原始碼通過 Swift 6 嚴格並行型別檢查，專案仍使用 Swift 5 語言模式。 |
 | iPhone 介面 | iPhone 14 模擬器用隔離資料檢查深淺色與放大字體。播放時圓盤和時間軸並存，YouTube 為前景 App 時保留可點的 Netflix 捷徑。 |
 | 實體 Chromecast | 已配對的 iPad 模擬器可重新連線。確認 YouTube 播放、暫停、雙向跳轉，以及 Google TV 首頁、YouTube 和 Netflix 的前景 App 回報。 |
-| 切換到 Netflix | YouTube 設定面板已收起，方向圓盤仍可用。電視回報 Netflix 在前景時，間隔 4 秒讀取 4 次 Cast 接收端狀態，都沒有可查詢的媒體工作階段。無法由這組回報判斷播放、暫停、片名或進度。未操作 Netflix 播放鍵。 |
+| 切換到 Netflix | YouTube 設定面板已收起，方向圓盤仍可用。前景 App 名稱只能識別目前使用的 App，不能用來判斷是否正在播放。 |
 | 實體行動裝置 | iPhone 開發版曾與 Chromecast 配對、遙控並確認靜音圖示切換。第 12 版已驗證簽署建置、無線安裝與啟動。實體 iPhone 上的 YouTube 設定與 iPad 實機尚未驗收。 |
 
 ## 手勢驗證
