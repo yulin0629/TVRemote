@@ -106,6 +106,21 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
     }
 
+    func testNetflixSeekUsesReceiverUpdateAndDirection() {
+        let backward = NetflixSeek(origin: 28.248, target: 18.248, revision: 73)
+        XCTAssertFalse(backward.confirmed(position: 26.840, revision: 74))
+        XCTAssertFalse(backward.confirmed(position: 14.904, revision: 73))
+        XCTAssertTrue(backward.confirmed(position: 14.904, revision: 76))
+        let skipped = NetflixSeek(origin: 42.104, target: 32.104, revision: 58)
+        XCTAssertFalse(skipped.confirmed(position: 43.292, revision: 61))
+        let short = NetflixSeek(origin: 30, target: 31, revision: 2)
+        XCTAssertFalse(short.confirmed(position: 30, revision: 3))
+        XCTAssertTrue(short.confirmed(position: 31, revision: 3))
+        XCTAssertEqual(NetflixSeek.offset(-0.5), -NetflixSeek.offset(0.5))
+        XCTAssertLessThan(NetflixSeek.offset(0.1), 10)
+        XCTAssertEqual(NetflixSeek.offset(1.5), 300)
+    }
+
     func testNetflixTimingAndControls() throws {
         // Google TV test player paused at 86 seconds of a 180-second recording.
         let bytes = Data([2, 15, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 79, 240, 0, 0, 0, 0, 0, 2, 191, 32])

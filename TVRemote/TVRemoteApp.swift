@@ -200,16 +200,17 @@ struct RemoteView: View {
                 if let duration = frame.duration {
                     PlaybackTimeline(duration: duration, current: { frame.current ?? 0 },
                                      target: remote.netflix.seekTarget, failed: remote.netflix.seekFailed,
-                                     netflix: true) { value in
+                                     netflix: true, needsResume: remote.netflix.needsResume) { value in
                         guard usesNetflixSync else { return }
                         remote.netflix.seek(value, from: frame)
                     }
                     .id(frame.session)
                 } else {
-                    Spacer()
-                    skipButton(-10, frame)
-                    skipButton(10, frame)
-                    if remote.netflix.seekFailed { Text("未確認跳轉").font(.caption) }
+                    NetflixRuler(frame: frame, sync: remote.netflix) { value in
+                        guard usesNetflixSync else { return }
+                        remote.netflix.seek(value, from: frame)
+                    }
+                    .id(frame.session)
                 }
             } else if let position = remote.playback.position {
                 PlaybackTimeline(duration: position.duration, current: { position.current },
@@ -238,14 +239,6 @@ struct RemoteView: View {
         remote.netflix.request(action, value: value, from: frame)
     }
 
-    private func skipButton(_ offset: Double, _ frame: NetflixFrame) -> some View {
-        Button { skip(offset, frame) } label: {
-            Image(systemName: offset > 0 ? "goforward.10" : "gobackward.10")
-                .font(.title2).frame(width: 48, height: 48)
-        }
-        .accessibilityLabel(offset > 0 ? "前進十秒" : "倒退十秒")
-    }
-
     private func togglePlayback() {
         feedback += 1
         if let playing = remote.playing {
@@ -260,7 +253,7 @@ struct RemoteView: View {
         Menu {
             if let frame = netflixFrame, frame.playing != nil {
                 Section("Netflix・依播放器支援") {
-                    if frame.supports(.seek), frame.duration != nil {
+                    if frame.supports(.seek) {
                         Button("倒退 10 秒", systemImage: "gobackward.10") { skip(-10, frame) }
                         Button("前進 10 秒", systemImage: "goforward.10") { skip(10, frame) }
                     }
@@ -600,12 +593,117 @@ private struct DirectionPad: View {
     }
 }
 
+private func timestamp(_ value: Double) -> String {
+    let time = Int(max(0, value))
+    if time >= 3600 { return String(format: "%d:%02d:%02d", time / 3600, time / 60 % 60, time % 60) }
+    return String(format: "%d:%02d", time / 60, time % 60)
+}
+
+// A relative ruler has no start/end indicators. Netflix may supply a position without a duration.
+private struct NetflixRuler: View {
+    let frame: NetflixFrame
+    let sync: NetflixSync
+    let commit: (Double) -> Void
+    @GestureState private var drag: (base: Double, fraction: Double)?
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var scheme
+    @State private var feedback = 0
+
+    private var accent: Color { scheme == .dark ? .mint : Color(red: 0.06, green: 0.45, blue: 0.43) }
+    private var base: Double { sync.seekTarget ?? frame.current ?? 0 }
+    private var preview: Double? { drag.map { max(0, $0.base + NetflixSeek.offset($0.fraction)) } }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            let value = preview ?? base
+            VStack(spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(timestamp(value)).fontWeight(.semibold)
+                    Spacer(minLength: 2)
+                    if let drag {
+                        let offset = value - drag.base
+                        Text((offset < 0 ? "−" : "+") + timestamp(abs(offset))).foregroundStyle(accent)
+                    } else if sync.needsResume {
+                        Text("播放後確認").foregroundStyle(.secondary)
+                    } else if sync.seekTarget != nil {
+                        ProgressView().controlSize(.mini)
+                    } else if sync.seekFailed {
+                        Text("未確認跳轉").foregroundStyle(.secondary)
+                    } else {
+                        Text("左右滑動").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.subheadline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                GeometryReader { rect in
+                    let width = max(1, rect.size.width)
+                    HStack(spacing: 0) {
+                        Image(systemName: "gobackward.10")
+                        Canvas { context, size in
+                            let gap = size.width / 18
+                            let phase = (drag?.fraction ?? 0) * 18
+                            for n in -20...20 {
+                                let x = size.width / 2 + (Double(n) + phase) * gap
+                                let height = n.isMultiple(of: 4) ? 16.0 : 8.0
+                                let tick = CGRect(x: x - 0.75, y: (size.height - height) / 2, width: 1.5, height: height)
+                                context.fill(Path(roundedRect: tick, cornerRadius: 1), with: .color(.secondary.opacity(0.55)))
+                            }
+                        }
+                        .overlay { Capsule().fill(accent).frame(width: 3, height: 25) }
+                        .clipped().padding(.horizontal, 10)
+                        Image(systemName: "goforward.10")
+                    }
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: width, height: 44)
+                    .contentShape(Rectangle())
+                    .gesture(gestures(width: width))
+                }
+                .frame(height: 44)
+                .accessibilityElement(children: .ignore)
+                .accessibilityIdentifier("netflix-ruler")
+                .accessibilityLabel("Netflix 進度")
+                .accessibilityValue(timestamp(value))
+                .accessibilityHint("按住左右滑動後放開跳轉。點兩下左側倒退十秒，右側前進十秒。")
+                .accessibilityAdjustableAction { seek(base + ($0 == .increment ? 10 : -10)) }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: feedback)
+    }
+
+    private func gestures(width: CGFloat) -> some Gesture {
+        let slide = DragGesture(minimumDistance: 4)
+            .updating($drag) { event, state, _ in
+                state = (state?.base ?? base, event.translation.width / width)
+            }
+            .onEnded { event in
+                guard abs(event.translation.width) > abs(event.translation.height) else { return }
+                seek((drag?.base ?? base) + NetflixSeek.offset(event.translation.width / width))
+            }
+        let taps = SpatialTapGesture(count: 2).exclusively(before: SpatialTapGesture())
+            .onEnded { tap in
+                switch tap {
+                case .first(let event): seek(base + (event.location.x < width / 2 ? -10 : 10))
+                case .second(let event):
+                    if event.location.x <= 44 { seek(base - 10) }
+                    if event.location.x >= width - 44 { seek(base + 10) }
+                }
+            }
+        return slide.exclusively(before: taps)
+    }
+
+    private func seek(_ value: Double) {
+        guard phase == .active else { return }
+        feedback += 1
+        commit(max(0, value))
+    }
+}
+
 private struct PlaybackTimeline: View {
     let duration: Double
     let current: () -> Double
     let target: Double?
     let failed: Bool
     let netflix: Bool
+    var needsResume = false
     let commit: (Double) -> Void
     @GestureState private var preview: Double?
     @State private var feedback = 0
@@ -621,9 +719,11 @@ private struct PlaybackTimeline: View {
                 HStack {
                     Text(timestamp(value)).foregroundStyle(preview == nil ? Color.primary : accent)
                     Spacer()
-                    if target != nil { ProgressView().controlSize(.mini) }
+                    if target != nil && !needsResume { ProgressView().controlSize(.mini) }
                     Spacer()
-                    if failed && preview == nil {
+                    if needsResume && preview == nil {
+                        Text("播放後確認").foregroundStyle(.secondary)
+                    } else if failed && preview == nil {
                         Text("未確認跳轉").foregroundStyle(.secondary)
                     } else {
                         Text("−" + timestamp(duration - value)).foregroundStyle(.secondary)
@@ -699,11 +799,7 @@ private struct PlaybackTimeline: View {
         commit(seconds)
     }
 
-    private func timestamp(_ value: Double) -> String {
-        let time = Int(max(0, value))
-        if time >= 3600 { return String(format: "%d:%02d:%02d", time / 3600, time / 60 % 60, time % 60) }
-        return String(format: "%d:%02d", time / 60, time % 60)
-    }
+
 }
 
 private struct RemotePress: ButtonStyle {

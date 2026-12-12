@@ -62,6 +62,25 @@ struct NetflixFrame {
     }
 }
 
+struct NetflixSeek {
+    let origin: Double
+    let target: Double
+    let revision: UInt32
+
+    func confirmed(position: Double, revision: UInt32) -> Bool {
+        guard self.revision != revision else { return false }
+        // Netflix can land a few seconds before the target. Do not accept unchanged positions.
+        let distance = target - origin
+        return (position - origin) * distance > 0 &&
+            abs(position - target) <= min(4, abs(distance) / 2)
+    }
+
+    static func offset(_ fraction: Double) -> Double {
+        let amount = min(1, abs(fraction))
+        return (fraction < 0 ? -1 : 1) * (20 * amount + 280 * amount * amount).rounded()
+    }
+}
+
 /// Connect only to the same host as the authenticated remote channel.
 @MainActor @Observable
 final class NetflixSync {
@@ -74,10 +93,11 @@ final class NetflixSync {
     private(set) var legacy = false
     private var legacyPlaying: Bool?
     var playing: Bool? { legacy ? legacyPlaying : frame?.playing }
-    private(set) var seekTarget: Double?
+    private var pending: NetflixSeek?
+    var seekTarget: Double? { pending?.target }
+    private(set) var needsResume = false
     private(set) var seekFailed = false
     @ObservationIgnored private var confirmation: Task<Void, Never>?
-    @ObservationIgnored private var seekRevision: UInt32?
     private(set) var linked = false
     @ObservationIgnored private var connection: NWConnection?
     @ObservationIgnored private var timer: Task<Void, Never>?
@@ -241,9 +261,13 @@ final class NetflixSync {
                 if let next {
                     if next.session != self.frame?.session || !next.supports(.seek) {
                         self.clearSeek()
-                    } else if let target = self.seekTarget, next.revision != self.seekRevision,
-                              let actual = next.seconds, abs(actual - target) <= 2 {
-                        self.clearSeek()
+                    } else if let pending = self.pending, let actual = next.seconds {
+                        if pending.confirmed(position: actual, revision: next.revision) {
+                            self.clearSeek()
+                        } else if self.needsResume && next.playing == true {
+                            self.needsResume = false
+                            self.awaitPosition(paused: false)
+                        }
                     }
                     self.frame = next
                 } else {
@@ -258,8 +282,8 @@ final class NetflixSync {
     func clearSeek(failed: Bool = false) {
         confirmation?.cancel()
         confirmation = nil
-        seekRevision = nil
-        seekTarget = nil
+        pending = nil
+        needsResume = false
         seekFailed = failed
     }
 
@@ -277,14 +301,25 @@ final class NetflixSync {
         guard seconds.isFinite, let frame, frame.session == snapshot.session,
               frame.duration == snapshot.duration, frame.updated.duration(to: .now) < .seconds(6) else { return }
         let target = max(0, min(frame.duration ?? 31_536_000, seconds))
-        guard let packet = frame.command(.seek, value: UInt64((target * 1000).rounded())) else { return }
+        guard let origin = frame.current, let packet = frame.command(.seek, value: UInt64((target * 1000).rounded())) else { return }
+        if pending == nil && abs(target - origin) < 0.5 { return }
         clearSeek()
-        seekRevision = frame.revision
-        seekTarget = target
+        pending = NetflixSeek(origin: origin, target: target, revision: frame.revision)
         send(packet)
+        awaitPosition(paused: frame.playing == false)
+    }
+
+    private func awaitPosition(paused: Bool) {
+        confirmation?.cancel()
         confirmation = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
-            self?.clearSeek(failed: true)
+            do { try await Task.sleep(for: .seconds(paused ? 2 : 5)) } catch { return }
+            guard let self else { return }
+            if paused && self.playing == false {
+                // Some players publish the requested position only after the user resumes.
+                self.needsResume = true
+            } else {
+                self.clearSeek(failed: true)
+            }
         }
     }
 
