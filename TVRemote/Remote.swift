@@ -9,6 +9,22 @@ final class Remote {
     }
 
     let discovery = Discovery()
+    let playback = CastPlayback()
+    private var castTarget: CastTarget?
+    private var heldKey: TVKey?
+    @ObservationIgnored private var releaseTimer: Task<Void, Never>?
+
+    init() {
+        discovery.onCastChange = { [weak self] in self?.updateCast() }
+    }
+
+    private func updateCast() {
+        let target = online ? channel?.peerHost.flatMap { discovery.castTarget(at: $0) } : nil
+        guard castTarget != target else { return }
+        castTarget = target
+        if let target { playback.connect(target) } else { playback.close() }
+    }
+
     private(set) var state = State.offline
     private(set) var selected: Television?
     private(set) var error: String?
@@ -55,6 +71,10 @@ final class Remote {
         pairingTask?.cancel()
         pairingTask = nil
         timeout?.cancel()
+        endHold()
+        castTarget = nil
+        playback.close()
+        playback.foregroundChanged(nil)
         channel?.close()
         channel = nil
         identity = nil
@@ -106,10 +126,16 @@ final class Remote {
                     self.error = "電視未接受此操作。"
                     return
                 }
+                let previous = self.control.appPackage
                 if let reply = try self.control.receive(message) { self.channel?.send(reply) }
+                if previous != self.control.appPackage {
+                    self.endHold()
+                    self.playback.foregroundChanged(self.control.appPackage)
+                }
                 if self.control.started && !self.online {
                     self.timeout?.cancel()
                     self.state = .online
+                    self.updateCast()
                     UserDefaults.standard.set(try JSONEncoder().encode(tv), forKey: "lastTV")
                 }
             }
@@ -166,15 +192,37 @@ final class Remote {
         } catch { self.error = error.localizedDescription }
     }
 
+    func beginHold(_ key: TVKey) {
+        guard online, [.left, .right, .up, .down].contains(key), heldKey != key else { return }
+        endHold()
+        heldKey = key
+        error = nil
+        channel?.send(key.packet(.longStart))
+        releaseTimer = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            self?.endHold()
+        }
+    }
+
+    func endHold() {
+        guard let heldKey else { return }
+        releaseTimer?.cancel()
+        releaseTimer = nil
+        self.heldKey = nil
+        channel?.send(heldKey.packet(.longEnd))
+    }
+
     func send(_ key: TVKey) {
         guard online else { return }
         error = nil
+        endHold()
         channel?.send(key.packet)
     }
 
     func launch(_ link: String) {
         guard online, control.features.contains(.links) else { return }
         error = nil
+        endHold()
         channel?.send(ControlSession.launch(link))
     }
 

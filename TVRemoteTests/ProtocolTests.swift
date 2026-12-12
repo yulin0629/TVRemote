@@ -50,6 +50,8 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(session.isMuted)
         _ = try session.receive(Message(Data([0x92, 3, 6, 48, 25, 56, 8, 64, 1])))
         XCTAssertEqual(session.isMuted, true)
+        XCTAssertEqual(session.volumeLevel, 8)
+        XCTAssertEqual(session.volumeMax, 25)
         _ = try session.receive(Message(Data([66, 3, 8, 128, 1])))
         XCTAssertEqual(session.isMuted, true)
         // Same volume level, with the default false flag omitted.
@@ -78,6 +80,61 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(session.text("a").hex, "aa011208c10210131a0b08011207080110011a0161")
         _ = try session.receive(Message(Data([0xa2, 1, 0])))
         XCTAssertEqual(try Message(session.text("a")).child(21)?.numbers[1] ?? 0, 0)
+    }
+
+    func testDirectionalHoldAndMediaKeys() {
+        XCTAssertEqual(TVKey.up.packet(.longStart).hex, "520408131001")
+        XCTAssertEqual(TVKey.up.packet(.longEnd).hex, "520408131002")
+        XCTAssertEqual(TVKey.play.packet.hex, "5204087e1003")
+        XCTAssertEqual(TVKey.pause.packet.hex, "5204087f1003")
+    }
+
+    func testTimelineRequiresSeekableMediaInSameSession() throws {
+        var status: [String: Any] = ["mediaSessionId": 42, "playerState": "PAUSED", "currentTime": 30.0,
+                                     "supportedMediaCommands": 3, "media": ["duration": 90.0, "streamType": "BUFFERED"]]
+        let snapshot = try XCTUnwrap(CastPosition(status, transport: "app", previous: nil))
+        XCTAssertEqual(snapshot.current, 30)
+        status.removeValue(forKey: "media")
+        XCTAssertEqual(CastPosition(status, transport: "app", previous: snapshot)?.duration, 90)
+        XCTAssertNil(CastPosition(status, transport: "other", previous: snapshot))
+        status["mediaSessionId"] = 43
+        XCTAssertNil(CastPosition(status, transport: "app", previous: snapshot))
+        status["media"] = ["duration": 90.0, "streamType": "LIVE"]
+        XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
+        status["media"] = ["duration": 90.0, "streamType": "BUFFERED"]
+        status["supportedMediaCommands"] = 1
+        XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
+    }
+
+    @MainActor
+    func testSwitchingAppsDiscardsLateYouTubeStatus() async throws {
+        let playback = CastPlayback()
+        func message(_ source: String, _ namespace: String, _ body: [String: Any]) throws -> Message {
+            let payload = try JSONSerialization.data(withJSONObject: body)
+            return try Message(Wire.string(2, source) + Wire.string(4, namespace) + Wire.bytes(6, payload))
+        }
+        let app: [String: Any] = ["displayName": "YouTube", "transportId": "video",
+                                  "namespaces": [["name": CastWire.media]]]
+        let receiver = try message("receiver-0", CastWire.receiver, [
+            "type": "RECEIVER_STATUS", "status": ["applications": [app]]
+        ])
+        let paused = try message("video", CastWire.media, [
+            "type": "MEDIA_STATUS", "status": [["mediaSessionId": 5, "playerState": "PAUSED",
+            "currentTime": 10.0, "media": ["streamType": "BUFFERED", "duration": 60.0], "supportedMediaCommands": 207]]
+        ])
+        playback.foregroundChanged("com.google.android.youtube.tv")
+        playback.handle(receiver)
+        playback.handle(paused)
+        XCTAssertEqual(playback.playing, false)
+        XCTAssertEqual(playback.position?.duration, 60)
+        for package in ["com.netflix.ninja", "com.google.android.apps.tv.launcherx"] {
+            playback.foregroundChanged(package)
+            XCTAssertNil(playback.position)
+            playback.handle(receiver)
+            playback.handle(paused)
+            XCTAssertNil(playback.playing)
+            XCTAssertNil(playback.position)
+        }
     }
 
     func testKeychainRoundTrip() throws {

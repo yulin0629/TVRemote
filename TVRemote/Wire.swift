@@ -141,9 +141,16 @@ private extension UInt8 {
 enum TVKey: Int {
     case home = 3, back = 4, up = 19, down = 20, left = 21, right = 22, ok = 23
     case louder = 24, quieter = 25, power = 26, enter = 66, delete = 67
+    case play = 126, pause = 127
     case playPause = 85, rewind = 89, fastForward = 90, mute = 164, input = 178
 
-    var packet: Data { Wire.bytes(10, Wire.number(1, rawValue) + Wire.number(2, 3)) }
+    enum Action: Int { case longStart = 1, longEnd = 2, tap = 3 }
+
+    var packet: Data { packet(.tap) }
+
+    func packet(_ action: Action) -> Data {
+        Wire.bytes(10, Wire.number(1, rawValue) + Wire.number(2, action.rawValue))
+    }
 }
 
 struct Features: OptionSet {
@@ -161,6 +168,10 @@ struct ControlSession {
     private(set) var features: Features = []
     private(set) var started = false
     private(set) var isMuted: Bool?
+    private(set) var volumeLevel: Int?
+    private(set) var volumeMax: Int?
+    private(set) var appPackage: String?
+
     private var focusedIME: Int?
     private var focusedField: Int?
     private var batchCounters = (ime: 0, field: 0)
@@ -169,6 +180,14 @@ struct ControlSession {
         if let volume = try message.child(50) {
             // Proto3 omits volume_muted when false. No volume report yet means unknown.
             isMuted = (volume.numbers[8] ?? 0) != 0
+            let value = volume.numbers[7] ?? 0
+            if let maximum = volume.numbers[6], maximum > 0, (0...maximum).contains(value) {
+                volumeLevel = value
+                volumeMax = maximum
+            } else {
+                volumeLevel = nil
+                volumeMax = nil
+            }
         }
         if let configure = try message.child(1) {
             features = Features(rawValue: configure.numbers[1] ?? 0).intersection(.supported)
@@ -183,7 +202,9 @@ struct ControlSession {
             return Wire.bytes(9, Wire.number(1, ping.numbers[1] ?? 0))
         }
         if let inject = try message.child(20) {
-            focusedIME = try inject.child(1)?.numbers[1]
+            let info = try inject.child(1)
+            if let data = info?.fields[12] { appPackage = String(data: data, encoding: .utf8) }
+            focusedIME = info?.numbers[1]
             focusedField = try inject.child(2)?.numbers[1]
             batchCounters = (0, 0)
         }

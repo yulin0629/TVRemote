@@ -13,6 +13,10 @@ final class Channel {
     }
     private let verification = Verification()
     private var closed = false
+    var peerHost: NWEndpoint.Host? {
+        guard case let .hostPort(host, _) = connection.currentPath?.remoteEndpoint else { return nil }
+        return host
+    }
     var onReady: ((Data) -> Void)?
     var onMessage: ((Message) throws -> Void)?
     var onFailure: ((String) -> Void)?
