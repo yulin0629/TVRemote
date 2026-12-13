@@ -1,8 +1,8 @@
 # TVRemote 輕觸遙控器
 
-用 iPhone 或 iPad 在家中 Wi-Fi 操作 Chromecast with Google TV。支援 iOS 與 iPadOS 17 以上，採用 SwiftUI，無廣告、訂閱、分析服務或雲端後端。
+用 iPhone 或 iPad 在家中 Wi-Fi 操作 Chromecast with Google TV。支援 iOS 與 iPadOS 17 以上，採用 SwiftUI，無廣告、訂閱或背景分析。基本遙控只使用區域網路。
 
-TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. Basic controls use Android TV Remote Service v2 on your local network. Optional YouTube settings connect directly to YouTube. No ads, subscriptions, analytics or developer-operated backend.
+TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. Basic controls use Android TV Remote Service v2 on your local network. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
 
 ## 第一次連線
 
@@ -61,11 +61,13 @@ xcodebuild -project TVRemote.xcodeproj -scheme TVRemote -destination 'platform=i
 
 ## 回報問題與授權
 
-遇到問題後，請在一分鐘內點「⋯ → 回報問題」。連不上時也可以從「選擇電視」頁面進入。選取問題類型、確認預覽，點「分享診斷紀錄」，用 LINE 或訊息傳給邀請你測試的人。若要透過 TestFlight 回饋，可在分享選單拷貝，再貼到回饋欄位。
+遇到問題後，請在一分鐘內點「⋯ → 回報問題」。連不上時也可以從「選擇電視」頁面進入。選取問題類型、確認預覽，點「送出回報」。看到回報編號就表示已收件。若未收到確認，可稍後再試或用「分享診斷紀錄」自行選收件人。若要透過 TestFlight 回饋，可在分享選單拷貝，再貼到回饋欄位。
 
 開啟回報頁時，App 會擷取最近 60 秒內最多 120 筆事件。預覽包含版本、連線狀態、相對時間、按鍵種類和電視回報的音量等資訊。「手機已送出」只表示手機完成傳送，無法證明喇叭音量有改變。回報音量問題時，請在訊息中補充聲音是從電視還是外接音響播放。
 
-紀錄只保存在記憶體，重開 App 後清空，不會自動上傳。報告不含裝置名稱、IP、Wi-Fi 名稱、配對碼、按鍵輸入的文字或影片資訊。若取消分享，TVRemote 不會把報告傳給開發者。
+本機事件只存在記憶體，重新啟動 App 後清空。報告不含裝置名稱、IP、Wi-Fi 名稱、配對碼、輸入文字或影片資訊。只有按「送出回報」才會透過 HTTPS 將預覽文字交給 Cloudflare Workers 處理。連線會涉及 IP 等網路資訊，收件服務不將這些資訊寫入報告。報告加密存入 KV，14 天後到期，開發者在自己的 Mac 解密。若改用系統分享，由你選擇的服務處理，保存期限依該服務而定。
+
+公開原始碼建置預設只提供分享。自行架設請見[診斷收件服務](Reports/README.md)。
 
 歡迎回報電視型號、Android TV Remote Service 版本、操作步驟和實際結果。請先移除配對碼、IP 位址、憑證、帳號與私人畫面。
 

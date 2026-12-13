@@ -1,0 +1,32 @@
+{
+  "name": "tvremote-reports",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "limits": {
+    "cpu_ms": 10
+  },
+  "kv_namespaces": [
+    {
+      "binding": "INBOX",
+      "id": "REPLACE_WITH_NAMESPACE_ID"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "SUBMISSIONS",
+      "namespace_id": "684639186",
+      "simple": {
+        "limit": 6,
+        "period": 60
+      }
+    }
+  ],
+  "vars": {
+    "PUBLIC_KEY": "REPLACE_WITH_RSA_SPKI_BASE64"
+  }
+}
