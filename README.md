@@ -1,12 +1,16 @@
 # TVRemote 輕觸遙控器
 
-用 iPhone 或 iPad 在家中 Wi-Fi 操作 Chromecast with Google TV。支援 iOS 與 iPadOS 17 以上，採用 SwiftUI，無廣告、訂閱或背景分析。基本遙控只使用區域網路。
+用 iPhone、iPad、Android 手機或平板遙控 Google TV。支援 iOS 與 iPadOS 17 以上，以及 Android 9 以上。無廣告、訂閱或背景分析。基本遙控只使用區域網路。
 
-TVRemote is an open-source SwiftUI remote for Chromecast with Google TV. Basic controls use Android TV Remote Service v2 on your local network. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
+TVRemote is an open-source native iOS and Android remote for Chromecast with Google TV. Basic controls use Android TV Remote Service v2 on your local network. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
+
+[Android 版安裝、操作與建置](Android/README.md) · [iPhone 與 iPad 專案](TVRemote.xcodeproj)
+
+以下介面說明以 iPhone 和 iPad 版為主。Android 的語音搜尋及音量滑動請參閱 Android 版說明。
 
 ## 第一次連線
 
-只需在 iPhone 或 iPad 安裝 TVRemote。電視須支援 Android TV Remote Service v2，無須另外安裝 TVRemote 或開啟偵錯。
+只需在手機或平板安裝 TVRemote。電視須支援 Android TV Remote Service v2，無須另外安裝 TVRemote 或開啟偵錯。
 
 1. 讓手機或平板和 Chromecast 連上能彼此通訊的同一個區域網路。開啟 App，允許「區域網路」存取。
 2. 點「選擇電視」，選取電視名稱。找不到時按「重新搜尋」，或輸入 Chromecast 的 IP 位址。
