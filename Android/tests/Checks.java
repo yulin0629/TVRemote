@@ -51,7 +51,29 @@ public class Checks {
     assert log.history().split(" 秒前").length == 121 && log.history().contains("確認");
     clock[0] = 121000;
     assert log.history().contains("沒有操作紀錄");
-    System.out.println(
-        "PASS: key bytes, malformed frames, UTF-16 cursor and text, bounded history");
+    Motion turn = new Motion(0, 0, 333, 0);
+    assert turn.move(6, 4, 20) == 0;
+    assert turn.move(16, 5, 100) == 1 && turn.key == 22;
+    assert turn.move(15, 37, 130) == 1 && turn.key == 20;
+    assert turn.move(15, 32, 140) == 0;
+    assert turn.move(15, 14, 160) == 1 && turn.key == 19;
+    assert turn.coast(161) == 0;
+    for (int x : new int[] {0, 144}) {
+      Motion fast = new Motion(0, 0, 333, 0), slow = new Motion(0, 0, 333, 0);
+      assert fast.move(x, 144 - x, 90) > slow.move(x, 144 - x, 800);
+      assert fast.coast(94) == 2 && fast.coast(200) == 0 && slow.coast(802) == 0;
+    }
+    Motion.Timing timing = new Motion.Timing();
+    long original = timing.interval(true, 0);
+    timing.adjusting(24, 8, 20);
+    timing.reported(7, 180);
+    assert timing.interval(true, 0) == original;
+    timing.reported(9, 220);
+    assert timing.interval(true, 0) > original;
+    long fast = timing.interval(false, 1700);
+    assert timing.interval(false, 100) > fast;
+    timing.startupDelay = 400;
+    assert timing.interval(false, 1700) > fast && timing.interval(true, 0) <= 300;
+    System.out.println("PASS: key bytes, malformed frames, UTF-16, history, turns, coast, pacing");
   }
 }

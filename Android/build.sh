@@ -15,7 +15,7 @@ if [[ -n "${REPORT_HOST:-}" ]];then
 fi
 sed 's/<manifest /<manifest package="tw.yician.tvremote" /' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
 "$tools/aapt2" compile --dir "$out/res" -o "$out/res.zip"
-"$tools/aapt2" link -I "$jar" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" --java "$out/java" --min-sdk-version 28 --target-sdk-version 35 --version-code 2 --version-name 1.0 "$out/res.zip"
+"$tools/aapt2" link -I "$jar" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" --java "$out/java" --min-sdk-version 28 --target-sdk-version 35 --version-code 3 --version-name 1.0 "$out/res.zip"
 find "$src/java" "$out/java" -name '*.java' -print0 | xargs -0 -n 1 printf '"%s"\n' > "$out/sources"
 javac --release 11 -encoding UTF-8 -cp "$jar" -d "$out/classes" @"$out/sources"
 jar cf "$out/classes.jar" -C "$out/classes" .

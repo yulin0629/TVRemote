@@ -141,23 +141,103 @@ final class Controls {
     }
   }
 
+  static final class VolumeTrack extends View {
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int accent, rail, thumb;
+    private int level = -1, max = -1;
+
+    VolumeTrack(Context ctx, int accent, boolean dark) {
+      super(ctx);
+      this.accent = accent;
+      rail = dark ? 0xff141719 : 0xffd7e3e0;
+      thumb = dark ? Color.WHITE : 0xff173c3b;
+      setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    void update(int level, int max) {
+      this.level = level;
+      this.max = max;
+      invalidate();
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+      int w = getWidth(), h = getHeight();
+      float unit = getResources().getDisplayMetrics().density;
+      float r = unit * 14;
+      paint.setColor(rail);
+      canvas.drawRoundRect(0, 0, w, h, r, r, paint);
+      if (max <= 0 || level < 0) return;
+      float x = w * (level / (float) max);
+      canvas.save();
+      canvas.clipRect(0, 0, x, h);
+      paint.setColor(accent);
+      canvas.drawRoundRect(0, 0, w, h, r, r, paint);
+      canvas.restore();
+      int ticks = Math.min(max, 25);
+      paint.setStrokeWidth(unit);
+      for (int i = 1; i < ticks; i++) {
+        float tick = w * (i / (float) ticks);
+        paint.setColor(tick < x ? 0x65071819 : 0x647d9690);
+        canvas.drawLine(tick, h / 2f - 3 * unit, tick, h / 2f + 3 * unit, paint);
+      }
+      paint.setColor(thumb);
+      x = Math.max(3 * unit, Math.min(w - 3 * unit, x));
+      canvas.drawRoundRect(
+          x - 2.5f * unit, 7 * unit, x + 2.5f * unit, h - 7 * unit, 3 * unit, 3 * unit, paint);
+    }
+  }
+
   /** A tap, a long press and a drag are mutually exclusive. */
   static class Gestures extends FrameLayout {
     final Action action;
     final boolean volume;
     final int slop;
-    float startX, startY, anchor;
-    int code, axis;
-    boolean moved;
-    final Runnable repeat =
+    Motion.Timing timing = new Motion.Timing();
+    private Motion motion;
+    private float startX, startY, anchor;
+    private int code, pending, direction;
+    private long lastSent;
+    private boolean moved, horizontal, holding;
+    private final Runnable repeat =
         new Runnable() {
           public void run() {
             if (code == 0 || code == 23 || code == 164 || !isEnabled()) return;
-            moved = true;
+            moved = holding = true;
             fire(code);
-            postDelayed(this, 145);
+            postDelayed(this, timing.interval(volume, 0));
           }
         };
+
+    private final Runnable step =
+        new Runnable() {
+          public void run() {
+            if (!isEnabled() || pending <= 0) return;
+            long now = SystemClock.uptimeMillis();
+            long wait = lastSent + timing.interval(volume, motion == null ? 0 : motion.speed) - now;
+            if (wait > 0) {
+              postDelayed(this, wait);
+              return;
+            }
+            lastSent = now;
+            pending--;
+            fire(direction);
+            if (pending > 0)
+              postDelayed(this, timing.interval(volume, motion == null ? 0 : motion.speed));
+          }
+        };
+
+    private void enqueue(int key, int count) {
+      if (count <= 0) return;
+      if (direction != key) {
+        direction = key;
+        pending = 0;
+        lastSent = 0;
+      }
+      pending = Math.min(volume ? 3 : 5, pending + count);
+      removeCallbacks(step);
+      step.run();
+    }
 
     Gestures(Context c, boolean volume, Action action) {
       super(c);
@@ -174,7 +254,21 @@ final class Controls {
     }
 
     int pick(float x, float y) {
-      if (volume) return x < getWidth() / 3f ? 25 : x > getWidth() * 2 / 3f ? 24 : 164;
+      if (volume) {
+        if (y >= getChildAt(1).getTop()) return -1;
+        LinearLayout row = (LinearLayout) getChildAt(0);
+        for (int i = 0; i < row.getChildCount(); i++) {
+          View child = row.getChildAt(i);
+          if (child instanceof Icon
+              && x >= child.getLeft()
+              && x < child.getRight()
+              && y < child.getBottom()) {
+            String kind = ((Icon) child).kind;
+            return kind.equals("plus") ? 24 : kind.equals("minus") ? 25 : 164;
+          }
+        }
+        return 0;
+      }
       x -= getWidth() / 2f;
       y -= getHeight() / 2f;
       if (Math.hypot(x, y) < getWidth() * .225f) return 23;
@@ -184,11 +278,7 @@ final class Controls {
     @Override
     public void setEnabled(boolean enabled) {
       super.setEnabled(enabled);
-      if (!enabled) {
-        removeCallbacks(repeat);
-        code = 0;
-        moved = true;
-      }
+      if (!enabled) stop();
     }
 
     @Override
@@ -199,41 +289,53 @@ final class Controls {
     @Override
     public boolean onTouchEvent(MotionEvent e) {
       if (!isEnabled()) return false;
+      float scale = getResources().getDisplayMetrics().density;
       float x = e.getX(), y = e.getY(), dx = x - startX, dy = y - startY;
       switch (e.getActionMasked()) {
         case MotionEvent.ACTION_DOWN:
+          stop();
           startX = x;
           startY = y;
           moved = false;
-          axis = 0;
           anchor = 0;
+          motion =
+              volume
+                  ? null
+                  : new Motion(x / scale, y / scale, getWidth() / scale, e.getEventTime());
           code = pick(x, y);
           getParent().requestDisallowInterceptTouchEvent(true);
-          postDelayed(repeat, 430);
+          if (code > 0) postDelayed(repeat, 430);
           break;
         case MotionEvent.ACTION_MOVE:
           if (code == 0) break;
-          if (axis == 0 && Math.hypot(dx, dy) > slop) {
+          if ((!moved || holding) && Math.hypot(dx, dy) > slop) {
+            holding = false;
             moved = true;
-            axis = Math.abs(dx) > Math.abs(dy) ? 1 : 2;
+            horizontal = Math.abs(dx) > Math.abs(dy);
             removeCallbacks(repeat);
           }
-          if (axis == 0 || (volume && axis == 2)) break;
-          float delta = (axis == 1 ? dx : dy) - anchor;
-          int stride = dp(getContext(), volume ? 22 : 30);
-          if (Math.abs(delta) >= stride) {
-            int d = delta > 0 ? 1 : -1;
-            int k = volume ? (d > 0 ? 24 : 25) : axis == 1 ? (d > 0 ? 22 : 21) : (d > 0 ? 20 : 19);
-            for (int i = 0; i < 3 && Math.abs(delta) >= stride; i++) {
-              fire(k);
-              anchor += stride * d;
-              delta -= stride * d;
-            }
+          if (!moved || holding || (volume && code != -1)) break;
+          if (volume && horizontal) {
+            int stride = dp(getContext(), 19);
+            int steps = (int) ((dx - anchor) / stride);
+            anchor += steps * stride;
+            enqueue(steps > 0 ? 24 : 25, Math.abs(steps));
+          } else if (!volume) {
+            int count = motion.move(x / scale, y / scale, e.getEventTime());
+            enqueue(motion.key, count);
           }
           break;
         case MotionEvent.ACTION_UP:
-          if (!moved && code != 0) fire(code);
-          stop();
+          if (code == 0) break;
+          if (!moved && code > 0) fire(code);
+          removeCallbacks(repeat);
+          code = 0;
+          if (direction != 0) {
+            pending = volume ? Math.min(1, pending) : motion.coast(e.getEventTime());
+            removeCallbacks(step);
+            if (pending > 0) step.run();
+          }
+          getParent().requestDisallowInterceptTouchEvent(false);
           break;
         case MotionEvent.ACTION_CANCEL:
         case MotionEvent.ACTION_POINTER_DOWN:
@@ -245,14 +347,18 @@ final class Controls {
 
     void stop() {
       removeCallbacks(repeat);
-      code = 0;
+      removeCallbacks(step);
+      code = pending = direction = 0;
+      lastSent = 0;
+      motion = null;
+      holding = false;
       moved = true;
-      getParent().requestDisallowInterceptTouchEvent(false);
+      if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
     }
 
     @Override
     protected void onDetachedFromWindow() {
-      removeCallbacks(repeat);
+      stop();
       super.onDetachedFromWindow();
     }
   }

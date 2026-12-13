@@ -27,7 +27,11 @@ public final class MainActivity extends Activity implements Remote.Listener {
   Controls.Pad pad;
   Controls.Icon mic, power, keyboard, mute, minus, plus, home, back;
   Controls.Gestures volume;
-  ProgressBar level;
+  VolumeTrack level;
+  TextView volumeValue, subtitle, speed, queue;
+  LinearLayout inline, volumePanel;
+  boolean netflixToggle;
+  int size, playerSize;
   LinearLayout player;
   TextView mediaText, clock;
   Icon toggle;
@@ -63,18 +67,80 @@ public final class MainActivity extends Activity implements Remote.Listener {
     super.onStart();
     active = true;
     discover();
-    String last = prefs.getString("last", null);
-    if (last != null && prefs.contains("tv." + last + ".key")) {
-      String slot = "tv." + last + ".";
-      connect(
-          new Remote.TV(
-              last, prefs.getString(slot + "addr", ""), prefs.getInt(slot + "port", 6466)),
-          false);
+    if (prefs.contains("last")) main.postDelayed(restore, 1200);
+  }
+
+  private final Handler main = new Handler(Looper.getMainLooper());
+  private final Runnable restore = this::reconnect;
+
+  private List<Remote.TV> savedTVs() {
+    List<Remote.TV> result = new ArrayList<>();
+    for (String key : prefs.getAll().keySet()) {
+      if (!key.startsWith("tv.") || !key.endsWith(".addr") || key.length() <= 8) continue;
+      String name = key.substring(3, key.length() - 5);
+      String slot = "tv." + name + ".";
+      if (prefs.contains(slot + "pin") && prefs.contains(slot + "key"))
+        result.add(
+            new Remote.TV(name, prefs.getString(key, ""), prefs.getInt(slot + "port", 6466)));
     }
+    String last = prefs.getString("last", "");
+    result.sort(
+        Comparator.comparingLong(
+                (Remote.TV tv) ->
+                    tv.name.equals(last)
+                        ? Long.MAX_VALUE
+                        : prefs.getLong("tv." + tv.name + ".seen", 0))
+            .reversed());
+    return result;
+  }
+
+  private void reconnect() {
+    if (!active || remote != null) return;
+    String last = prefs.getString("last", null);
+    Remote.TV fallback = null;
+    for (Remote.TV tv : savedTVs()) {
+      Remote.TV live = discovery.found.get(tv.name);
+      if (live != null) {
+        connect(live, false);
+        return;
+      }
+      if (tv.name.equals(last)) fallback = tv;
+    }
+    if (fallback != null) connect(fallback, false);
+  }
+
+  private String room(Remote.TV tv) {
+    return prefs.getString("room." + tv.name, tv.name);
+  }
+
+  private void rename(Remote.TV tv) {
+    EditText name = input(tv.name);
+    String key = "room." + tv.name;
+    name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(32)});
+    name.setText(prefs.getString(key, ""));
+    name.selectAll();
+    dialog()
+        .setTitle("重新命名")
+        .setMessage(tv.name)
+        .setView(name)
+        .setNegativeButton("取消", null)
+        .setPositiveButton(
+            "儲存",
+            (d, i) -> {
+              String label = name.getText().toString().trim();
+              prefs
+                  .edit()
+                  .putString(key, label.isEmpty() || label.equals(tv.name) ? null : label)
+                  .apply();
+              refresh(remote);
+            })
+        .show();
   }
 
   @Override
   protected void onPause() {
+    pad.stop();
+    volume.stop();
     if (remote != null) remote.stopVoice();
     super.onPause();
   }
@@ -100,6 +166,17 @@ public final class MainActivity extends Activity implements Remote.Listener {
     discovery.start();
   }
 
+  private String lastApp = "";
+
+  @Override
+  public boolean dispatchTouchEvent(MotionEvent event) {
+    if (event.getActionMasked() == MotionEvent.ACTION_DOWN && pad != null) {
+      pad.stop();
+      volume.stop();
+    }
+    return super.dispatchTouchEvent(event);
+  }
+
   void devicesChanged() {
     if (!active) return;
     if (deviceBox != null && deviceBox.isShowing()) listTVs();
@@ -111,6 +188,8 @@ public final class MainActivity extends Activity implements Remote.Listener {
   }
 
   void disconnect() {
+    main.removeCallbacks(restore);
+    if (keyboardBox != null) keyboardBox.dismiss();
     if (pairBox != null) {
       pairBox.dismiss();
       pairBox = null;
@@ -183,17 +262,19 @@ public final class MainActivity extends Activity implements Remote.Listener {
     sub = dark ? 0xffb3bebf : 0xff56666d;
     accent = dark ? 0xff70ddc8 : 0xff007569;
     bg = dark ? 0xff0e1013 : 0xffe3eded;
-    boolean wide = cfg.screenWidthDp >= 680;
-    int size =
-        d(
-            wide
-                ? Math.min(340, cfg.screenHeightDp - 90)
-                : Math.min(
-                    312,
-                    Math.min(
-                        cfg.screenWidthDp - 48, Math.max(222, (int) (cfg.screenHeightDp * .39f)))));
-    size = Math.max(d(210), size);
-    gap = d(cfg.screenHeightDp < 720 ? 13 : 19);
+    boolean wide = cfg.screenWidthDp >= 620 && cfg.screenWidthDp > cfg.screenHeightDp;
+    boolean tablet = cfg.screenWidthDp >= 680;
+    int w = Math.min(cfg.screenWidthDp - 32, wide ? 1030 : tablet ? 720 : 480);
+    int h = cfg.screenHeightDp;
+    boolean small = !wide && h < 700;
+    gap = d(small ? 7 : h < 740 ? 12 : 17);
+    if (wide) {
+      size = d(Math.min(w * .46f, Math.max(210, h - 150)));
+      playerSize = size;
+    } else {
+      size = d(Math.min(w, Math.max(210, h - (tablet ? 480 : 438))));
+      playerSize = Math.min(size, Math.max(d(156), size - d(78)));
+    }
     ScrollView root = new ScrollView(this);
     root.setFillViewport(true);
     root.setClipToPadding(false);
@@ -217,9 +298,9 @@ public final class MainActivity extends Activity implements Remote.Listener {
                 ? 0
                 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
     LinearLayout center = row(true), content = row(true);
-    center.setPadding(d(20), d(16), d(20), d(16));
+    center.setPadding(d(16), small ? 0 : d(8), d(16), small ? d(3) : d(8));
     root.addView(center, new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-    center.addView(content, Math.min(d(wide ? 760 : 354), d(cfg.screenWidthDp - 40)), WRAP_CONTENT);
+    center.addView(content, d(w), WRAP_CONTENT);
     LinearLayout header = row(false);
     LinearLayout select = row(false);
     select.setOnClickListener(v -> deviceMenu());
@@ -237,7 +318,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
     name.addView(title, MATCH_PARENT, WRAP_CONTENT);
     name.addView(status, MATCH_PARENT, WRAP_CONTENT);
     select.addView(name, new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1));
-    header.addView(select, new LinearLayout.LayoutParams(0, d(60), 1));
+    header.addView(select, new LinearLayout.LayoutParams(0, d(small ? 50 : 60), 1));
     power = button("power", "電源", 0xffdb5054, face, () -> press(26));
     header.addView(power, d(50), d(50));
     content.addView(header, MATCH_PARENT, WRAP_CONTENT);
@@ -257,12 +338,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
     work.addView(pad, size, size);
     if (wide) space(work);
     LinearLayout buttons = row(true);
-    add(
-        work,
-        buttons,
-        wide ? Math.min(d(337), d(cfg.screenWidthDp - 72) - size) : MATCH_PARENT,
-        WRAP_CONTENT,
-        wide ? 0 : gap);
+    add(work, buttons, wide ? d(w - 22) - size : MATCH_PARENT, WRAP_CONTENT, wide ? 0 : gap);
     player = row(false);
     player.setBackground(pill(face, d(24)));
     player.setPadding(d(8), d(6), d(12), d(6));
@@ -290,6 +366,8 @@ public final class MainActivity extends Activity implements Remote.Listener {
     info.addView(captions, MATCH_PARENT, WRAP_CONTENT);
     timeline = new SeekBar(this);
     timeline.setContentDescription("影片進度");
+    timeline.setProgressTintList(ColorStateList.valueOf(accent));
+    timeline.setThumbTintList(ColorStateList.valueOf(accent));
     timeline.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {
           public void onStartTrackingTouch(SeekBar view) {
@@ -315,32 +393,46 @@ public final class MainActivity extends Activity implements Remote.Listener {
     mic = button("mic", "語音搜尋", Color.WHITE, 0xff007569, this::voice);
     keyboard = button("keyboard", "鍵盤", ink, face, this::keyboardDialog);
     Icon more = button("more", "更多", ink, face, this::more);
-    for (Icon b : new Icon[] {back, home, mic, keyboard, more}) {
+    for (Icon b : new Icon[] {back, home, keyboard, mic, more}) {
       if (quick.getChildCount() > 0) space(quick);
       quick.addView(b, d(48), d(48));
     }
     add(buttons, quick, MATCH_PARENT, WRAP_CONTENT, 0);
     ((LinearLayout.LayoutParams) player.getLayoutParams()).bottomMargin = gap;
-    volume = new Gestures(this, true, this::press);
-    volume.setBackground(pill(face, d(35)));
+    volumePanel = row(true);
+    volumePanel.setBackground(pill(face, d(26)));
+    volumePanel.setPadding(d(12), d(8), d(12), d(10));
     volumeRow = row(false);
-    minus = button("minus", "降低音量", ink, 0, () -> press(25));
+    int surface = dark ? 0xff404448 : 0xffedf2f1;
+    minus = button("minus", "降低音量", ink, surface, () -> press(25));
     mute = button("unknown", "靜音", ink, 0, () -> press(164));
-    plus = button("plus", "提高音量", ink, 0, () -> press(24));
-    for (Icon b : new Icon[] {minus, mute, plus})
-      volumeRow.addView(b, new LinearLayout.LayoutParams(0, d(52), 1));
-    volume.addView(volumeRow, MATCH_PARENT, d(52));
-    level = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-    level.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+    plus = button("plus", "提高音量", ink, surface, () -> press(24));
+    volumeValue = label("", 18, ink, true);
+    volumeValue.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+    volumeValue.setPadding(d(4), 0, 0, 0);
+    volumeRow.addView(mute, d(48), d(48));
+    volumeRow.addView(volumeValue, new LinearLayout.LayoutParams(0, d(48), 1));
+    volumeRow.addView(minus, d(48), d(48));
+    volumeRow.addView(new Space(this), d(9), 1);
+    volumeRow.addView(plus, d(48), d(48));
+    volume = new Gestures(this, true, this::press);
+    volume.addView(volumeRow, MATCH_PARENT, d(48));
+    level = new VolumeTrack(this, accent, dark);
     FrameLayout.LayoutParams line =
-        new FrameLayout.LayoutParams(MATCH_PARENT, d(8), Gravity.BOTTOM);
-    line.setMargins(d(25), 0, d(25), d(5));
+        new FrameLayout.LayoutParams(MATCH_PARENT, d(48), Gravity.BOTTOM);
     volume.addView(level, line);
-    add(buttons, volume, MATCH_PARENT, d(58), gap);
+    volumePanel.addView(volume, MATCH_PARENT, d(103));
+    add(buttons, volumePanel, MATCH_PARENT, WRAP_CONTENT, gap);
     volumeHelp = label("電視未回報音量 · 查看設定", 14, accent, true);
-    volumeHelp.setOnClickListener(v -> dialog().setTitle("手機無法調整音量？")
-        .setMessage("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
-        .setPositiveButton("知道了", null).show());
+    volumeHelp.setOnClickListener(
+        v ->
+            dialog()
+                .setTitle("手機無法調整音量？")
+                .setMessage(
+                    "在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast"
+                        + " 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
+                .setPositiveButton("知道了", null)
+                .show());
     add(buttons, volumeHelp, MATCH_PARENT, d(42), 0);
     shortcuts = row(false);
     yt = label("▶  YouTube", 16, ink, true);
@@ -352,14 +444,31 @@ public final class MainActivity extends Activity implements Remote.Listener {
           a -> {
             if (!online()) return;
             Cast cast = remote.cast;
-            if (a == yt && cast != null && cast.youtube && cast.accepts(remote.app))
-              new Lounge(this, cast).open();
+            if (a == yt && isYouTube(cast)) {
+              Lounge current = cast.screenHandler;
+              if (current != null) current.open();
+              else new Lounge(this, cast).open();
+            } else if (a == nf && netflixToggle) press(85);
+            else if (a == nf && remote.app.equals("com.netflix.ninja")) return;
             else remote.launch(a == yt ? "https://www.youtube.com" : "netflix://");
           });
       shortcuts.addView(v, new LinearLayout.LayoutParams(0, d(50), 1));
       if (v == yt) shortcuts.addView(new Space(this), d(15), 1);
     }
     add(buttons, shortcuts, MATCH_PARENT, WRAP_CONTENT, gap);
+    inline = row(false);
+    subtitle = label("字幕", 16, ink, true);
+    speed = label("", 16, ink, true);
+    queue = label("待播", 16, ink, true);
+    for (TextView v : new TextView[] {subtitle, speed, queue}) {
+      v.setBackground(pill(face, d(30)));
+      v.setFocusable(true);
+      LinearLayout.LayoutParams params =
+          new LinearLayout.LayoutParams(0, d(52), v == queue ? 1.2f : 1f);
+      params.setMargins(d(3), 0, d(3), 0);
+      inline.addView(v, params);
+    }
+    add(buttons, inline, MATCH_PARENT, WRAP_CONTENT, gap);
     setContentView(root);
     refresh(remote);
   }
@@ -371,6 +480,19 @@ public final class MainActivity extends Activity implements Remote.Listener {
   void enabled(View v, boolean on) {
     v.setEnabled(on);
     v.setAlpha(on ? 1f : .42f);
+  }
+
+  private boolean isYouTube(Cast c) {
+    return online() && c != null && c.youtube && !c.closed && c.accepts(remote.app);
+  }
+
+  boolean direct() {
+    return prefs.getBoolean("directYouTube", false);
+  }
+
+  void setDirect(boolean enabled) {
+    prefs.edit().putBoolean("directYouTube", enabled).apply();
+    refresh(remote);
   }
 
   public void refresh(Remote r) {
@@ -385,7 +507,14 @@ public final class MainActivity extends Activity implements Remote.Listener {
       }
     }
     boolean on = online();
-    title.setText((r == null ? "選擇電視" : r.tv.name) + "  ⌄");
+    if (keyboardBox != null && (!on || !r.app.equals(keyboardOwner))) keyboardBox.dismiss();
+    if (!on || !r.app.equals(lastApp)) {
+      pad.stop();
+      volume.stop();
+      lastApp = on ? r.app : "";
+    }
+    if (on) pad.timing = volume.timing = r.timing;
+    title.setText((r == null ? "選擇電視" : room(r.tv)) + "  ⌄");
     String state = r == null ? "未連線" : r.status;
     if (on) {
       if (r.pending) state = "正在喚起語音助理";
@@ -400,10 +529,32 @@ public final class MainActivity extends Activity implements Remote.Listener {
     }
     if (on && discovery != null) r.attachCast(discovery.castIds.get(r.tv.host));
     Cast cast = on ? r.cast : null;
-    if (cast != null && !cast.accepts(r.app) && cast.screenHandler != null)
-      cast.screenHandler.close();
-    yt.setText(cast != null && cast.youtube && cast.accepts(r.app) ? "YouTube 設定" : "▶  YouTube");
+    boolean youtube = isYouTube(cast);
     Boolean playing = cast != null && cast.accepts(r.app) ? cast.playing : null;
+    boolean showDirect = youtube && direct() && playing != null;
+    Lounge lounge = cast == null ? null : cast.screenHandler;
+    if (lounge != null && (!youtube || (!showDirect && !lounge.visible()))) {
+      lounge.close();
+      lounge = null;
+    }
+    if (showDirect && lounge == null) {
+      lounge = new Lounge(this, cast);
+      lounge.start();
+    }
+    boolean actions = showDirect && lounge.renderActions();
+    inline.setVisibility(actions ? View.VISIBLE : View.GONE);
+    yt.setText(youtube ? "YouTube 設定" : "▶  YouTube");
+    boolean netflix = on && r.app.equals("com.netflix.ninja");
+    netflixToggle = netflix && playing == null;
+    nf.setText(netflixToggle ? "播放或暫停" : "NETFLIX");
+    nf.setTextColor(netflixToggle ? accent : 0xffdf3037);
+    nf.setContentDescription(netflixToggle ? "播放或暫停" : "Netflix");
+    nf.setBackground(pill(netflixToggle ? (dark ? 0xff193b38 : 0xffc8eae4) : face, d(30)));
+    int side = playing == null ? size : playerSize;
+    if (pad.getLayoutParams().height != side) {
+      pad.getLayoutParams().height = pad.getLayoutParams().width = side;
+      pad.requestLayout();
+    }
     player.setVisibility(playing == null ? View.GONE : View.VISIBLE);
     if (playing != null) {
       toggle.kind = playing ? "pause" : "play";
@@ -427,26 +578,24 @@ public final class MainActivity extends Activity implements Remote.Listener {
     volumeHelp.setVisibility(supports(64) && r.volumeUnavailable ? View.VISIBLE : View.GONE);
     enabled(mic, supports(8) && !r.finishing);
     enabled(volume, supports(64));
-    enabled(yt, supports(512));
-    enabled(nf, supports(512));
+    enabled(yt, youtube || supports(512));
+    enabled(nf, netflixToggle || (!netflix && supports(512)));
+    nf.setVisibility(netflix && !netflixToggle ? View.GONE : View.VISIBLE);
     boolean rec = on && (r.listening || r.pending);
     mic.setBackground(pill(rec ? 0xffc13840 : 0xff007569, d(36)));
     mic.setContentDescription(rec ? "停止語音" : "語音搜尋");
-    volume.setVisibility(!on || supports(64) ? View.VISIBLE : View.GONE);
-    shortcuts.setVisibility(!on || supports(512) ? View.VISIBLE : View.GONE);
+    volumePanel.setVisibility(!on || supports(64) ? View.VISIBLE : View.GONE);
+    shortcuts.setVisibility(
+        !actions && (!on || supports(512) || netflixToggle || youtube) ? View.VISIBLE : View.GONE);
     for (int i = 0; i < pad.getChildCount(); i++) pad.getChildAt(i).setEnabled(on);
-    for (int i = 0; i < volumeRow.getChildCount(); i++)
-      volumeRow.getChildAt(i).setEnabled(supports(64));
+    for (Icon icon : new Icon[] {minus, mute, plus}) icon.setEnabled(supports(64));
     int m = on ? r.muted : -1;
     mute.kind = m < 0 ? "unknown" : m == 1 ? "mute" : "sound";
     mute.color = m == 1 ? 0xffef4549 : ink;
     mute.invalidate();
     mute.setContentDescription(m == 1 ? "取消靜音" : "靜音");
-    level.setVisibility(on && r.max > 0 ? View.VISIBLE : View.INVISIBLE);
-    if (on && r.max > 0) {
-      level.setMax(r.max);
-      level.setProgress(m == 1 ? 0 : r.level);
-    }
+    volumeValue.setText(m == 1 ? "靜音" : on && r.max > 0 ? r.level + " / " + r.max : "音量");
+    level.update(m == 1 ? 0 : on ? r.level : -1, on ? r.max : -1);
     if (r != null && r.asking && active) {
       if (pairBox == null) pairDialog(r);
       else pairBox.setMessage(r.status);
@@ -617,7 +766,16 @@ public final class MainActivity extends Activity implements Remote.Listener {
                   .setPositiveButton("繼續", (s, i) -> connect(tv, true))
                   .show());
     }
-    for (Remote.TV tv : discovery.found.values()) option(tv.name, () -> connect(tv, false));
+    List<Remote.TV> saved = savedTVs();
+    Map<String, Remote.TV> nearby = new LinkedHashMap<>(discovery.found);
+    for (Remote.TV tv : saved) {
+      Remote.TV live = nearby.remove(tv.name);
+      if (live != null) savedRow(live, true);
+    }
+    for (Remote.TV tv : nearby.values()) option(tv.name, () -> connect(tv, false));
+    for (Remote.TV tv : saved) {
+      if (!discovery.found.containsKey(tv.name)) savedRow(tv, false);
+    }
     option(
         discovery.failed ? "搜尋失敗 · 重新搜尋" : "重新搜尋",
         () -> {
@@ -628,7 +786,27 @@ public final class MainActivity extends Activity implements Remote.Listener {
     option("回報問題", this::report);
   }
 
+  void savedRow(Remote.TV tv, boolean nearby) {
+    LinearLayout line = row(false);
+    String title = room(tv);
+    String subline = title.equals(tv.name) ? "" : tv.name;
+    if (!nearby) subline = subline.isEmpty() ? "未搜尋到" : subline + " · 未搜尋到";
+    Button device =
+        menuButton(title + (subline.isEmpty() ? "" : "\n" + subline), () -> connect(tv, false));
+    device.setMaxLines(2);
+    device.setEllipsize(TextUtils.TruncateAt.END);
+    line.addView(device, new LinearLayout.LayoutParams(0, d(64), 1));
+    Button edit = menuButton("改名", () -> rename(tv));
+    edit.setContentDescription("重新命名" + title);
+    line.addView(edit, d(76), d(52));
+    list.addView(line, MATCH_PARENT, WRAP_CONTENT);
+  }
+
   void option(String text, Runnable fn) {
+    list.addView(menuButton(text, fn), MATCH_PARENT, d(52));
+  }
+
+  Button menuButton(String text, Runnable fn) {
     Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
     b.setText(text);
     b.setTextColor(ink);
@@ -638,10 +816,11 @@ public final class MainActivity extends Activity implements Remote.Listener {
           deviceBox.dismiss();
           fn.run();
         });
-    list.addView(b, MATCH_PARENT, d(52));
+    return b;
   }
 
   void deviceMenu() {
+    main.removeCallbacks(restore);
     list = row(true);
     ScrollView scroll = new ScrollView(this);
     scroll.addView(list);
@@ -678,40 +857,92 @@ public final class MainActivity extends Activity implements Remote.Listener {
             });
   }
 
+  private AlertDialog keyboardBox;
+  private String keyboardOwner;
+
+  public void showKeyboard(Remote r, String owner) {
+    if (remote != r
+        || !active
+        || !supports(4)
+        || !r.app.equals(owner)
+        || !hasWindowFocus()
+        || r.pending
+        || r.listening
+        || r.finishing) return;
+    keyboardDialog();
+  }
+
   void keyboardDialog() {
+    if (!supports(4) || (keyboardBox != null && keyboardBox.isShowing())) return;
+    Remote target = remote;
+    String owner = target.app;
+    keyboardOwner = owner;
     EditText t = input("請先選取電視上的文字欄位");
     t.setFilters(new InputFilter[] {new InputFilter.LengthFilter(2048)});
-    dialog()
-        .setTitle("鍵盤")
-        .setView(t)
-        .setPositiveButton(
-            "傳送文字",
-            (s, i) -> {
-              if (online()) remote.enter(t.getText().toString());
-            })
-        .setNeutralButton("刪除", (s, i) -> press(67))
-        .setNegativeButton("關閉", null)
-        .show();
+    keyboardBox =
+        dialog()
+            .setTitle("鍵盤")
+            .setView(t)
+            .setPositiveButton(
+                "傳送文字",
+                (s, i) -> {
+                  if (remote == target && owner.equals(target.app))
+                    target.enter(t.getText().toString());
+                })
+            .setNeutralButton(
+                "刪除",
+                (s, i) -> {
+                  if (remote == target && owner.equals(target.app)) press(67);
+                })
+            .setNegativeButton("關閉", null)
+            .create();
+    keyboardBox.setOnDismissListener(
+        d -> {
+          if (d == keyboardBox) keyboardBox = null;
+        });
+    keyboardBox
+        .getWindow()
+        .setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+    t.requestFocus();
+    keyboardBox.show();
   }
 
   void more() {
-    String[] items =
-        online() ? new String[] {"播放或暫停", "倒轉", "快轉", "切換輸入來源", "回報問題"} : new String[] {"回報問題"};
+    List<String> items = new ArrayList<>();
+    List<Runnable> actions = new ArrayList<>();
+    if (online()) {
+      if (inline.getVisibility() == View.VISIBLE && supports(512)) {
+        items.add("切換到 Netflix");
+        actions.add(
+            () -> {
+              if (online()) remote.launch("netflix://");
+            });
+      }
+      if (direct()) {
+        items.add("收起 YouTube 操作列");
+        actions.add(() -> setDirect(false));
+      }
+      if (!netflixToggle && player.getVisibility() != View.VISIBLE) {
+        items.add("播放或暫停");
+        actions.add(() -> press(85));
+      }
+      Collections.addAll(items, "倒轉", "快轉", "切換輸入來源");
+      actions.add(() -> press(89));
+      actions.add(() -> press(90));
+      actions.add(() -> press(178));
+    }
+    items.add("回報問題");
+    actions.add(this::report);
     dialog()
         .setTitle("更多")
-        .setItems(
-            items,
-            (s, i) -> {
-              if (i == items.length - 1) report();
-              else press(new int[] {85, 89, 90, 178}[i]);
-            })
+        .setItems(items.toArray(new String[0]), (s, i) -> actions.get(i).run())
         .show();
   }
 
   void report() {
     Remote r = remote;
     StringBuilder s =
-        new StringBuilder("TVRemote 1.0 (2) · Android " + android.os.Build.VERSION.SDK_INT + "\n");
+        new StringBuilder("TVRemote 1.0 (3) · Android " + android.os.Build.VERSION.SDK_INT + "\n");
     if (r != null && r.online) {
       s.append("已連線\n");
       if ((r.features & 64) == 0) s.append("電視未提供音量控制");

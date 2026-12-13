@@ -26,6 +26,8 @@ final class Remote {
 
   interface Listener {
     void refresh(Remote r);
+
+    void showKeyboard(Remote r, String app);
   }
 
   final TV tv;
@@ -48,6 +50,8 @@ final class Remote {
   volatile boolean volumeUnavailable, finishing;
   private volatile boolean acknowledged, cancelled;
   private int requestGeneration;
+  final Motion.Timing timing = new Motion.Timing();
+  private long configuredAt;
 
   volatile Cast cast;
 
@@ -196,6 +200,7 @@ final class Remote {
         return;
       }
       byte[] device = cat(num(3, 1), text(4, "1"), text(5, "atvremote"), text(6, "1.0.0"));
+      configuredAt = SystemClock.elapsedRealtime();
       send(bytes(1, cat(num(1, features), bytes(2, device))), null);
     }
     if (m.has(2)) send(bytes(2, num(1, features)), null);
@@ -212,7 +217,11 @@ final class Remote {
       if (ime == 0) ime = m.child(21).get(1);
       if (field == 0) field = m.child(21).get(2);
     }
-    if (m.has(22)) field = m.child(22).child(2).get(1);
+    if (m.has(22) && m.child(22).has(2) && online && (features & 4) != 0) {
+      field = m.child(22).child(2).get(1);
+      String owner = app;
+      main.post(() -> ui.showKeyboard(this, owner));
+    }
     if (m.has(50)) {
       Msg v = m.child(50);
       max = v.get(6);
@@ -220,15 +229,18 @@ final class Remote {
       volumeUnavailable = fixedVolume(v);
       muted = volumeUnavailable ? -1 : v.get(8);
       if (max <= 0 || max > 99999 || level < 0 || level > max) max = level = -1;
+      timing.reported(level, SystemClock.elapsedRealtime());
       log.add(volume());
       notifyUI();
     }
     if (m.has(40) && !online && (features & 2) != 0) {
       socket.setSoTimeout(0);
+      if (configuredAt > 0) timing.startupDelay = SystemClock.elapsedRealtime() - configuredAt;
       online = true;
       prefs
           .edit()
           .putString("last", tv.name)
+          .putLong(slot + "seen", System.currentTimeMillis())
           .putString(slot + "addr", tv.host)
           .putInt(slot + "port", tv.port)
           .apply();
@@ -259,6 +271,7 @@ final class Remote {
 
   void press(int code, String label) {
     if (!online) return;
+    if (code == 24 || code == 25) timing.adjusting(code, level, SystemClock.elapsedRealtime());
     log.add("點按 · " + label);
     send(key(code), label);
   }
