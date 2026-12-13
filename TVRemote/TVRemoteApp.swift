@@ -9,6 +9,7 @@ struct TVRemoteApp: App {
         WindowGroup { RemoteView(remote: remote) }
             .onChange(of: phase, initial: true) { _, newPhase in
                 if newPhase == .active { remote.resume() }
+                if newPhase != .active && remote.voice.state != .idle { remote.voice.stop() }
                 if newPhase == .background { remote.suspend() }
             }
     }
@@ -21,6 +22,9 @@ struct RemoteView: View {
     @State private var keyboard = false
     @State private var youtubeSheet: YouTubeLounge?
     @State private var feedback = 0
+    @State private var volumeAnchor: CGFloat = 0
+    @State private var volumeAxis: Axis?
+    @State private var tappedVolume: TVKey?
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Color { scheme == .dark ? .white : Color(red: 0.15, green: 0.19, blue: 0.22) }
@@ -37,7 +41,7 @@ struct RemoteView: View {
             ScrollView {
                 VStack(spacing: wide ? 34 : (hasPlayer ? 16 : 26)) {
                     header
-                    if let error = remote.error {
+                    if let error = remote.error ?? remote.voice.notice {
                         Text(error).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center)
                     }
                     if wide {
@@ -63,6 +67,9 @@ struct RemoteView: View {
         .foregroundStyle(ink)
         .buttonStyle(RemotePress())
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
+        .onChange(of: devices || keyboard || youtubeSheet != nil || report != nil) { _, visible in
+            if visible { remote.voice.stop() }
+        }
         .sheet(item: $report) { ReportSheet(report: $0) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
@@ -77,6 +84,11 @@ struct RemoteView: View {
 
     private var statusText: String {
         guard remote.online else { return remote.status }
+        switch remote.voice.state {
+        case .waiting: return "等待電視開啟語音…"
+        case .listening: return "請說話，點紅鍵結束"
+        case .idle: break
+        }
         if let playing = remote.playback.playing {
             let state = playing ? "播放中" : "已暫停"
             if let app = remote.playback.appName { return "\(app) · \(state)" }
@@ -142,6 +154,10 @@ struct RemoteView: View {
                     }.accessibilityLabel("鍵盤").disabled(!remote.online)
                     Spacer()
                 }
+                if remote.online && remote.control.features.contains(.voice) {
+                    voiceButton
+                    Spacer()
+                }
                 moreMenu
             }
             if !remote.online || remote.control.features.contains(.volume) { volumeControls.disabled(!remote.online) }
@@ -169,6 +185,24 @@ struct RemoteView: View {
         .frame(maxWidth: 340)
     }
 
+    private var voiceButton: some View {
+        let state = remote.voice.state
+        return Button {
+            feedback += 1
+            remote.toggleVoice()
+        } label: {
+            if state == .waiting {
+                ProgressView().frame(width: 52, height: 52).background(face, in: Circle())
+            } else {
+                icon(state == .idle ? "mic.fill" : "stop.fill", color: .white,
+                     background: state == .idle ? accent : .red)
+            }
+        }
+        .accessibilityLabel(state == .idle ? "語音搜尋" : state == .waiting ? "取消語音搜尋" : "結束語音搜尋")
+        .accessibilityHint(state == .idle ? "將語音傳給電視助理，最長十秒" : "")
+        .accessibilityIdentifier("voice-search")
+    }
+
     private func playbackControls(playing: Bool) -> some View {
         HStack(spacing: 14) {
             Button(action: togglePlayback) {
@@ -181,13 +215,19 @@ struct RemoteView: View {
             }
             .accessibilityLabel(playing ? "暫停" : "播放")
             .accessibilityIdentifier("media-toggle")
-            if let position = remote.playback.position {
-                PlaybackTimeline(position: position, playback: remote.playback)
-                    .id("\(position.transport)/\(position.session)")
-            } else {
-                Text(playing ? "播放中" : "已暫停").font(.headline)
-                Spacer()
+            VStack(alignment: .leading, spacing: 3) {
+                if let title = remote.playback.title {
+                    Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .accessibilityIdentifier("cast-title")
+                }
+                if let position = remote.playback.position {
+                    PlaybackTimeline(position: position, playback: remote.playback)
+                        .id("\(position.transport)/\(position.session)")
+                } else if remote.playback.title == nil {
+                    Text(playing ? "播放中" : "已暫停").font(.headline)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.leading, 12).padding(.trailing, 16).padding(.vertical, 10)
         .background(face, in: RoundedRectangle(cornerRadius: 24))
@@ -259,6 +299,37 @@ struct RemoteView: View {
                 .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
+        .overlay {
+            GeometryReader { rect in
+                PadSurface(circular: false) { origin, point, began in
+                    if began {
+                        volumeAnchor = origin.x
+                        volumeAxis = nil
+                        let third = rect.size.width / 3
+                        tappedVolume = origin.x < third ? .quieter : origin.x > 2 * third ? .louder : .mute
+                        return
+                    }
+                    let dx = point.x - origin.x, dy = point.y - origin.y
+                    if volumeAxis == nil, hypot(dx, dy) >= 9 {
+                        volumeAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
+                        tappedVolume = nil
+                    }
+                    guard volumeAxis == .horizontal else { return }
+                    // Relative steps only. Some receivers delegate volume to an external speaker.
+                    let delta = min(rect.size.width, max(0, point.x)) - volumeAnchor
+                    let steps = min(3, Int(abs(delta) / 22))
+                    for _ in 0..<steps {
+                        press(delta > 0 ? .louder : .quieter)
+                        volumeAnchor += delta > 0 ? 22 : -22
+                    }
+                } finish: { ended in
+                    if ended, let key = tappedVolume { press(key) }
+                    tappedVolume = nil
+                    volumeAxis = nil
+                }
+                .accessibilityHidden(true)
+            }
+        }
     }
 
     private func volumeKey(_ key: TVKey, _ symbol: String, _ label: String) -> some View {
@@ -269,6 +340,7 @@ struct RemoteView: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
+        .accessibilityHint("在音量列左右滑動可連續調整音量")
     }
 
     private func press(_ key: TVKey) {
@@ -310,6 +382,7 @@ struct RemoteView: View {
 
 // Track the finger from touch-down even when a parent recognizer delays a drag.
 private struct PadSurface: UIViewRepresentable {
+    var circular = true
     let update: (CGPoint, CGPoint, Bool) -> Void
     let finish: (Bool) -> Void
 
@@ -324,7 +397,7 @@ private struct PadSurface: UIViewRepresentable {
         private var start = CGPoint.zero
 
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-            UIBezierPath(ovalIn: bounds).contains(point)
+            handler?.circular == false ? bounds.contains(point) : UIBezierPath(ovalIn: bounds).contains(point)
         }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

@@ -71,6 +71,8 @@ final class CastPlayback {
     private(set) var position: CastPosition?
     private(set) var playing: Bool?
     private(set) var appName: String?
+    private(set) var title: String?
+    private var titleSession: Int?
     @ObservationIgnored private var keyRefresh: Task<Void, Never>?
     private(set) var seekFailed = false
     private var socket: NWConnection?
@@ -313,6 +315,18 @@ final class CastPlayback {
             case "PAUSED": playing = false
             default: playing = nil
             }
+            // Cast can omit media on a time update. Never inherit a title across sessions.
+            let session = entries?.first?["mediaSessionId"] as? Int
+            if playing == nil || session == nil || titleSession != session {
+                title = nil
+                titleSession = nil
+            }
+            if playing != nil, let session, let media = entries?.first?["media"] as? [String: Any] {
+                let metadata = media["metadata"] as? [String: Any]
+                let name = (metadata?["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                title = name.isEmpty ? nil : String(name.prefix(180))
+                titleSession = session
+            }
             let next = entries?.first.flatMap { CastPosition($0, transport: source, previous: position) }
             if position?.session != next?.session {
                 finishSeek()
@@ -336,6 +350,8 @@ final class CastPlayback {
         keyRefresh = nil
         playing = nil
         appName = nil
+        title = nil
+        titleSession = nil
         transport = nil
         position = nil
         finishSeek()

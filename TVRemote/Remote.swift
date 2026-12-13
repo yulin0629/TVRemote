@@ -11,6 +11,14 @@ final class Remote {
     @ObservationIgnored private(set) var diagnostics = Diagnostics()
     let discovery = Discovery()
     let playback = CastPlayback()
+    let voice = VoiceSearch()
+
+    func toggleVoice() {
+        guard online, control.features.contains(.voice), let channel else { return }
+        endHold()
+        error = nil
+        voice.toggle { [weak channel] in channel?.send($0) }
+    }
     private var castTarget: CastTarget?
     private var heldKey: TVKey?
     @ObservationIgnored private var releaseTimer: Task<Void, Never>?
@@ -87,6 +95,7 @@ final class Remote {
         pairingTask = nil
         timeout?.cancel()
         endHold()
+        voice.stop()
         castTarget = nil
         playback.close()
         playback.foregroundChanged(nil)
@@ -138,12 +147,18 @@ final class Remote {
             connection.onMessage = { [weak self] message in
                 guard let self else { return }
                 if message.fields[3] != nil {
+                    self.voice.stop()
                     self.diagnostics.record(.rejected)
                     self.error = "電視未接受此操作。"
                     return
                 }
                 let previous = self.control.appPackage
                 if let reply = try self.control.receive(message) { self.channel?.send(reply) }
+                if self.online, self.control.features.contains(.voice) {
+                    try self.voice.receive(message)
+                } else if self.voice.state != .idle {
+                    self.voice.stop()
+                }
                 if message.fields[50] != nil {
                     self.diagnostics.record(.volume(self.control.volumeLevel, self.control.volumeMax, self.control.isMuted))
                 }
@@ -225,6 +240,7 @@ final class Remote {
     func beginHold(_ key: TVKey) {
         guard online, [.left, .right, .up, .down].contains(key), heldKey != key else { return }
         endHold()
+        voice.stop()
         heldKey = key
         error = nil
         transmit(key, .longStart)
@@ -246,6 +262,7 @@ final class Remote {
         guard online else { return }
         error = nil
         endHold()
+        voice.stop()
         transmit(key, .tap)
     }
 
@@ -253,6 +270,7 @@ final class Remote {
         guard online, control.features.contains(.links) else { return }
         error = nil
         endHold()
+        voice.stop()
         diagnostics.record(.shortcut)
         channel?.send(ControlSession.launch(link))
     }

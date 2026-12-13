@@ -1,3 +1,4 @@
+import AVFAudio
 import XCTest
 @testable import TVRemote
 
@@ -52,13 +53,52 @@ final class ProtocolTests: XCTestCase {
         var session = ControlSession()
         let config = try Message(Data([10, 2, 8, 15]))
         let reply = try XCTUnwrap(session.receive(config))
-        XCTAssertEqual(try Message(reply).child(1)?.numbers[1], 7)
+        XCTAssertEqual(try Message(reply).child(1)?.numbers[1], 15)
         XCTAssertFalse(session.started)
-        XCTAssertEqual(try session.receive(Message(Data([18, 0])))?.hex, "12020807")
+        XCTAssertEqual(try session.receive(Message(Data([18, 0])))?.hex, "1202080f")
         XCTAssertEqual(try session.receive(Message(Data([66, 3, 8, 128, 1])))?.hex, "4a03088001")
         _ = try session.receive(Message(Data([194, 2, 0])))
         XCTAssertTrue(session.started)
         XCTAssertFalse(session.features.contains(.volume))
+    }
+
+    @MainActor
+    func testVoiceRequiresCurrentLocalRequest() throws {
+        let voice = VoiceSearch()
+        let begin = try Message(Wire.bytes(30, Wire.number(1, 140)))
+        try voice.receive(begin)
+        XCTAssertEqual(voice.state, .idle)
+        var packets = [Data]()
+        voice.request { packets.append($0) }
+        voice.request { packets.append($0) }
+        XCTAssertEqual(voice.state, .waiting)
+        voice.stop()
+        try voice.receive(begin)
+        XCTAssertEqual(voice.state, .idle)
+        XCTAssertEqual(packets.map(\.hex), ["520408541003"])
+    }
+
+    func testVoiceResamplesToEightKHzMonoInt16() throws {
+        for rate in [44100, 48000] {
+            let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: Double(rate), channels: 2))
+            let pcm = try XCTUnwrap(VoicePCM(format))
+            let length = rate / 10
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(length)))
+            buffer.frameLength = buffer.frameCapacity
+            let channels = try XCTUnwrap(buffer.floatChannelData)
+            for n in 0..<length {
+                let sample = 0.5 * sin(2 * Double.pi * 440 * Double(n) / Double(rate))
+                for c in 0..<2 { channels[c][n] = Float(sample) }
+            }
+            var output = Data()
+            for _ in 0..<10 { output += try XCTUnwrap(pcm.convert(buffer)) }
+            // Allow for the filter's priming delay. One second should contain 8,000 samples.
+            XCTAssertEqual(output.count / 2, 8000, accuracy: 64)
+            let samples = output.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+            XCTAssertEqual(Int(try XCTUnwrap(samples.max())), 16384, accuracy: 500)
+            let crossings = zip(samples, samples.dropFirst()).filter { $0 < 0 && $1 >= 0 }.count
+            XCTAssertEqual(crossings, 440, accuracy: 5)
+        }
     }
 
     func testMuteFollowsVolumeReports() throws {
@@ -136,7 +176,7 @@ final class ProtocolTests: XCTestCase {
         ])
         let paused = try message("video", CastWire.media, [
             "type": "MEDIA_STATUS", "status": [["mediaSessionId": 5, "playerState": "PAUSED",
-            "currentTime": 10.0, "media": ["streamType": "BUFFERED", "duration": 60.0], "supportedMediaCommands": 207]]
+            "currentTime": 10.0, "media": ["streamType": "BUFFERED", "duration": 60.0, "metadata": ["title": " 測試影片 "]], "supportedMediaCommands": 207]]
         ])
         playback.foregroundChanged("com.google.android.youtube.tv")
         playback.handle(receiver)
@@ -145,6 +185,14 @@ final class ProtocolTests: XCTestCase {
         youtube.receive("nowPlaying", ["videoId": "A2345678901"])
         XCTAssertEqual(playback.playing, false)
         XCTAssertEqual(playback.position?.duration, 60)
+        XCTAssertEqual(playback.title, "測試影片")
+        for id in [5, 6] {
+            playback.handle(try message("video", CastWire.media, [
+                "type": "MEDIA_STATUS", "status": [["mediaSessionId": id, "playerState": "PLAYING"]]
+            ]))
+            XCTAssertEqual(playback.title, id == 5 ? "測試影片" : nil)
+        }
+        playback.handle(paused)
         for package in ["com.netflix.ninja", "com.google.android.apps.tv.launcherx"] {
             playback.foregroundChanged(package)
             XCTAssertNil(playback.position)
@@ -154,6 +202,7 @@ final class ProtocolTests: XCTestCase {
             playback.handle(paused)
             XCTAssertNil(playback.youtube)
             XCTAssertNil(playback.playing)
+            XCTAssertNil(playback.title)
             XCTAssertNil(playback.position)
         }
     }

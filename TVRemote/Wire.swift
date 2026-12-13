@@ -158,10 +158,11 @@ struct Features: OptionSet {
     static let ping = Features(rawValue: 1)
     static let keys = Features(rawValue: 2)
     static let ime = Features(rawValue: 4)
+    static let voice = Features(rawValue: 8)
     static let power = Features(rawValue: 32)
     static let volume = Features(rawValue: 64)
     static let links = Features(rawValue: 512)
-    static let supported: Features = [.ping, .keys, .ime, .power, .volume, .links]
+    static let supported: Features = [.ping, .keys, .ime, .voice, .power, .volume, .links]
 }
 
 struct ControlSession {
