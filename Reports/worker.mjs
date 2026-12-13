@@ -1,6 +1,6 @@
 // Write only. Keep the accepted vocabulary in sync with Diagnostics.swift.
 const title = /^TVRemote 問題回報 · (操作異常|音量或靜音沒反應|搜尋或配對失敗|連線中斷|按鍵或滑動異常|播放或進度異常|其他問題)$/
-const version = /^TVRemote \d{1,3}(\.\d{1,3}){1,2} \(\d{1,6}\) · (iOS|iPadOS) \d{1,3}(\.\d{1,3}){1,2}$/
+const version = /^TVRemote \d{1,3}(\.\d{1,3}){1,2} \(\d{1,6}\) · (?:(iOS|iPadOS) \d{1,3}(\.\d{1,3}){1,2}|Android \d{2,3})$/
 const status = /^(未連線|連線中|正在取得配對碼|等待配對碼|驗證中|已連線)$/
 const volume = /^電視回報 · 音量 (未知|\d{1,5}\/\d{1,5})(，未?靜音)?$/
 const detail = /^(電視未提供音量控制|尚未收到音量回報|沒有播放狀態|有播放狀態|區域網路搜尋失敗|尚未找到電視)$/

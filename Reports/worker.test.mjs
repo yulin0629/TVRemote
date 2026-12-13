@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {generateKeyPairSync} from 'node:crypto'
-import worker from './worker.mjs'
+import worker, {valid} from './worker.mjs'
 import {open} from './decrypt.mjs'
 
 const report = ['TVRemote 問題回報 · 音量或靜音沒反應','TVRemote 1.0 (19) · iOS 27.2',
@@ -31,4 +31,11 @@ test('only accept fixed fields, authenticated ciphertext and 14-day expiration',
   env.SUBMISSIONS.limit=async()=>({success:false})
   assert.equal((await worker.fetch(post(report),env)).status,429)
   assert.equal(records.length,1)
+})
+
+test('Android diagnostics use the same restricted fields',()=>{
+  const android=report.replace('iOS 27.2','Android 35')
+  assert.equal(valid(android),true)
+  assert.equal(valid(android.replace('Android 35','Android Private TV')),false)
+  assert.equal(valid(android+'\nWiFi'),false)
 })
