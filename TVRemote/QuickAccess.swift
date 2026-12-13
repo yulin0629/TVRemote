@@ -58,6 +58,15 @@ enum QuickAccess {
         }
     }
 
+    // Update only after the main session has verified the pin. Never extend the grant.
+    static func refreshEndpoint(_ tv: Television) throws {
+        guard let record = try grant(), record.tv.id == tv.id, record.expiry > Date(),
+              active(record.token) != nil else { return }
+        let updated = Grant(tv: tv, identity: record.identity, token: record.token, expiry: record.expiry)
+        try LocalCredential.write(updated, service: service, id: slot,
+                                  accessibility: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+    }
+
     private static func observe(_ activity: Activity<RemoteActivity>) {
         observation?.cancel()
         observation = Task {

@@ -31,6 +31,32 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(library.name(fresh), fresh.name)
     }
 
+    func testRestoreTriesNewBonjourHostWithoutReplacingTrustedIdentity() throws {
+        let saved = Television(id: "first.local.", name: "TV", host: "first.local.", port: 6466)
+        let changed = Television(id: "second.local.", name: "TV", host: "second.local.", port: 6466)
+        let other = Television(id: "other.local.", name: "TV", host: "other.local.", port: 6466)
+        var library = TVLibrary()
+        library.remember(saved)
+        library.rename(saved, to: "客廳")
+        XCTAssertNil(library.preferred(nearby: [changed, other]))
+        let candidate = try XCTUnwrap(library.preferred(nearby: [changed]))
+        XCTAssertEqual(candidate.id, saved.id)
+        XCTAssertEqual(candidate.host, changed.host)
+        XCTAssertEqual(library.known, [saved])
+        XCTAssertEqual(library.available([changed]), [changed])
+        // Only a successful pinned connection promotes the new endpoint.
+        library.remember(candidate)
+        XCTAssertEqual(library.known, [candidate])
+        XCTAssertEqual(library.name(candidate), "客廳")
+        XCTAssertEqual(library.available([changed]), [candidate])
+        XCTAssertTrue(library.otherSaved([changed]).isEmpty)
+        library.remember(other)
+        XCTAssertEqual(library.preferred(nearby: [changed]), candidate)
+        XCTAssertEqual(library.preferred(nearby: [changed, other]), other)
+        let third = Television(id: "third.local.", name: "TV", host: "third.local.", port: 6466)
+        XCTAssertNil(library.preferred(nearby: [third]))
+    }
+
     func testKeyboardRequiresShowRequestAndCapability() throws {
         var session = ControlSession()
         let show = try Message(Wire.bytes(22, Wire.bytes(2, Wire.number(1, 7))))

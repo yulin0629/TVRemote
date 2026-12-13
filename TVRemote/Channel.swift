@@ -9,7 +9,7 @@ final class Channel {
     private var reader = FrameReader()
     private final class Verification {
         var certificate: Data?
-        var changed = false
+        var onMismatch: (@MainActor () -> Void)?
     }
     private let verification = Verification()
     private var closed = false
@@ -66,7 +66,8 @@ final class Channel {
             // The first connection is authenticated by the on-screen code. All later
             // control connections must present the same certificate.
             guard pairing || cert == expected else {
-                verification.changed = true
+                // A failed trust check may leave NWConnection waiting on another address.
+                DispatchQueue.main.async { verification.onMismatch?() }
                 complete(false)
                 return
             }
@@ -78,6 +79,7 @@ final class Channel {
     }
 
     func start() {
+        verification.onMismatch = { [weak self] in self?.fail(RemoteError.changedTV.localizedDescription) }
         connection.stateUpdateHandler = { [weak self] state in
             MainActor.assumeIsolated {
                 guard let self, !self.closed else { return }
@@ -87,8 +89,7 @@ final class Channel {
                     self.onReady?(peer)
                     self.receive()
                 case .failed(let error):
-                    self.fail(self.verification.changed ? RemoteError.changedTV.localizedDescription :
-                                "連線失敗，請檢查 Wi-Fi 或重新配對。\n\(error.localizedDescription)")
+                    self.fail("連線失敗，請檢查 Wi-Fi 或重新配對。\n\(error.localizedDescription)")
                 default: break
                 }
             }

@@ -168,7 +168,7 @@ struct RemoteView: View {
             }.accessibilityIdentifier("devices")
             Spacer(minLength: 0)
             if remote.state == .offline, let tv = remote.selected {
-                Button("重連") { remote.connect(tv) }.font(.headline).padding(12).background(face, in: Capsule())
+                Button("重連") { remote.reconnect(tv) }.font(.headline).padding(12).background(face, in: Capsule())
             } else if remote.online && remote.control.features.contains(.power) {
                 key(.power, "power", "電源", color: .red).frame(height: 52)
             }

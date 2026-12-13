@@ -131,9 +131,9 @@ final class Remote {
         restore?.cancel()
         restore = Task { [weak self] in
             // Give Bonjour a chance to resolve saved TVs after a network change.
-            if last.id.hasSuffix(".local.") || (self?.library.known.count ?? 0) > 1 {
+            if last.host.hasSuffix(".local.") || (self?.library.known.count ?? 0) > 1 {
                 for _ in 0..<12 {
-                    if self?.discovery.devices.contains(where: { $0.id == last.id }) == true { break }
+                    if self?.discovery.devices.contains(where: { $0.host.lowercased() == last.host.lowercased() }) == true { break }
                     do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
                 }
             }
@@ -169,6 +169,14 @@ final class Remote {
         control = ControlSession()
         state = .offline
         error = reason
+    }
+
+    func reconnect(_ tv: Television) {
+        guard let saved = library.known.first(where: { $0.id == tv.id }) else {
+            connect(tv)
+            return
+        }
+        connect(library.replacement(for: saved, nearby: discovery.devices) ?? saved, savedOnly: true)
     }
 
     func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
@@ -240,6 +248,10 @@ final class Remote {
                     self.timeout?.cancel()
                     self.state = .online
                     self.updateCast()
+                    if self.quickID == tv.id, !self.library.known.contains(tv) {
+                        do { try QuickAccess.refreshEndpoint(tv) }
+                        catch { self.error = "鎖定畫面遙控位址未更新，請重新啟用。" }
+                    }
                     self.library.remember(tv)
                     self.saveLibrary()
                 }

@@ -64,7 +64,7 @@ struct DeviceSheet: View {
                                     remote.disconnect()
                                 }
                             } else {
-                                Button("重新連線") { remote.connect(tv) }
+                                Button("重新連線") { remote.reconnect(tv) }
                             }
                             Button("重新配對") { code = ""; remote.connect(tv, pairAgain: true) }
                         }

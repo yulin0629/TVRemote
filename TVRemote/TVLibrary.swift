@@ -43,21 +43,46 @@ struct TVLibrary: Codable {
         names[tv.id] = room.isEmpty || room == tv.name ? nil : room
     }
 
+    private func matched(_ nearby: [Television]) -> [Television] {
+        known.compactMap { saved in
+            nearby.first { $0.host.lowercased() == saved.host.lowercased() }.map { saved.at($0) }
+        }
+    }
+
+    // A unique service name is only a hint for a pinned TLS attempt, never proof.
     func preferred(nearby: [Television]) -> Television? {
-        for tv in known {
-            if let active = nearby.first(where: { $0.id == tv.id }) { return active }
+        if let match = matched(nearby).first { return match }
+        for saved in known {
+            if let endpoint = replacement(for: saved, nearby: nearby) { return endpoint }
         }
         return nil
     }
 
+    func replacement(for saved: Television, nearby: [Television]) -> Television? {
+        guard saved.host.hasSuffix(".local."),
+              known.filter({ $0.name == saved.name }).count == 1 else { return nil }
+        let candidates = nearby.filter { $0.name == saved.name && $0.host.hasSuffix(".local.") }
+        guard candidates.count == 1, let fresh = candidates.first,
+              !known.contains(where: { $0.id != saved.id && $0.host.lowercased() == fresh.host.lowercased() })
+        else { return nil }
+        return saved.at(fresh)
+    }
+
     func available(_ nearby: [Television]) -> [Television] {
-        let saved = known.compactMap { tv in nearby.first { $0.id == tv.id } }
+        let saved = matched(nearby)
+        let hosts = Set(saved.map { $0.host.lowercased() })
         let ids = Set(saved.map(\.id))
-        return saved + nearby.filter { !ids.contains($0.id) }
+        return saved + nearby.filter { !hosts.contains($0.host.lowercased()) && !ids.contains($0.id) }
     }
 
     func otherSaved(_ nearby: [Television]) -> [Television] {
-        let ids = Set(nearby.map(\.id))
+        let ids = Set(available(nearby).map(\.id))
         return known.filter { !ids.contains($0.id) }
+    }
+}
+
+private extension Television {
+    func at(_ endpoint: Television) -> Television {
+        Television(id: id, name: endpoint.name, host: endpoint.host, port: endpoint.port)
     }
 }
