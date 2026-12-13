@@ -293,6 +293,26 @@ final class Lounge {
     return id != null && id.matches("[a-zA-Z0-9_-]{11}");
   }
 
+  static double playbackSpeed(JSONObject data) {
+    double speed = data.optDouble("playbackSpeed", 0);
+    if (!Double.isFinite(speed) || speed < 0.25 || speed > 4) return 0;
+    Object raw = data.opt("playbackSpeedInfo");
+    if (raw == null || raw == JSONObject.NULL || "".equals(raw)) return speed;
+    JSONObject info;
+    if (raw instanceof JSONObject) {
+      info = (JSONObject) raw;
+    } else if (raw instanceof String && ((String) raw).length() <= 8192) {
+      try {
+        info = new JSONObject((String) raw);
+      } catch (JSONException invalid) {
+        return 0;
+      }
+    } else {
+      return 0;
+    }
+    return info.optBoolean("isContentSupportVSP", true) ? speed : 0;
+  }
+
   private void update(String event, JSONObject data) {
     if (closed) return;
     String id = data.optString("videoId", "");
@@ -309,9 +329,7 @@ final class Lounge {
           playlist = raw.split(",");
         break;
       case "onPlaybackSpeedChanged":
-        speed = data.optDouble("playbackSpeed", 0);
-        if (data.optString("playbackSpeedInfo").matches(".*isContentSupportVSP[^:]*:\\s*false.*"))
-          speed = 0;
+        speed = playbackSpeed(data);
         break;
       case "onAutoplayModeChanged":
         String mode = data.optString("autoplayMode");
