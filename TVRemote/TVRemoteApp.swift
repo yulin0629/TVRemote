@@ -22,47 +22,57 @@ struct RemoteView: View {
     @State private var keyboard = false
     @State private var youtubeSheet: YouTubeLounge?
     @State private var feedback = 0
-    @State private var volumeAnchor: CGFloat = 0
-    @State private var volumeAxis: Axis?
-    @State private var tappedVolume: TVKey?
     @State private var volumeHelp = false
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Color { scheme == .dark ? .white : Color(red: 0.15, green: 0.19, blue: 0.22) }
     private var face: Color {
-        scheme == .dark ? Color(white: 0.185) : Color(red: 1, green: 0.997, blue: 0.978)
+        scheme == .dark ? Color(red: 0.16, green: 0.17, blue: 0.19) : Color(red: 1, green: 0.997, blue: 0.978)
     }
     private var accent: Color { Color(red: 0.06, green: 0.45, blue: 0.43) }
 
     var body: some View {
         GeometryReader { geometry in
-            let wide = geometry.size.width >= 680
-            let size = wide ? min(330, geometry.size.width * 0.41) :
-                min(302, geometry.size.width * 0.75, max(204, geometry.size.height * 0.40))
+            let width = geometry.size.width
+            let height = geometry.size.height
+            let wide = width > height && width >= 615
+            let tablet = width >= 680 && height >= 740
+            let compact = height < 705 || (hasPlayer && !tablet)
+            let gap: CGFloat = compact ? 12 : (tablet ? 32 : 24)
+            let margin: CGFloat = tablet ? 36 : 16
+            let vertical: CGFloat = compact ? 8 : (tablet ? 32 : 12)
+            // Keep the slider and shortcuts in reach. Give the pad the remaining
+            // height after the header, action row, volume panel and shortcuts.
+            let playerHeight: CGFloat = hasPlayer ? (remote.playback.position == nil ? 70 : 106) : 0
+            let reserved = 52 + 56 + 130 + 57 + gap * (hasPlayer ? 3 : 2) + playerHeight + vertical * 2
+            let size = wide ? min(486, width * 0.41, max(216, height - 116)) :
+                min(tablet ? 620 : 390, width * 0.84, max(190, height - reserved - (compact ? 24 : 54)))
+            let padGap = wide ? (compact ? 12 : 34) :
+                min(tablet ? 96 : 44, max(12, (height - reserved - size) / 2))
             ScrollView {
-                VStack(spacing: wide ? 34 : (hasPlayer ? 16 : 26)) {
+                VStack(spacing: padGap) {
                     header
                     if let error = remote.error ?? remote.voice.notice {
                         Text(error).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center)
                     }
                     if wide {
-                        HStack(alignment: .top, spacing: 38) {
+                        HStack(spacing: compact ? 20 : 36) {
                             primaryControl(size: size)
-                            controls
+                            controls(gap: gap)
                         }
                     } else {
                         primaryControl(size: size)
-                        controls
+                        controls(gap: gap)
                     }
                 }
-                .frame(maxWidth: wide ? 740 : 354)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 18)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .center)
+                .frame(maxWidth: wide ? 1080 : (tablet ? 780 : 480))
+                .padding(.horizontal, margin)
+                .padding(.vertical, vertical)
+                .frame(maxWidth: .infinity, minHeight: height, alignment: .center)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(LinearGradient(colors: scheme == .dark ? [Color(white: 0.12), .black] :
+        .background(LinearGradient(colors: scheme == .dark ? [Color(red: 0.095, green: 0.11, blue: 0.125), Color(white: 0.022)] :
             [Color(red: 0.92, green: 0.94, blue: 0.94), Color(red: 0.85, green: 0.89, blue: 0.89)],
             startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .foregroundStyle(ink)
@@ -117,12 +127,12 @@ struct RemoteView: View {
                         .background(face, in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(remote.selected?.name ?? "選擇電視").font(.headline).lineLimit(1).minimumScaleFactor(0.65)
+                            Text(remote.selected?.name ?? "選擇電視").font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
                             Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold))
                         }
                         HStack(spacing: 5) {
                             Circle().fill(remote.online ? Color.green : .secondary).frame(width: 7, height: 7)
-                            Text(statusText).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
+                            Text(statusText).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
                         }
                     }
                 }
@@ -131,7 +141,7 @@ struct RemoteView: View {
             if remote.state == .offline, let tv = remote.selected {
                 Button("重連") { remote.connect(tv) }.font(.headline).padding(12).background(face, in: Capsule())
             } else if remote.online && remote.control.features.contains(.power) {
-                key(.power, "power", "電源", color: .red)
+                key(.power, "power", "電源", color: .red).frame(height: 52)
             }
         }
     }
@@ -145,19 +155,19 @@ struct RemoteView: View {
             .opacity(remote.online ? 1 : 0.68)
     }
 
-    private var controls: some View {
-        VStack(spacing: hasPlayer ? 14 : 18) {
+    private func controls(gap: CGFloat) -> some View {
+        VStack(spacing: gap) {
             if let playing = remote.playback.playing, remote.online {
                 playbackControls(playing: playing)
             }
-            HStack {
+            HStack(spacing: 0) {
                 key(.back, "arrow.uturn.left", "返回").disabled(!remote.online)
                 Spacer()
                 key(.home, "house.fill", "首頁").disabled(!remote.online)
                 Spacer()
                 if !remote.online || remote.control.features.contains(.ime) {
                     Button { keyboard = true } label: {
-                        icon("keyboard", color: .white, background: accent)
+                        icon("keyboard")
                     }.accessibilityLabel("鍵盤").disabled(!remote.online)
                     Spacer()
                 }
@@ -169,7 +179,8 @@ struct RemoteView: View {
             }
             if !remote.online || remote.control.features.contains(.volume) {
                 VStack(spacing: 4) {
-                    volumeControls.disabled(!remote.online)
+                    VolumePanel(control: remote.control, accent: accent, press: press)
+                        .disabled(!remote.online)
                     if remote.control.volumeUnavailable {
                         Button { volumeHelp = true } label: {
                             Label("電視未回報音量 · 查看設定", systemImage: "info.circle")
@@ -188,7 +199,7 @@ struct RemoteView: View {
                                 Text("YouTube 設定").lineLimit(1).minimumScaleFactor(0.75)
                             }
                             .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .frame(maxWidth: .infinity, minHeight: 57)
                             .background(face, in: Capsule())
                         }
                         .accessibilityIdentifier("youtube-settings")
@@ -200,7 +211,7 @@ struct RemoteView: View {
                 .disabled(!remote.online)
             }
         }
-        .frame(maxWidth: 340)
+        .frame(maxWidth: .infinity)
     }
 
     private var voiceButton: some View {
@@ -211,7 +222,7 @@ struct RemoteView: View {
             remote.toggleVoice()
         } label: {
             if state != .idle && !isListening {
-                ProgressView().frame(width: 52, height: 52).background(face, in: Circle())
+                ProgressView().frame(width: 56, height: 56).background(face, in: Circle())
             } else {
                 icon(state == .idle ? "mic.fill" : "stop.fill", color: .white,
                      background: state == .idle ? accent : .red)
@@ -284,84 +295,6 @@ struct RemoteView: View {
         .accessibilityIdentifier("more")
     }
 
-    private var volumeControls: some View {
-        let muted = remote.control.isMuted
-        let level = remote.control.volumeLevel
-        let maximum = remote.control.volumeMax
-        let value = muted.map { $0 ? "已靜音" : "未靜音" } ?? "狀態未知"
-        let detail: String
-        if let level, let maximum { detail = "，音量 \(level)，最高 \(maximum)" }
-        else { detail = "" }
-        return HStack(spacing: 0) {
-            volumeKey(.quieter, "minus", "降低音量")
-            volumeKey(.mute, muted == true ? "speaker.slash.fill" :
-                        (muted == false ? "speaker.wave.2.fill" : "speaker.fill"),
-                      muted == true ? "取消靜音" : "靜音")
-                .foregroundStyle(muted == true ? Color.red : ink)
-                .accessibilityValue(value + detail)
-            volumeKey(.louder, "plus", "提高音量")
-        }
-        .padding(.horizontal, 4)
-        .frame(height: 52)
-        .background(face, in: Capsule())
-        .overlay(alignment: .bottom) {
-            if let level, let maximum {
-                GeometryReader { rect in
-                    Capsule().fill(ink.opacity(0.14))
-                        .overlay(alignment: .leading) {
-                            Capsule().fill(scheme == .dark ? Color.mint : accent)
-                                .frame(width: muted == true ? 0 : rect.size.width * CGFloat(level) / CGFloat(maximum))
-                        }
-                }
-                .frame(height: 3)
-                .padding(.horizontal, 24).padding(.bottom, 7)
-                .allowsHitTesting(false).accessibilityHidden(true)
-            }
-        }
-        .overlay {
-            GeometryReader { rect in
-                PadSurface(circular: false) { origin, point, began in
-                    if began {
-                        volumeAnchor = origin.x
-                        volumeAxis = nil
-                        let third = rect.size.width / 3
-                        tappedVolume = origin.x < third ? .quieter : origin.x > 2 * third ? .louder : .mute
-                        return
-                    }
-                    let dx = point.x - origin.x, dy = point.y - origin.y
-                    if volumeAxis == nil, hypot(dx, dy) >= 9 {
-                        volumeAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
-                        tappedVolume = nil
-                    }
-                    guard volumeAxis == .horizontal else { return }
-                    // Relative steps only. Some receivers delegate volume to an external speaker.
-                    let delta = min(rect.size.width, max(0, point.x)) - volumeAnchor
-                    let steps = min(3, Int(abs(delta) / 22))
-                    for _ in 0..<steps {
-                        press(delta > 0 ? .louder : .quieter)
-                        volumeAnchor += delta > 0 ? 22 : -22
-                    }
-                } finish: { ended in
-                    if ended, let key = tappedVolume { press(key) }
-                    tappedVolume = nil
-                    volumeAxis = nil
-                }
-                .accessibilityHidden(true)
-            }
-        }
-    }
-
-    private func volumeKey(_ key: TVKey, _ symbol: String, _ label: String) -> some View {
-        Button { press(key) } label: {
-            Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
-                .offset(y: remote.control.volumeLevel == nil ? 0 : -3)
-                .frame(minWidth: 44, maxWidth: .infinity, minHeight: 52)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(label)
-        .accessibilityHint("在音量列左右滑動可連續調整音量")
-    }
-
     private func press(_ key: TVKey) {
         guard remote.online else { return }
         feedback += 1
@@ -370,7 +303,7 @@ struct RemoteView: View {
 
     private func icon(_ symbol: String, color: Color? = nil, background: Color? = nil) -> some View {
         Image(systemName: symbol).font(.system(size: 21, weight: .medium))
-            .foregroundStyle(color ?? ink).frame(width: 52, height: 52)
+            .foregroundStyle(color ?? ink).frame(width: 56, height: 56)
             .background(background ?? face, in: Circle()).contentShape(Circle())
     }
 
@@ -386,16 +319,180 @@ struct RemoteView: View {
         } label: {
             HStack(spacing: 5) {
                 if name == "YouTube" { Image(systemName: "play.rectangle.fill").font(.system(size: 17)).foregroundStyle(.red) }
-                Text(name).font(.system(size: 16, weight: .bold, design: .rounded))
+                Text(name).font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(name == "NETFLIX" ? .red : ink)
                 if current { Circle().fill(scheme == .dark ? Color.mint : accent).frame(width: 7, height: 7) }
             }
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: 57)
             .background(face, in: Capsule())
         }
         .accessibilityLabel(name)
         .accessibilityValue(current ? "目前使用中" : "")
         .disabled(current)
+    }
+}
+
+// A contact is relative to its starting point. The TV may report levels late,
+// so never rebase a drag on the echo of a key we just sent.
+struct VolumeDrag {
+    private var anchor: CGFloat
+    private let stride: CGFloat
+    private var cursor: Int?
+    private let maximum: Int?
+
+    init(x: CGFloat, width: CGFloat, level: Int?, maximum: Int?) {
+        anchor = x
+        // A very large range must not turn a short swipe into a burst of keys.
+        stride = maximum.map { max(10, width / CGFloat(max(1, $0))) } ?? 20
+        cursor = level
+        self.maximum = maximum
+    }
+
+    mutating func move(to x: CGFloat) -> Int {
+        let delta = x - anchor
+        guard abs(delta) >= max(7, stride * 0.65) else { return 0 }
+        let count = min(3, Int((abs(delta) / stride).rounded()))
+        var steps = delta > 0 ? count : -count
+        if let current = cursor, let maximum {
+            steps = min(maximum - current, max(-current, steps))
+            cursor = current + steps
+        }
+        anchor = abs(steps) < count ? x : anchor + CGFloat(steps) * stride
+        return steps
+    }
+}
+
+private struct VolumePanel: View {
+    let control: ControlSession
+    let accent: Color
+    let press: (TVKey) -> Void
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.scenePhase) private var phase
+    @State private var drag: VolumeDrag?
+    @State private var axis: Axis?
+
+    private var dark: Bool { scheme == .dark }
+    private var muted: Bool { control.isMuted == true }
+    private var tracking: Bool { drag != nil && axis != .vertical }
+    private var tint: Color { dark ? Color(red: 0.35, green: 0.92, blue: 0.82) : accent }
+    private var levelText: String {
+        if muted { return "靜音" }
+        if let level = control.volumeLevel, let max = control.volumeMax { return "音量 \(level)，最高 \(max)" }
+        return "音量未知"
+    }
+
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 12) {
+                Button { press(.mute) } label: {
+                    Image(systemName: muted ? "speaker.slash.fill" : control.isMuted == nil ? "speaker.fill" : "speaker.wave.2.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(muted ? .white : Color.primary)
+                        .frame(width: 44, height: 44)
+                        .background(muted ? Color(red: 0.65, green: 0.18, blue: 0.21) : .clear, in: Circle())
+                        .contentShape(Circle())
+                }
+                .accessibilityLabel(muted ? "取消靜音" : "靜音")
+                .accessibilityValue(levelText)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if !muted, let level = control.volumeLevel, let maximum = control.volumeMax {
+                        Text(String(level)).font(.system(size: 25, weight: .semibold))
+                        Text("/ \(String(maximum))").font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
+                    } else {
+                        Text(muted ? "靜音" : "音量").font(.headline)
+                    }
+                }
+                .foregroundStyle(tracking ? tint : Color.primary)
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                step(.quieter, "minus", "降低音量")
+                step(.louder, "plus", "提高音量")
+            }
+            GeometryReader { rect in
+                let width = rect.size.width
+                ZStack {
+                    track(width: width)
+                    PadSurface(circular: false) { origin, point, began in
+                        guard enabled, phase == .active else { return }
+                        if began {
+                            axis = nil
+                            drag = VolumeDrag(x: origin.x, width: width,
+                                              level: muted ? nil : control.volumeLevel, maximum: control.volumeMax)
+                            return
+                        }
+                        let dx = abs(point.x - origin.x), dy = abs(point.y - origin.y)
+                        if axis == nil, max(dx, dy) >= 7 { axis = dx > dy ? .horizontal : .vertical }
+                        guard axis == .horizontal, let count = drag?.move(to: min(width, max(0, point.x))) else { return }
+                        for _ in 0..<abs(count) { press(count > 0 ? .louder : .quieter) }
+                    } finish: { _ in drag = nil }
+                }
+            }
+            .frame(height: 58)
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("volume-slider")
+            .accessibilityLabel("音量")
+            .accessibilityValue(levelText)
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: press(.louder)
+                case .decrement: press(.quieter)
+                @unknown default: break
+                }
+            }
+        }
+        .padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 12)
+        .background(dark ? Color(red: 0.14, green: 0.15, blue: 0.17) : Color.white, in: RoundedRectangle(cornerRadius: 29))
+        .overlay(RoundedRectangle(cornerRadius: 29).stroke(.primary.opacity(0.09), lineWidth: 0.7).allowsHitTesting(false))
+        .onChange(of: enabled) { drag = nil }
+        .onChange(of: phase) { drag = nil }
+        .onChange(of: control.volumeMax) { drag = nil }
+    }
+
+    private func step(_ key: TVKey, _ symbol: String, _ label: String) -> some View {
+        Button { press(key) } label: {
+            Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Color.primary.opacity(dark ? 0.10 : 0.07), in: Circle())
+                .contentShape(Circle())
+        }
+        .accessibilityLabel(label)
+    }
+
+    private func track(width: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            (dark ? Color(red: 0.064, green: 0.071, blue: 0.084) : Color(red: 0.87, green: 0.9, blue: 0.91))
+            if let level = control.volumeLevel, let maximum = control.volumeMax {
+                let progress = muted ? 0 : width * CGFloat(level) / CGFloat(maximum)
+                LinearGradient(colors: [dark ? Color(red: 0.10, green: 0.72, blue: 0.65) : accent.opacity(0.84), tint],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: progress)
+                Canvas { context, size in
+                    let divisions = min(maximum, 50)
+                    for index in 1..<divisions {
+                        let x = size.width * CGFloat(index) / CGFloat(divisions)
+                        let major = index.isMultiple(of: 5)
+                        let height: CGFloat = major ? 13 : 5
+                        let ink: Color = x <= progress ? (dark ? .black : .white) : .primary
+                        context.fill(Path(roundedRect: CGRect(x: x - 0.75, y: (size.height - height) / 2,
+                                                              width: 1.5, height: height), cornerRadius: 1),
+                                     with: .color(ink.opacity(major ? 0.46 : 0.24)))
+                    }
+                }
+                if !muted {
+                    Capsule().fill(.white).frame(width: 7, height: tracking ? 38 : 30)
+                        .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                        .offset(x: min(max(8, progress), max(8, width - 8)) - 3.5)
+                }
+            } else {
+                Label("左右滑動調整音量", systemImage: "arrow.left.and.right")
+                    .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: tracking ? 52 : 46)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .animation(.easeOut(duration: 0.10), value: tracking)
     }
 }
 
@@ -449,6 +546,7 @@ private struct DirectionPad: View {
     let press: (TVKey) -> Void
     @Environment(\.isEnabled) private var enabled
     @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var scheme
     @State private var touching = false
     @State private var highlighted: TVKey?
     @State private var repeating = false
@@ -464,16 +562,18 @@ private struct DirectionPad: View {
 
     var body: some View {
         ZStack {
-            Circle().fill(face.gradient)
+            Circle().fill(LinearGradient(colors: scheme == .dark ?
+                [Color(red: 0.275, green: 0.29, blue: 0.31), Color(red: 0.13, green: 0.14, blue: 0.16)] :
+                [.white, face], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.13), radius: 8, y: 6)
-                .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
+                .overlay(Circle().stroke(.white.opacity(0.24), lineWidth: 1))
             arrow(.up, "上", "chevron.up").offset(y: -size * 0.35)
             arrow(.right, "右", "chevron.right").offset(x: size * 0.35)
             arrow(.down, "下", "chevron.down").offset(y: size * 0.35)
             arrow(.left, "左", "chevron.left").offset(x: -size * 0.35)
             VStack(spacing: 4) {
-                Text("OK").font(.system(size: size * 0.098, weight: .semibold, design: .rounded))
-                Text("全區可滑").font(.system(size: max(12, size * 0.044))).opacity(0.7)
+                Text("OK").font(.system(size: min(42, size * 0.098), weight: .semibold, design: .rounded))
+                Text("全區可滑").font(.system(size: min(18, max(12, size * 0.044)))).opacity(0.7)
             }
             .frame(width: centerSize, height: centerSize)
             .background(face, in: Circle())

@@ -145,6 +145,32 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(session.volumeLevel)
     }
 
+    func testVolumeDragStartsRelativeAndReversesAtLimits() {
+        for maximum in [1, 10, 25, 100] {
+            for start in 0...maximum {
+                for sign: CGFloat in [-1, 1] {
+                    let width: CGFloat = 333
+                    var drag = VolumeDrag(x: 131, width: width, level: start, maximum: maximum)
+                    XCTAssertEqual(drag.move(to: 131), 0)
+                    XCTAssertEqual(drag.move(to: 131 + sign * 4), 0)
+                    let distance = max(10, width / CGFloat(maximum))
+                    let move = drag.move(to: 131 + sign * distance)
+                    XCTAssertEqual(start + move, min(maximum, max(0, start + Int(sign))))
+                    XCTAssertEqual(drag.move(to: 131 + sign * distance), 0)
+                    XCTAssertEqual(drag.move(to: 131), -Int(sign))
+                }
+            }
+        }
+    }
+
+    func testVolumeDragWithoutRangeDoesNotAssumeALevel() {
+        var drag = VolumeDrag(x: 250, width: 333, level: nil, maximum: nil)
+        XCTAssertEqual(drag.move(to: 250), 0)
+        XCTAssertEqual(drag.move(to: 230), -1)
+        XCTAssertEqual(drag.move(to: 250), 1)
+        XCTAssertLessThanOrEqual(drag.move(to: 330), 3)
+    }
+
     func testMuteFollowsVolumeReports() throws {
         var session = ControlSession()
         XCTAssertNil(session.isMuted)
