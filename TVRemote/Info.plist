@@ -31,6 +31,8 @@
 	<string>搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵、同步播放狀態與控制投放中的影片。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。TVRemote 不保存錄音。</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>ReportHost</key>
 	<string>$(TVREMOTE_REPORT_HOST)</string>
 	<key>UIApplicationSceneManifest</key>

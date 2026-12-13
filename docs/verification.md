@@ -14,7 +14,13 @@ App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://github
 | 連線中 → 已連線 | 控制通道使用 Bonjour 回報的連接埠，手動連線預設 TCP 6466。確認憑證、協商按鍵能力並收到啟動訊息才啟用操作。 |
 | 已連線 → 中斷／背景 | 關閉通道、清除控制狀態和靜音顯示。進背景前若已連線或正在連線，回前景時嘗試重連。連線失敗可手動重試。 |
 
-[RemoteIdentity](../TVRemote/Identity.swift) 將私鑰、用戶端憑證與固定的電視憑證存入本機 Keychain，限制本機解鎖後存取。UserDefaults 記錄上次成功連線的電視。診斷時勿保存配對碼、金鑰或使用者輸入內容。
+[RemoteIdentity](../TVRemote/Identity.swift) 將私鑰、用戶端憑證與固定的電視憑證存入本機 Keychain，限制本機解鎖後存取。[TVLibrary](../TVRemote/TVLibrary.swift) 從舊的 lastTV 匯入最近一台，之後記錄連線成功的電視和本機別名。只用 Bonjour 搜尋結果排序，不讀 Wi-Fi 名稱。相同顯示名稱不會合併，仍以原始主機識別碼及電視憑證核對。診斷時勿保存配對碼、金鑰或使用者輸入內容。
+
+## 鎖定畫面與分享
+
+[QuickAccess](../TVRemote/QuickAccess.swift) 只在使用者啟用後建立暫時的本機鑰匙圈副本，保護類別為 [AfterFirstUnlockThisDeviceOnly](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly)。即時動態只保存顯示名稱、按鍵能力、工作階段識別及到期時間，沒有配對金鑰或片名。使用 [LiveActivityIntent](https://developer.apple.com/documentation/appintents/liveactivityintent) 在主程式處理單次動作，送出前再確認工作階段仍有效。收到結束事件或回前景時清理失效授權。系統可能暫停 App，無法保證到期當下就刪除副本。
+
+[分享延伸功能](../Share/ShareViewController.swift) 透過主程式的預設鑰匙圈群組取得已配對目的地。只接受單一 YouTube 影片，重建標準網址，捨棄其他文字、追蹤與清單參數。使用 [PairedCommand](../TVRemote/PairedCommand.swift) 建立單次雙向 TLS 連線。不能在延伸功能配對或切換至另一台重試。播放使用 Remote 的 App Link，加入清單使用既有 Cast／Lounge 工作階段。
 
 ## 播放狀態與時間軸
 
@@ -35,7 +41,7 @@ Cast 連線不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊�
 
 重測時先確認無播放中的影片及待播項目。測試結束後另開連線，確認已退出影片、待播清單為空、速度為 1 倍、自動播放已開啟、未選取字幕。畫質回報只代表解析度，無法分辨原本是自動選擇或指定 1080p。
 
-[YouTube 設定面板](../TVRemote/YouTubeSheet.swift) 開啟時才透過 [YouTubeLounge](../TVRemote/YouTubeLounge.swift) 建立暫時連線。關閉面板、換 App 或斷線時釋放工作階段。只有電視回報解析度時才顯示畫質。單獨開啟面板時可能收不到既有的畫質。
+[YouTube 設定面板](../TVRemote/YouTubeSheet.swift) 預設開啟時透過 [YouTubeLounge](../TVRemote/YouTubeLounge.swift) 建立暫時連線。啟用底列操作後，播放期間與面板共用工作階段。切換 App 或斷線會釋放連線。只有電視回報解析度時才顯示畫質。單獨開啟面板時可能收不到既有的畫質。
 
 第 12 版以 iPad 模擬器上的 App 操作實體 Chromecast，由第二條連線核對 1 → 1.5 → 1 倍、英文字幕及自動播放各關閉再開啟。首次輸入連結後未確認新增，獨立重測時輸入後確認欄位內容與加號可用，再點加號及減號，另一條連線核對到清單加入及移除指定影片。鍵盤送出與字幕重開修正後，未重跑整套實機測試。
 
@@ -51,15 +57,23 @@ Cast 連線不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊�
 
 | 範圍 | 結果與邊界 |
 | --- | --- |
-| 專案測試 | [ProtocolTests](../TVRemoteTests/ProtocolTests.swift) 在 iPhone 14 Pro 與 iPad Pro 11 吋模擬器各 20 項通過，涵蓋舊版配對資料相容性、配對、長按、媒體鍵、訊息分框、協商、音量、鍵盤、Keychain、時間軸支援度、換 App 時遲到的播放訊息及字幕語言的切換與保留。 |
+| 專案測試 | [ProtocolTests](../TVRemoteTests/ProtocolTests.swift) 和 [ContextTests](../TVRemoteTests/ContextTests.swift) 在 iPhone 14 Pro 與 iPad Pro 11 吋模擬器各 26 項通過，涵蓋舊版配對資料相容性、配對、長按、媒體鍵、訊息分框、協商、音量、鍵盤、Keychain、時間軸支援度、換 App 時遲到的播放訊息及字幕語言的切換與保留。 |
 | 取消配對後重試 | 限定同一台電視、兩次嘗試，舊結果成功或失敗都曾在 4 步內干擾重試。以隔離的 Swift 測試控制完成順序，兩例均先失敗再通過。修正後 TLC 遍歷 16 個狀態，3 項條件通過，3 個指定交錯皆可達。模型到開啟通道為止，不涵蓋網路、配對碼或 Keychain 故障。 |
-| 架構與並行 | Remote、Channel 和 CastPlayback 限定 MainActor。App 原始碼通過 Swift 6 嚴格並行型別檢查，專案仍使用 Swift 5 語言模式。 |
-| iPhone 介面 | iPhone 14 模擬器用隔離資料檢查深淺色與放大字體。播放時圓盤和時間軸並存，YouTube 為前景 App 時保留可點的 Netflix 捷徑。 |
+| 架構與並行 | Remote、Channel 和 CastPlayback 限定 MainActor。舊版原始碼曾通過 Swift 6 嚴格並行型別檢查，專案仍使用 Swift 5 語言模式。 |
+| iPhone 介面 | iPhone 14 模擬器用隔離資料檢查深淺色與放大字體。播放時圓盤和時間軸並存。第 23 版選擇直接顯示 YouTube 控制時，Netflix 捷徑移至「⋯」。 |
 | 實體 Chromecast | 已配對的 iPad 模擬器可重新連線。確認 YouTube 播放、暫停、雙向跳轉，以及 Google TV 首頁、YouTube 和 Netflix 的前景 App 回報。 |
 | 切換到 Netflix | YouTube 設定面板已收起，方向圓盤仍可用。前景 App 名稱只能識別目前使用的 App，不能用來判斷是否正在播放。 |
 | 實體行動裝置 | iPhone 開發版曾與 Chromecast 配對、遙控並確認靜音圖示切換。第 17 版已簽署並無線安裝至 iPhone，已讀回版本號。本次未在實體裝置啟動或操作電視。實體 iPhone 上的 YouTube 設定與 iPad 實機尚未驗收。 |
 
-## 手勢驗證
+## 第 23 版隔離驗證
+
+兩台模擬器各跑一輪 Release XCUITest。本機 TLS 接收端驗證配對、重連、四向與 OK、靜音、音量往返及長按、輸入要求、重新命名及重新啟動。以隔離的 Cast 與 Lounge 服務確認跳轉、1.25 → 1.5 倍、關閉字幕、切換到 Netflix 收起先前內容並送出播放切換鍵。網路、測試入口及測試影片皆限定於暫存副本。
+
+iPhone 模擬器從另一個測試 App 分享一個 YouTube 網址，分別確認標準播放連結和待播回報從兩部變成三部。將 App 退到背景，從通知中心的即時動態點音量加、減和播放切換，接收端依序收到 24、25、85。iPad 模擬器從控制中心加入並操作三鍵，接收端收到 85、25、24。每條路徑各一次，未測有密碼的實機、真實 YouTube 分享來源或電視實際反應。[Apple 說明](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities)指出鎖定時可能須先驗證。
+
+[滑動處理](../TVRemote/Motion.swift) 使用速度、轉向門檻和有上限的慣性。方向鍵協定沒有焦點逐格確認，發送間隔只參考傳輸往返時間。音量另參考同方向的音量回報。此處不代表實際電視的焦點速度已有量測。
+
+## 歷史手勢驗證
 
 iPhone 14 和 iPad Pro 11 吋模擬器各跑一輪隔離的 XCUITest。四向各從圓盤的 16% 滑到 84% 或反向滑動，每次收到 6 個同向事件。從 OK 起滑和快速上滑均未送出確認。輕點四向與 OK 各送一次，長按方向鍵可連發，滑到邊緣按住再放手有成對的按下與放開事件。這只量到 App 產生的事件，電視端的焦點移動格數仍取決於前景 App。
 

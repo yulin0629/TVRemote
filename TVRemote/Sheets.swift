@@ -5,14 +5,41 @@ struct DeviceSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: IssueReport?
     @State private var address = ""
+    @State private var naming: Television?
+    @State private var room = ""
     @State private var code = ""
     @FocusState private var editing: Bool
+
+    private func row(_ tv: Television) -> some View {
+        let saved = remote.library.known.contains { $0.id == tv.id }
+        let name = remote.library.name(tv)
+        return HStack {
+            Button { remote.connect(tv) } label: {
+                Label {
+                    VStack(alignment: .leading) {
+                        Text(verbatim: name)
+                        if name != tv.name { Text(verbatim: tv.name).font(.caption).foregroundStyle(.secondary) }
+                    }
+                } icon: {
+                    Image(systemName: saved ? "checkmark.circle" : "tv")
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.accessibilityIdentifier("tv-\(tv.name)")
+            if saved {
+                Button {
+                    room = name == tv.name ? "" : name
+                    naming = tv
+                } label: {
+                    Image(systemName: "pencil").frame(width: 44, height: 44)
+                }.accessibilityLabel("重新命名" + name)
+            }
+        }.buttonStyle(.borderless)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 if remote.busy {
-                    Section(remote.selected?.name ?? "電視") {
+                    Section(remote.selected.map(remote.library.name) ?? "電視") {
                         if remote.state == .code {
                             TextField("電視畫面上的 6 碼", text: $code)
                                 .font(.title2.monospaced()).keyboardType(.asciiCapable)
@@ -30,9 +57,12 @@ struct DeviceSheet: View {
                     }
                 } else {
                     if let tv = remote.selected {
-                        Section(tv.name) {
+                        Section(remote.library.name(tv)) {
                             if remote.online {
-                                Button("中斷連線") { remote.disconnect() }
+                                Button("中斷連線") {
+                                    if remote.quickEnabled { remote.toggleQuick() }
+                                    remote.disconnect()
+                                }
                             } else {
                                 Button("重新連線") { remote.connect(tv) }
                             }
@@ -40,11 +70,7 @@ struct DeviceSheet: View {
                         }
                     }
                     Section {
-                        ForEach(remote.discovery.devices) { tv in
-                            Button { remote.connect(tv) } label: {
-                                Label(tv.name, systemImage: "tv").frame(maxWidth: .infinity, alignment: .leading)
-                            }.accessibilityIdentifier("tv-\(tv.name)")
-                        }
+                        ForEach(remote.library.available(remote.discovery.devices), content: row)
                         if let problem = remote.discovery.problem {
                             Text(problem)
                             Link("開啟設定", destination: URL(string: UIApplication.openSettingsURLString)!)
@@ -54,6 +80,12 @@ struct DeviceSheet: View {
                         Button("重新搜尋") { remote.discovery.start() }
                     } header: { Text("區域網路") } footer: {
                         Text("請連上與電視相同的 Wi-Fi，並允許 TVRemote 存取區域網路。")
+                    }
+                    let others = remote.library.otherSaved(remote.discovery.devices)
+                    if !others.isEmpty {
+                        Section("已記住 · 目前未搜尋到") {
+                            ForEach(others, content: row)
+                        }
                     }
                     Section("手動連線") {
                         TextField("電視的 IP 位址", text: $address).keyboardType(.asciiCapable)
@@ -82,6 +114,14 @@ struct DeviceSheet: View {
                 }
             }
             .sheet(item: $report) { ReportSheet(report: $0) }
+            .alert("電視名稱", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }),
+                   presenting: naming) { tv in
+                TextField(tv.name, text: $room)
+                Button("儲存") { remote.rename(tv, to: room) }
+                Button("取消", role: .cancel) {}
+            } message: { _ in
+                Text("只更改這台手機或平板上的名稱。留白可恢復原名。")
+            }
             .interactiveDismissDisabled(remote.busy)
             .onChange(of: remote.state) { _, new in if new != .code { code = "" } }
         }

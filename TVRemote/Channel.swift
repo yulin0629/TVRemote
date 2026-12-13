@@ -17,6 +17,26 @@ final class Channel {
         guard case let .hostPort(host, _) = connection.currentPath?.remoteEndpoint else { return nil }
         return host
     }
+    private var lastSample: ContinuousClock.Instant?
+    private var measuring = false
+
+    func measureDelay(_ completion: @escaping @MainActor (TimeInterval) -> Void) {
+        guard !measuring, !closed, lastSample.map({ $0.duration(to: .now) >= .seconds(1) }) ?? true else { return }
+        measuring = true
+        lastSample = .now
+        let report = connection.startDataTransferReport()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            report.collect(queue: .main) { [weak self] report in
+                MainActor.assumeIsolated {
+                    guard let self, !self.closed else { return }
+                    self.measuring = false
+                    let rtt = report.aggregatePathReport.transportSmoothedRTT
+                    if rtt.isFinite, rtt > 0 { completion(rtt) }
+                }
+            }
+        }
+    }
+
     var onReady: ((Data) -> Void)?
     var onMessage: ((Message) throws -> Void)?
     var onFailure: ((String) -> Void)?

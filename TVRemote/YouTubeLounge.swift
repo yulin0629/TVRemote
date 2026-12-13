@@ -198,6 +198,11 @@ final class YouTubeLounge: Identifiable {
         self.requestScreen = requestScreen
     }
 
+    func startIfNeeded() {
+        guard deadline == nil, channel == nil, phase == .connecting else { return }
+        start()
+    }
+
     func start() {
         close()
         deadline = Task { [weak self] in
@@ -267,10 +272,13 @@ final class YouTubeLounge: Identifiable {
         let parts = url.path.split(separator: "/").map(String.init)
         let id: String?
         switch host {
-        case "youtu.be": id = parts.first
+        case "youtu.be": id = parts.count == 1 ? parts.first : nil
         case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
-            if url.path == "/watch" { id = url.queryItems?.first { $0.name == "v" }?.value }
-            else if parts.count == 2, ["shorts", "live", "embed"].contains(parts[0]) { id = parts[1] }
+            if url.path == "/watch" {
+                let identifiers = url.queryItems?.filter { $0.name == "v" }
+                guard identifiers?.count == 1 else { return nil }
+                id = identifiers?.first?.value
+            } else if parts.count == 2, ["shorts", "live", "embed"].contains(parts[0]) { id = parts[1] }
             else { return nil }
         default: return nil
         }

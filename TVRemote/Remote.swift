@@ -10,17 +10,68 @@ final class Remote {
 
     @ObservationIgnored private(set) var diagnostics = Diagnostics()
     let discovery = Discovery()
+    private(set) var quickID: String?
+    var quickEnabled: Bool { quickID != nil && selected?.id == quickID }
+
+    func toggleQuick() {
+        do {
+            if quickID != nil {
+                try QuickAccess.stop()
+                quickID = nil
+            } else if online, let tv = selected {
+                try QuickAccess.enable(tv, name: library.name(tv), volume: control.features.contains(.volume))
+                quickID = tv.id
+            }
+        } catch { self.error = error.localizedDescription }
+    }
+    private(set) var library = TVLibrary.load()
+    @ObservationIgnored private var restore: Task<Void, Never>?
+
+    func rename(_ tv: Television, to name: String) {
+        library.rename(tv, to: name)
+        saveLibrary()
+    }
+
+    private func saveLibrary() {
+        library.save()
+        do { try library.share() }
+        catch { self.error = "無法更新分享選單。請解鎖後重新連線。" }
+    }
+
     let playback = CastPlayback()
     let voice = VoiceSearch()
 
     func toggleVoice() {
+        stopDrift()
         guard online, control.features.contains(.voice), let channel else { return }
         endHold()
         error = nil
         voice.toggle { [weak channel] in channel?.send($0) }
     }
     private var castTarget: CastTarget?
+    @ObservationIgnored private(set) var timing = RemoteTiming()
+    @ObservationIgnored private var drift: Task<Void, Never>?
     private var heldKey: TVKey?
+
+    func stopDrift() {
+        drift?.cancel()
+        drift = nil
+    }
+
+    func coast(_ key: TVKey, steps: Int, after last: ContinuousClock.Instant) {
+        stopDrift()
+        guard online, [.left, .right, .up, .down].contains(key), steps > 0 else { return }
+        drift = Task { [weak self] in
+            var when = max(last, .now - .milliseconds(50))
+            for index in 0..<min(steps, 2) {
+                let interval = self?.timing.navigation(speed: index == 0 ? 650 : 250) ?? .milliseconds(150)
+                when += interval
+                do { try await Task.sleep(until: when, clock: .continuous) } catch { return }
+                guard let self, !Task.isCancelled, self.online else { return }
+                self.transmit(key, .tap)
+            }
+        }
+    }
     @ObservationIgnored private var releaseTimer: Task<Void, Never>?
 
     init() {
@@ -72,25 +123,38 @@ final class Remote {
     }
 
     func resume() {
+        quickID = QuickAccess.currentTV()
         discovery.start()
         guard state == .offline else { return }
-        if reconnectWhenActive, let selected {
-            connect(selected)
-        } else if selected == nil, let data = UserDefaults.standard.data(forKey: "lastTV"),
-                  let last = try? JSONDecoder().decode(Television.self, from: data) {
-            connect(last, savedOnly: true)
-        }
+        guard reconnectWhenActive || selected == nil, let last = library.known.first else { return }
         reconnectWhenActive = false
+        restore?.cancel()
+        restore = Task { [weak self] in
+            // Give Bonjour a chance to resolve saved TVs after a network change.
+            if last.id.hasSuffix(".local.") || (self?.library.known.count ?? 0) > 1 {
+                for _ in 0..<12 {
+                    if self?.discovery.devices.contains(where: { $0.id == last.id }) == true { break }
+                    do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+                }
+            }
+            guard let self, !Task.isCancelled, self.state == .offline else { return }
+            let target = self.library.preferred(nearby: self.discovery.devices) ?? last
+            self.connect(target, savedOnly: true)
+        }
     }
 
     func suspend() {
         discovery.stop()
-        reconnectWhenActive = online || state == .connecting
+        reconnectWhenActive = online || state == .connecting || restore != nil
         disconnect()
     }
 
     func disconnect(_ reason: String? = nil) {
         if reason != nil { diagnostics.record(.connectionError) }
+        stopDrift()
+        timing = RemoteTiming()
+        restore?.cancel()
+        restore = nil
         pairingTask?.cancel()
         pairingTask = nil
         timeout?.cancel()
@@ -109,6 +173,10 @@ final class Remote {
 
     func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
         disconnect()
+        if let quickID, quickID != tv.id || pairAgain {
+            do { try QuickAccess.stop(); self.quickID = nil }
+            catch { self.error = error.localizedDescription; return }
+        }
         selected = tv
         state = .connecting
         do {
@@ -160,9 +228,11 @@ final class Remote {
                     self.voice.stop()
                 }
                 if message.fields[50] != nil {
+                    self.timing.reported(self.control.volumeLevel)
                     self.diagnostics.record(.volume(self.control.volumeLevel, self.control.volumeMax, self.control.isMuted))
                 }
                 if previous != self.control.appPackage {
+                    self.stopDrift()
                     self.endHold()
                     self.playback.foregroundChanged(self.control.appPackage)
                 }
@@ -170,7 +240,8 @@ final class Remote {
                     self.timeout?.cancel()
                     self.state = .online
                     self.updateCast()
-                    UserDefaults.standard.set(try JSONEncoder().encode(tv), forKey: "lastTV")
+                    self.library.remember(tv)
+                    self.saveLibrary()
                 }
             }
         }
@@ -231,6 +302,8 @@ final class Remote {
     }
 
     private func transmit(_ key: TVKey, _ action: TVKey.Action) {
+        if key == .louder || key == .quieter { timing.adjusting(key, level: control.volumeLevel) }
+        channel?.measureDelay { [weak self] in self?.timing.roundTrip = $0 }
         diagnostics.record(.requested(key, action))
         channel?.send(key.packet(action)) { [weak self] success in
             self?.diagnostics.record(success ? .sent(key) : .sendFailed)
@@ -259,6 +332,7 @@ final class Remote {
     }
 
     func send(_ key: TVKey) {
+        stopDrift()
         guard online else { return }
         error = nil
         endHold()
@@ -267,6 +341,7 @@ final class Remote {
     }
 
     func launch(_ link: String) {
+        stopDrift()
         guard online, control.features.contains(.links) else { return }
         error = nil
         endHold()

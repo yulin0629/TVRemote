@@ -23,6 +23,9 @@ struct RemoteView: View {
     @State private var youtubeSheet: YouTubeLounge?
     @State private var feedback = 0
     @State private var volumeHelp = false
+    @State private var quickHelp = false
+    @State private var youtubeHelp = false
+    @AppStorage("inlineYouTube") private var youtubeInline = false
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Color { scheme == .dark ? .white : Color(red: 0.15, green: 0.19, blue: 0.22) }
@@ -79,18 +82,44 @@ struct RemoteView: View {
         .buttonStyle(RemotePress())
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
         .onChange(of: devices || keyboard || youtubeSheet != nil || report != nil) { _, visible in
-            if visible { remote.voice.stop() }
+            if visible { remote.stopDrift(); remote.voice.stop() }
         }
         .alert("手機無法調整音量？", isPresented: $volumeHelp) {
             Button("知道了", role: .cancel) {}
         } message: {
             Text("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
         }
+        .alert("啟用鎖定畫面遙控？", isPresented: $quickHelp) {
+            Button("啟用") { remote.toggleQuick() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("這次連線最長開放 8 小時。若系統允許，任何拿到手機的人都能在鎖定時控制這台電視的播放和音量。期間會在本機鑰匙圈另存鎖定時可讀取的配對資料。可從「更多」關閉，或切換電視結束。")
+        }
         .sheet(item: $report) { ReportSheet(report: $0) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
-        .sheet(item: $youtubeSheet) { YouTubeSheet(lounge: $0) }
+        .alert("直接顯示 YouTube 控制？", isPresented: $youtubeHelp) {
+            Button("直接顯示") { youtubeInline = true }
+            Button("只開啟這次設定") { youtubeSheet = remote.playback.youtube }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("在遙控器直接顯示字幕、倍速和待播清單時，會將電視提供的螢幕識別資訊傳給 YouTube。可隨時從「更多」關閉。")
+        }
+        .sheet(item: $youtubeSheet, onDismiss: {
+            if !youtubeInline || !hasPlayer { remote.playback.youtube?.close() }
+        }) { YouTubeSheet(lounge: $0) }
+        .onChange(of: hasPlayer) { _, playing in
+            if !playing && youtubeSheet == nil { remote.playback.youtube?.close() }
+        }
         .onChange(of: remote.playback.youtube?.id) { _, _ in youtubeSheet = nil }
+        .onChange(of: remote.control.keyboardRequest) { _, count in
+            guard count > 0, remote.online, !devices, report == nil, youtubeSheet == nil,
+                  remote.voice.state == .idle else { return }
+            keyboard = true
+        }
+        .onChange(of: remote.control.appPackage) { _, _ in
+            if remote.control.keyboardRequest == 0 { keyboard = false }
+        }
         .onChange(of: remote.state) { _, state in
             if state == .online { devices = false }
             if state != .online { keyboard = false }
@@ -127,7 +156,7 @@ struct RemoteView: View {
                         .background(face, in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(remote.selected?.name ?? "選擇電視").font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                            Text(remote.selected.map(remote.library.name) ?? "選擇電視").font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
                             Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold))
                         }
                         HStack(spacing: 5) {
@@ -179,7 +208,7 @@ struct RemoteView: View {
             }
             if !remote.online || remote.control.features.contains(.volume) {
                 VStack(spacing: 4) {
-                    VolumePanel(control: remote.control, accent: accent, press: press)
+                    VolumePanel(remote: remote, control: remote.control, accent: accent, press: press)
                         .disabled(!remote.online)
                     if remote.control.volumeUnavailable {
                         Button { volumeHelp = true } label: {
@@ -190,28 +219,52 @@ struct RemoteView: View {
                     }
                 }
             }
-            if !remote.online || remote.control.features.contains(.links) {
-                HStack(spacing: 16) {
-                    if let lounge = remote.playback.youtube {
-                        Button { youtubeSheet = lounge } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "play.rectangle.fill").foregroundStyle(.red)
-                                Text("YouTube 設定").lineLimit(1).minimumScaleFactor(0.75)
-                            }
-                            .font(.system(size: 16, weight: .semibold, design: .rounded))
-                            .frame(maxWidth: .infinity, minHeight: 57)
-                            .background(face, in: Capsule())
-                        }
-                        .accessibilityIdentifier("youtube-settings")
-                    } else {
-                        shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
-                    }
-                    shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
-                }
-                .disabled(!remote.online)
-            }
+            contextActions
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var netflix: Bool { remote.online && remote.control.appPackage == "com.netflix.ninja" }
+    private var canLaunch: Bool { remote.online && remote.control.features.contains(.links) }
+
+    @ViewBuilder private var contextActions: some View {
+        if let lounge = remote.playback.youtube, hasPlayer, youtubeInline {
+            YouTubeActions(lounge: lounge, face: face, tint: scheme == .dark ? .mint : accent) {
+                youtubeSheet = lounge
+            }
+            .task(id: lounge.id) { lounge.startIfNeeded() }
+        } else if netflix && !hasPlayer {
+            HStack(spacing: 12) {
+                if canLaunch { shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com") }
+                Button(action: togglePlayback) {
+                    Label("播放或暫停", systemImage: "playpause.fill")
+                        .font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                        .foregroundStyle(scheme == .dark ? .mint : accent)
+                        .frame(maxWidth: .infinity, minHeight: 57)
+                        .background(accent.opacity(0.18), in: Capsule())
+                }
+                .accessibilityIdentifier("netflix-toggle")
+            }
+        } else if !remote.online || canLaunch || remote.playback.youtube != nil {
+            HStack(spacing: 16) {
+                if let lounge = remote.playback.youtube {
+                    Button {
+                        if hasPlayer && !youtubeInline { youtubeHelp = true }
+                        else { youtubeSheet = lounge }
+                    } label: {
+                        Label("YouTube 設定", systemImage: "play.rectangle.fill")
+                            .font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity, minHeight: 57)
+                            .background(face, in: Capsule())
+                    }.accessibilityIdentifier("youtube-settings")
+                } else {
+                    shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
+                }
+                if !remote.online || canLaunch {
+                    shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
+                }
+            }.disabled(!remote.online)
+        }
     }
 
     private var voiceButton: some View {
@@ -277,10 +330,27 @@ struct RemoteView: View {
         Menu {
             if remote.online && !hasPlayer {
                 Section("手動控制播放") {
-                    Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback)
+                    if !netflix { Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback) }
                     Button("倒轉", systemImage: "backward.fill") { press(.rewind) }
                     Button("快轉", systemImage: "forward.fill") { press(.fastForward) }
                 }
+            }
+            if let lounge = remote.playback.youtube, youtubeInline {
+                if canLaunch {
+                    Button("切換到 Netflix", systemImage: "play.tv") { remote.launch("netflix://") }
+                }
+                Button("YouTube 設定", systemImage: "gearshape") { youtubeSheet = lounge }
+            }
+            if youtubeInline {
+                Button("收起 YouTube 控制", systemImage: "rectangle.compress.vertical") {
+                    youtubeInline = false
+                    remote.playback.youtube?.close()
+                }
+            }
+            if remote.quickEnabled {
+                Button("結束鎖定畫面遙控", systemImage: "lock.slash") { remote.toggleQuick() }
+            } else if remote.online {
+                Button("鎖定畫面遙控", systemImage: "lock.rectangle") { quickHelp = true }
             }
             if remote.online {
                 Section("需電視支援網路按鍵或 HDMI-CEC") {
@@ -363,6 +433,12 @@ struct VolumeDrag {
 }
 
 private struct VolumePanel: View {
+    let remote: Remote
+    @State private var pending = 0
+    @State private var repeating: Task<Void, Never>?
+    @State private var lastKey: ContinuousClock.Instant?
+    @State private var longPress: TVKey?
+    @State private var held = false
     let control: ControlSession
     let accent: Color
     let press: (TVKey) -> Void
@@ -385,7 +461,7 @@ private struct VolumePanel: View {
     var body: some View {
         VStack(spacing: 5) {
             HStack(spacing: 12) {
-                Button { press(.mute) } label: {
+                Button { stopRepeating(); press(.mute) } label: {
                     Image(systemName: muted ? "speaker.slash.fill" : control.isMuted == nil ? "speaker.fill" : "speaker.wave.2.fill")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(muted ? .white : Color.primary)
@@ -417,6 +493,8 @@ private struct VolumePanel: View {
                     PadSurface(circular: false) { origin, point, began in
                         guard enabled, phase == .active else { return }
                         if began {
+                            stopRepeating()
+                            remote.stopDrift()
                             axis = nil
                             drag = VolumeDrag(x: origin.x, width: width,
                                               level: muted ? nil : control.volumeLevel, maximum: control.volumeMax)
@@ -425,8 +503,13 @@ private struct VolumePanel: View {
                         let dx = abs(point.x - origin.x), dy = abs(point.y - origin.y)
                         if axis == nil, max(dx, dy) >= 7 { axis = dx > dy ? .horizontal : .vertical }
                         guard axis == .horizontal, let count = drag?.move(to: min(width, max(0, point.x))) else { return }
-                        for _ in 0..<abs(count) { press(count > 0 ? .louder : .quieter) }
-                    } finish: { _ in drag = nil }
+                        adjust(count)
+                    } finish: { ended in
+                        drag = nil
+                        if !ended { stopRepeating() }
+                        // A released slider may finish one fine adjustment, never a burst.
+                        pending = pending.signum()
+                    }
                 }
             }
             .frame(height: 58)
@@ -445,19 +528,81 @@ private struct VolumePanel: View {
         .padding(.horizontal, 14).padding(.top, 11).padding(.bottom, 12)
         .background(dark ? Color(red: 0.14, green: 0.15, blue: 0.17) : Color.white, in: RoundedRectangle(cornerRadius: 29))
         .overlay(RoundedRectangle(cornerRadius: 29).stroke(.primary.opacity(0.09), lineWidth: 0.7).allowsHitTesting(false))
-        .onChange(of: enabled) { drag = nil }
-        .onChange(of: phase) { drag = nil }
-        .onChange(of: control.volumeMax) { drag = nil }
+        .onChange(of: enabled) { stopRepeating(); drag = nil }
+        .onChange(of: phase) { stopRepeating(); drag = nil }
+        .onChange(of: control.volumeMax) { stopRepeating(); drag = nil }
+        .onDisappear { stopRepeating() }
+    }
+
+    private func stopRepeating() {
+        repeating?.cancel()
+        repeating = nil
+        pending = 0
+        longPress = nil
+        held = false
+        lastKey = nil
+    }
+
+    private func adjust(_ steps: Int) {
+        guard steps != 0 else { return }
+        if pending.signum() != steps.signum() { pending = 0 }
+        pending = min(5, max(-5, pending + steps))
+        guard repeating == nil else { return }
+        repeating = Task { @MainActor in
+            while pending != 0 {
+                if let lastKey {
+                    do { try await Task.sleep(until: lastKey + remote.timing.volume, clock: .continuous) }
+                    catch { return }
+                }
+                guard !Task.isCancelled, enabled, phase == .active, pending != 0 else { return }
+                let direction = pending.signum()
+                pending -= direction
+                self.lastKey = .now
+                press(direction > 0 ? .louder : .quieter)
+            }
+            repeating = nil
+        }
     }
 
     private func step(_ key: TVKey, _ symbol: String, _ label: String) -> some View {
-        Button { press(key) } label: {
-            Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .background(Color.primary.opacity(dark ? 0.10 : 0.07), in: Circle())
-                .contentShape(Circle())
-        }
-        .accessibilityLabel(label)
+        Image(systemName: symbol).font(.system(size: 19, weight: .semibold))
+            .frame(width: 44, height: 44)
+            .background(Color.primary.opacity(dark ? 0.10 : 0.07), in: Circle())
+            .contentShape(Circle())
+            .overlay {
+                PadSurface { _, point, began in
+                    guard enabled, phase == .active else { return }
+                    if began {
+                        stopRepeating()
+                        remote.stopDrift()
+                        longPress = key
+                    } else if longPress == key && !CGRect(x: -8, y: -8, width: 60, height: 60).contains(point) {
+                        stopRepeating()
+                    }
+                } finish: { ended in
+                    guard longPress == key else { return }
+                    if ended, !held, enabled, phase == .active { press(key) }
+                    stopRepeating()
+                }.accessibilityHidden(true)
+            }
+            .task(id: longPress == key) {
+                guard longPress == key else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(350))
+                    for _ in 0..<30 {
+                        guard longPress == key, enabled, phase == .active, !Task.isCancelled else { return }
+                        held = true
+                        if let level = remote.control.volumeLevel, let maximum = remote.control.volumeMax,
+                           (key == .louder && level >= maximum || key == .quieter && level <= 0) { return }
+                        press(key)
+                        try await Task.sleep(for: max(.milliseconds(140), remote.timing.volume))
+                    }
+                } catch { return }
+            }
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityRemoveTraits(.isImage)
+            .accessibilityAction { press(key) }
     }
 
     private func track(width: CGFloat) -> some View {
@@ -550,8 +695,8 @@ private struct DirectionPad: View {
     @State private var touching = false
     @State private var highlighted: TVKey?
     @State private var repeating = false
-    @State private var axis: Axis?
-    @State private var anchor: CGFloat = 0
+    @State private var motion: PadMotion?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var edge: TVKey?
     @State private var lastStep = ContinuousClock.now
     @State private var pending = 0
@@ -591,22 +736,24 @@ private struct DirectionPad: View {
         .overlay {
             PadSurface(update: update) { ended in
                 defer { reset() }
-                guard ended, enabled, phase == .active, axis == nil, !repeating, let highlighted else { return }
-                press(highlighted)
+                guard ended, enabled, phase == .active, touching, !repeating, !holding else { return }
+                if let key = motion?.key {
+                    if !reduceMotion { remote.coast(key, steps: motion?.coast() ?? 0, after: lastStep) }
+                } else if let highlighted { press(highlighted) }
             }.accessibilityHidden(true)
         }
-        .onDisappear { reset() }
+        .onDisappear { reset(); remote.stopDrift() }
         .onChange(of: remote.control.appPackage) { _, _ in reset() }
-        .onChange(of: phase) { _, state in if state != .active { reset() } }
+        .onChange(of: phase) { _, state in if state != .active { reset(); remote.stopDrift() } }
         .onChange(of: enabled) { _, value in if !value { reset() } }
-        .task(id: touching && axis == nil ? highlighted : nil) {
-            guard let key = highlighted, key != .ok, axis == nil, touching else { return }
+        .task(id: touching && motion?.key == nil ? highlighted : nil) {
+            guard let key = highlighted, key != .ok, motion?.key == nil, touching else { return }
             do {
                 try await Task.sleep(for: .milliseconds(350))
-                while touching, axis == nil, highlighted == key, enabled, phase == .active, !Task.isCancelled {
+                while touching, motion?.key == nil, highlighted == key, enabled, phase == .active, !Task.isCancelled {
                     repeating = true
                     press(key)
-                    try await Task.sleep(for: .milliseconds(150))
+                    try await Task.sleep(for: remote.timing.navigation(speed: 320))
                 }
             } catch { return }
         }
@@ -642,63 +789,52 @@ private struct DirectionPad: View {
 
     private func update(_ startLocation: CGPoint, _ locationInPad: CGPoint, _ began: Bool) {
         guard enabled, phase == .active, began || touching else { return }
-        touching = true
-        let dx = locationInPad.x - startLocation.x
-        let dy = locationInPad.y - startLocation.y
-        if axis == nil {
-            // Defer the tap until release so a swipe can start on any arrow or OK.
-            guard max(abs(dx), abs(dy)) >= 12 else {
-                highlighted = tapKey(at: startLocation)
-                return
-            }
-            axis = abs(dx) > abs(dy) ? .horizontal : .vertical
-            let delta = axis == .horizontal ? dx : dy
-            step(delta > 0)
-            anchor = delta > 0 ? 12 : -12
+        if began {
+            reset()
+            remote.stopDrift()
+            motion = PadMotion(start: startLocation, size: size)
+            touching = true
+            highlighted = tapKey(at: startLocation)
+            return
         }
-        let location = axis == .horizontal ? locationInPad.x : locationInPad.y
-        let start = axis == .horizontal ? startLocation.x : startLocation.y
-        let delta = min(size, max(0, location)) - start
-        let next: TVKey?
-        if location > size * 0.88 && delta > 0 { next = direction(true) }
-        else if location < size * 0.12 && delta < 0 { next = direction(false) }
-        else { next = nil }
-        if edge != next {
-            if holding { remote.endHold(); holding = false; anchor = delta }
-            edge = next
+        let point = CGPoint(x: min(size, max(0, locationInPad.x)), y: min(size, max(0, locationInPad.y)))
+        let old = motion?.key
+        guard let count = motion?.move(to: point), let key = motion?.key else { return }
+        let atEdge: Bool = switch key {
+        case .right: point.x > size * 0.88
+        case .left: point.x < size * 0.12
+        case .down: point.y > size * 0.88
+        case .up: point.y < size * 0.12
+        default: false
         }
-        guard !holding else { return }
-        let stride = size / 9
-        let steps = Int((delta - anchor) / stride)
-        guard steps != 0 else { return }
-        anchor += CGFloat(steps) * stride
-        enqueue(steps)
+        edge = atEdge ? key : nil
+        if key != old {
+            cancelMotion()
+            highlighted = key
+            step(key)
+            if count > 1 { enqueue(count - 1, key) }
+        } else if holding {
+            if edge == nil { cancelMotion() }
+        } else if count > 0 {
+            enqueue(count, key)
+        }
     }
 
-    private func step(_ positive: Bool) {
-        let key = direction(positive)
-        highlighted = key
+    private func step(_ key: TVKey) {
         lastStep = .now
         press(key)
     }
 
-    private func direction(_ positive: Bool) -> TVKey {
-        if axis == .vertical { return positive ? .down : .up }
-        return positive ? .right : .left
-    }
-
-    private func enqueue(_ steps: Int) {
-        if pending.signum() != steps.signum() { pending = 0 }
-        pending = min(5, max(-5, pending + steps))
+    private func enqueue(_ steps: Int, _ key: TVKey) {
+        pending = min(4, pending + steps)
         guard moving == nil else { return }
         moving = Task { @MainActor in
             while pending != 0 {
-                do { try await Task.sleep(until: lastStep + .milliseconds(120), clock: .continuous) }
+                do { try await Task.sleep(until: lastStep + remote.timing.navigation(speed: motion?.speed ?? 0), clock: .continuous) }
                 catch { return }
                 guard !Task.isCancelled, touching, enabled, phase == .active, pending != 0 else { break }
-                let sign = pending.signum()
-                pending -= sign
-                step(sign > 0)
+                pending -= 1
+                step(key)
             }
             if !Task.isCancelled { moving = nil }
         }
@@ -716,8 +852,7 @@ private struct DirectionPad: View {
         touching = false
         highlighted = nil
         repeating = false
-        axis = nil
-        anchor = 0
+        motion = nil
         edge = nil
     }
 }

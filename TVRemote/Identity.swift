@@ -37,25 +37,41 @@ struct RemoteIdentity: Codable {
         return try DER.rsaNumbers(bytes)
     }
 
-    private static func query(_ id: String) -> [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "TVRemote.v2.identity", kSecAttrAccount: id]
+    static func load(_ id: String) throws -> RemoteIdentity? {
+        try LocalCredential.read(Self.self, service: "TVRemote.v2.identity", id: id)
     }
 
-    static func load(_ id: String) throws -> RemoteIdentity? {
-        var attributes = query(id)
+    func save(_ id: String) throws {
+        try LocalCredential.write(self, service: "TVRemote.v2.identity", id: id)
+    }
+}
+
+enum LocalCredential {
+    private static func query(_ service: String, _ id: String) -> [CFString: Any] {
+        [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: id]
+    }
+
+    static func read<T: Decodable>(_ type: T.Type, service: String, id: String) throws -> T? {
+        var attributes = query(service, id)
         attributes[kSecReturnData] = true
         var result: CFTypeRef?
         let status = SecItemCopyMatching(attributes as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data else { throw RemoteError.keychain(status) }
-        return try PropertyListDecoder().decode(Self.self, from: data)
+        return try PropertyListDecoder().decode(type, from: data)
     }
 
-    func save(_ id: String) throws {
-        let attributes = Self.query(id)
+    static func remove(service: String, id: String) throws {
+        let status = SecItemDelete(query(service, id) as CFDictionary)
+        if status != errSecSuccess && status != errSecItemNotFound { throw RemoteError.keychain(status) }
+    }
+
+    static func write<T: Encodable>(_ record: T, service: String, id: String,
+                                    accessibility: CFString = kSecAttrAccessibleWhenUnlockedThisDeviceOnly) throws {
+        let attributes = query(service, id)
         let values: [CFString: Any] = [
-            kSecValueData: try PropertyListEncoder().encode(self),
-            kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            kSecValueData: try PropertyListEncoder().encode(record),
+            kSecAttrAccessible: accessibility
         ]
         var status = SecItemAdd(attributes.merging(values) { _, new in new } as CFDictionary, nil)
         if status == errSecDuplicateItem {

@@ -174,6 +174,8 @@ struct ControlSession {
     private(set) var volumeMax: Int?
     private(set) var appPackage: String?
 
+    private(set) var keyboardRequest = 0
+    private var keyboardSequence = 0
     private var focusedIME: Int?
     private var focusedField: Int?
     private var batchCounters = (ime: 0, field: 0)
@@ -208,13 +210,21 @@ struct ControlSession {
         }
         if let inject = try message.child(20) {
             let info = try inject.child(1)
-            if let data = info?.fields[12] { appPackage = String(data: data, encoding: .utf8) }
+            if let data = info?.fields[12] {
+                let next = String(data: data, encoding: .utf8)
+                if next != appPackage { keyboardRequest = 0 }
+                appPackage = next
+            }
             focusedIME = info?.numbers[1]
             focusedField = try inject.child(2)?.numbers[1]
             batchCounters = (0, 0)
         }
         if let status = try message.child(22)?.child(2) {
             focusedField = status.numbers[1] ?? 0
+            if features.contains(.ime) {
+                keyboardSequence &+= 1
+                keyboardRequest = keyboardSequence
+            }
         }
         if let batch = try message.child(21) {
             batchCounters = (batch.numbers[1] ?? 0, batch.numbers[2] ?? 0)

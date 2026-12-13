@@ -68,8 +68,7 @@ struct YouTubeSheet: View {
             }
         }
         .tint(tint)
-        .onAppear { lounge.start() }
-        .onDisappear { lounge.close() }
+        .onAppear { lounge.startIfNeeded() }
         .onChange(of: lounge.queue) { _, queue in
             if let id = YouTubeLounge.videoID(url), queue?.contains(id) == true { url = "" }
         }

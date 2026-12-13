@@ -7,6 +7,8 @@ configFiles:
   Release: Config/Signing.xcconfig
 settings:
   base:
+    MARKETING_VERSION: 1.0
+    CURRENT_PROJECT_VERSION: 23
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -15,10 +17,11 @@ targets:
     type: application
     platform: iOS
     sources: [TVRemote]
+    dependencies:
+      - target: SendVideo
+      - target: QuickRemote
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: "$(TVREMOTE_BUNDLE_ID)"
-      MARKETING_VERSION: 1.0
-      CURRENT_PROJECT_VERSION: 22
     info:
       path: TVRemote/Info.plist
       properties:
@@ -28,6 +31,7 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ReportHost: "$(TVREMOTE_REPORT_HOST)"
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: "搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵、同步播放狀態與控制投放中的影片。"
         NSMicrophoneUsageDescription: "點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。TVRemote 不保存錄音。"
         NSBonjourServices: ["_androidtvremote2._tcp", "_googlecast._tcp"]
@@ -36,6 +40,61 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  QuickRemote:
+    type: app-extension
+    platform: iOS
+    sources:
+      - QuickRemote
+      - TVRemote/QuickActions.swift
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: "$(TVREMOTE_BUNDLE_ID).QuickRemote"
+      APPLICATION_EXTENSION_API_ONLY: YES
+      SKIP_INSTALL: YES
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET"
+    info:
+      path: QuickRemote/Info.plist
+      properties:
+        CFBundleDisplayName: TVRemote
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  SendVideo:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Share
+      - TVRemote/Channel.swift
+      - TVRemote/Identity.swift
+      - TVRemote/Wire.swift
+      - TVRemote/Events.swift
+      - TVRemote/Discovery.swift
+      - TVRemote/CastPlayback.swift
+      - TVRemote/YouTubeLounge.swift
+      - TVRemote/TVLibrary.swift
+      - TVRemote/PairedCommand.swift
+      - TVRemote/SharedVideo.swift
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: "$(TVREMOTE_BUNDLE_ID).SendVideo"
+      APPLICATION_EXTENSION_API_ONLY: YES
+      SKIP_INSTALL: YES
+    entitlements:
+      path: Share/SendVideo.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)$(TVREMOTE_BUNDLE_ID)"]
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: TVRemote
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).ShareViewController"
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
   TVRemoteTests:
     type: bundle.unit-test
     platform: iOS
