@@ -8,6 +8,7 @@ final class Remote {
         case offline, connecting, pairing, code, verifying, online
     }
 
+    @ObservationIgnored private(set) var diagnostics = Diagnostics()
     let discovery = Discovery()
     let playback = CastPlayback()
     private var castTarget: CastTarget?
@@ -15,6 +16,7 @@ final class Remote {
     @ObservationIgnored private var releaseTimer: Task<Void, Never>?
 
     init() {
+        playback.onDiagnostic = { [weak self] event in self?.diagnostics.record(event) }
         discovery.onCastChange = { [weak self] in self?.updateCast() }
     }
 
@@ -25,7 +27,19 @@ final class Remote {
         if let target { playback.connect(target) } else { playback.close() }
     }
 
-    private(set) var state = State.offline
+    private(set) var state = State.offline {
+        didSet {
+            guard state != oldValue else { return }
+            switch state {
+            case .offline: diagnostics.record(.disconnected)
+            case .connecting: diagnostics.record(.connecting)
+            case .pairing: diagnostics.record(.pairing)
+            case .code: diagnostics.record(.waitingForCode)
+            case .verifying: diagnostics.record(.verifying)
+            case .online: diagnostics.record(.connected)
+            }
+        }
+    }
     private(set) var selected: Television?
     private(set) var error: String?
     private(set) var control = ControlSession()
@@ -68,6 +82,7 @@ final class Remote {
     }
 
     func disconnect(_ reason: String? = nil) {
+        if reason != nil { diagnostics.record(.connectionError) }
         pairingTask?.cancel()
         pairingTask = nil
         timeout?.cancel()
@@ -123,11 +138,15 @@ final class Remote {
             connection.onMessage = { [weak self] message in
                 guard let self else { return }
                 if message.fields[3] != nil {
+                    self.diagnostics.record(.rejected)
                     self.error = "電視未接受此操作。"
                     return
                 }
                 let previous = self.control.appPackage
                 if let reply = try self.control.receive(message) { self.channel?.send(reply) }
+                if message.fields[50] != nil {
+                    self.diagnostics.record(.volume(self.control.volumeLevel, self.control.volumeMax, self.control.isMuted))
+                }
                 if previous != self.control.appPackage {
                     self.endHold()
                     self.playback.foregroundChanged(self.control.appPackage)
@@ -147,6 +166,7 @@ final class Remote {
     private func deadline(_ seconds: Double = 15) {
         timeout?.cancel()
         let timer = DispatchWorkItem { [weak self] in
+            self?.diagnostics.record(.timeout)
             self?.disconnect("等待電視回應逾時，請確認裝置在同一個 Wi-Fi 後重試。")
         }
         timeout = timer
@@ -189,7 +209,17 @@ final class Remote {
             state = .verifying
             deadline()
             channel?.send(packet)
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            diagnostics.record(.invalidCode)
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func transmit(_ key: TVKey, _ action: TVKey.Action) {
+        diagnostics.record(.requested(key, action))
+        channel?.send(key.packet(action)) { [weak self] success in
+            self?.diagnostics.record(success ? .sent(key) : .sendFailed)
+        }
     }
 
     func beginHold(_ key: TVKey) {
@@ -197,7 +227,7 @@ final class Remote {
         endHold()
         heldKey = key
         error = nil
-        channel?.send(key.packet(.longStart))
+        transmit(key, .longStart)
         releaseTimer = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(6)) } catch { return }
             self?.endHold()
@@ -209,26 +239,28 @@ final class Remote {
         releaseTimer?.cancel()
         releaseTimer = nil
         self.heldKey = nil
-        channel?.send(heldKey.packet(.longEnd))
+        transmit(heldKey, .longEnd)
     }
 
     func send(_ key: TVKey) {
         guard online else { return }
         error = nil
         endHold()
-        channel?.send(key.packet)
+        transmit(key, .tap)
     }
 
     func launch(_ link: String) {
         guard online, control.features.contains(.links) else { return }
         error = nil
         endHold()
+        diagnostics.record(.shortcut)
         channel?.send(ControlSession.launch(link))
     }
 
     func type(_ value: String) {
         guard online, control.features.contains(.ime), !value.isEmpty else { return }
         error = nil
+        diagnostics.record(.keyboard)
         channel?.send(control.text(value))
     }
 }

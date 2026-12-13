@@ -2,6 +2,22 @@ import XCTest
 @testable import TVRemote
 
 final class ProtocolTests: XCTestCase {
+    func testDiagnosticWindowAndCapacity() {
+        var log = Diagnostics()
+        let t = ContinuousClock.now
+        log.record(.pairing, at: t)
+        log.record(.sent(.louder), at: t + .seconds(1))
+        log.record(.volume(13, 25, false), at: t + .milliseconds(1400))
+        XCTAssertEqual(log.history(at: t + .seconds(61)), [
+            "59.6 秒前  電視回報 · 音量 13/25，未靜音", "60.0 秒前  手機已送出 · 音量＋"
+        ])
+        XCTAssertTrue(log.history(at: t + .seconds(62)).isEmpty)
+        for _ in 0..<121 { log.record(.sent(.quieter), at: t + .seconds(63)) }
+        let recent = log.history(at: t + .seconds(63))
+        XCTAssertEqual(recent.count, 120)
+        XCTAssertTrue(recent.allSatisfy { $0.contains("音量－") })
+    }
+
     // Expected wire bytes generated independently with androidtvremote2 0.3.3.
     func testPairingAndDirections() throws {
         XCTAssertEqual(Pairing.request.hex, "080210c80152150a0961747672656d6f74651208545652656d6f7465")

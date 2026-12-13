@@ -76,11 +76,13 @@ final class Channel {
         connection.start(queue: .main)
     }
 
-    func send(_ payload: Data) {
+    func send(_ payload: Data, processed: (@MainActor @Sendable (Bool) -> Void)? = nil) {
         guard !closed else { return }
         connection.send(content: Wire.frame(payload), completion: .contentProcessed { [weak self] error in
             MainActor.assumeIsolated {
-                if error != nil { self?.fail("傳送失敗，請重新連線。") }
+                guard let self, !self.closed else { return }
+                processed?(error == nil)
+                if error != nil { self.fail("傳送失敗，請重新連線。") }
             }
         })
     }

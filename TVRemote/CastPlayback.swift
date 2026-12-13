@@ -66,6 +66,7 @@ struct CastPosition: Equatable {
 // Only observe an existing media session. Never launch a receiver or send a URL.
 @MainActor @Observable
 final class CastPlayback {
+    @ObservationIgnored var onDiagnostic: ((Diagnostics.Event) -> Void)?
     private(set) var youtube: YouTubeLounge?
     private(set) var position: CastPosition?
     private(set) var playing: Bool?
@@ -188,6 +189,7 @@ final class CastPlayback {
               seconds.isFinite, lastStatus.duration(to: .now) < .seconds(9) else { return }
         request += 1
         finishSeek()
+        onDiagnostic?(.seek)
         pendingSeek = request
         let target = max(0, min(position.duration, seconds))
         seekTarget = target
@@ -211,6 +213,7 @@ final class CastPlayback {
         confirmation = nil
         pendingSeek = nil
         seekTarget = nil
+        if failed { onDiagnostic?(.seekFailed) }
         seekFailed = failed
     }
 

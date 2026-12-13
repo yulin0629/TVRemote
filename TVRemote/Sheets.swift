@@ -3,6 +3,7 @@ import SwiftUI
 struct DeviceSheet: View {
     let remote: Remote
     @Environment(\.dismiss) private var dismiss
+    @State private var report: IssueReport?
     @State private var address = ""
     @State private var code = ""
     @FocusState private var editing: Bool
@@ -64,6 +65,7 @@ struct DeviceSheet: View {
                     }
                 }
                 if let error = remote.error { Text(error).foregroundStyle(.red) }
+                Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
                 Section {
                     Text("音量、靜音和電源由 Google TV 處理。若原廠遙控器使用紅外線，請改用電視支援的 HDMI-CEC 或 Chromecast 音量控制。")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -79,6 +81,7 @@ struct DeviceSheet: View {
                     }
                 }
             }
+            .sheet(item: $report) { ReportSheet(report: $0) }
             .interactiveDismissDisabled(remote.busy)
             .onChange(of: remote.state) { _, new in if new != .code { code = "" } }
         }

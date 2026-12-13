@@ -16,6 +16,7 @@ struct TVRemoteApp: App {
 
 struct RemoteView: View {
     let remote: Remote
+    @State private var report: IssueReport?
     @State private var devices = false
     @State private var keyboard = false
     @State private var youtubeSheet: YouTubeLounge?
@@ -62,6 +63,7 @@ struct RemoteView: View {
         .foregroundStyle(ink)
         .buttonStyle(RemotePress())
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
+        .sheet(item: $report) { ReportSheet(report: $0) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
         .sheet(item: $youtubeSheet) { YouTubeSheet(lounge: $0) }
@@ -130,19 +132,19 @@ struct RemoteView: View {
                 playbackControls(playing: playing)
             }
             HStack {
-                key(.back, "arrow.uturn.left", "返回")
+                key(.back, "arrow.uturn.left", "返回").disabled(!remote.online)
                 Spacer()
-                key(.home, "house.fill", "首頁")
+                key(.home, "house.fill", "首頁").disabled(!remote.online)
                 Spacer()
                 if !remote.online || remote.control.features.contains(.ime) {
                     Button { keyboard = true } label: {
                         icon("keyboard", color: .white, background: accent)
-                    }.accessibilityLabel("鍵盤")
+                    }.accessibilityLabel("鍵盤").disabled(!remote.online)
                     Spacer()
                 }
                 moreMenu
             }
-            if !remote.online || remote.control.features.contains(.volume) { volumeControls }
+            if !remote.online || remote.control.features.contains(.volume) { volumeControls.disabled(!remote.online) }
             if !remote.online || remote.control.features.contains(.links) {
                 HStack(spacing: 16) {
                     if let lounge = remote.playback.youtube {
@@ -161,11 +163,10 @@ struct RemoteView: View {
                     }
                     shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
                 }
+                .disabled(!remote.online)
             }
         }
         .frame(maxWidth: 340)
-        .disabled(!remote.online)
-        .opacity(remote.online ? 1 : 0.66)
     }
 
     private func playbackControls(playing: Bool) -> some View {
@@ -204,16 +205,19 @@ struct RemoteView: View {
 
     private var moreMenu: some View {
         Menu {
-            if !hasPlayer {
+            if remote.online && !hasPlayer {
                 Section("手動控制播放") {
                     Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback)
                     Button("倒轉", systemImage: "backward.fill") { press(.rewind) }
                     Button("快轉", systemImage: "forward.fill") { press(.fastForward) }
                 }
             }
-            Section("需電視支援網路按鍵或 HDMI-CEC") {
-                Button("切換輸入來源", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input) }
+            if remote.online {
+                Section("需電視支援網路按鍵或 HDMI-CEC") {
+                    Button("切換輸入來源", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input) }
+                }
             }
+            Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
         } label: {
             icon("ellipsis")
         }
@@ -608,9 +612,11 @@ private struct PlaybackTimeline: View {
 }
 
 private struct RemotePress: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .opacity(configuration.isPressed ? 0.68 : 1)
+            .opacity(enabled ? (configuration.isPressed ? 0.68 : 1) : 0.66)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }
 }
