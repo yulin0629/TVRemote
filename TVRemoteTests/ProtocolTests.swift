@@ -106,49 +106,6 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
     }
 
-    func testNetflixSeekUsesReceiverUpdateAndDirection() {
-        let backward = NetflixSeek(origin: 28.248, target: 18.248, revision: 73)
-        XCTAssertFalse(backward.confirmed(position: 26.840, revision: 74))
-        XCTAssertFalse(backward.confirmed(position: 14.904, revision: 73))
-        XCTAssertTrue(backward.confirmed(position: 14.904, revision: 76))
-        let skipped = NetflixSeek(origin: 42.104, target: 32.104, revision: 58)
-        XCTAssertFalse(skipped.confirmed(position: 43.292, revision: 61))
-        let short = NetflixSeek(origin: 30, target: 31, revision: 2)
-        XCTAssertFalse(short.confirmed(position: 30, revision: 3))
-        XCTAssertTrue(short.confirmed(position: 31, revision: 3))
-        XCTAssertEqual(NetflixSeek.offset(-0.5), -NetflixSeek.offset(0.5))
-        XCTAssertLessThan(NetflixSeek.offset(0.1), 10)
-        XCTAssertEqual(NetflixSeek.offset(1.5), 300)
-    }
-
-    func testNetflixTimingAndControls() throws {
-        // Google TV test player paused at 86 seconds of a 180-second recording.
-        let bytes = Data([2, 15, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 79, 240, 0, 0, 0, 0, 0, 2, 191, 32])
-        let frame = try XCTUnwrap(NetflixFrame(bytes))
-        XCTAssertEqual(frame.playing, false)
-        XCTAssertEqual(frame.current, 86)
-        XCTAssertEqual(frame.duration, 180)
-        XCTAssertEqual(frame.command(.seek, value: 18000)?.hex, "01000000020000000000004650")
-        XCTAssertNil(frame.command(.seek, value: 180001))
-        XCTAssertNil(frame.command(.captions, value: 2))
-        XCTAssertNil(NetflixFrame(bytes.dropLast()))
-        var invalid = bytes
-        invalid[15] = 5
-        XCTAssertNil(NetflixFrame(invalid))
-        var noDuration = bytes
-        noDuration.replaceSubrange(18..<26, with: Data(repeating: 0, count: 8))
-        let relative = try XCTUnwrap(NetflixFrame(noDuration))
-        XCTAssertNil(relative.duration)
-        XCTAssertEqual(relative.current, 86)
-        var captionsOnly = bytes
-        captionsOnly[1] = 2
-        let limited = try XCTUnwrap(NetflixFrame(captionsOnly))
-        XCTAssertNil(limited.current)
-        XCTAssertNil(limited.command(.seek, value: 12000))
-        XCTAssertNil(limited.command(.next))
-        XCTAssertEqual(limited.command(.captions, value: 1)?.hex, "02000000020000000000000001")
-    }
-
     @MainActor
     func testSwitchingAppsDiscardsLateYouTubeStatus() async throws {
         let playback = CastPlayback()
@@ -215,6 +172,23 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(lounge.lastLanguage, "zh-TW")
     }
 
+    func testExistingRemoteIdentityStillWorksAfterUpgrade() throws {
+        let identity = try RemoteIdentity.generate()
+        let legacy: [String: Any] = [
+            "certificate": identity.certificate, "privateKey": identity.privateKey,
+            "pinnedServer": identity.certificate,
+            "companion": ["pin": Data([1]), "token": Data(repeating: 2, count: 32)]
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: legacy, format: .binary, options: 0)
+        let restored = try PropertyListDecoder().decode(RemoteIdentity.self, from: data)
+        XCTAssertEqual(restored.pinnedServer, identity.certificate)
+        XCTAssertEqual(restored.privateKey, identity.privateKey)
+        XCTAssertNoThrow(try restored.tlsIdentity())
+        let encoded = try PropertyListEncoder().encode(restored)
+        let fields = try PropertyListSerialization.propertyList(from: encoded, format: nil) as? [String: Any]
+        XCTAssertNil(try XCTUnwrap(fields)["companion"])
+    }
+
     func testKeychainRoundTrip() throws {
         let id = "test-" + UUID().uuidString
         defer {
@@ -231,19 +205,6 @@ final class ProtocolTests: XCTestCase {
         let restored = try XCTUnwrap(RemoteIdentity.load(id))
         XCTAssertEqual(restored.pinnedServer, identity.certificate)
         XCTAssertNoThrow(try restored.tlsIdentity())
-        XCTAssertNil(restored.companion)
-
-        identity.companion = CompanionIdentity(pin: Data([1, 2]), token: Data(repeating: 7, count: 32))
-        try identity.save(id)
-        var linked = try XCTUnwrap(RemoteIdentity.load(id))
-        XCTAssertEqual(linked.companion?.pin, identity.companion?.pin)
-        XCTAssertEqual(linked.companion?.token, identity.companion?.token)
-        linked.companion = nil
-        try linked.save(id)
-        let unlinked = try XCTUnwrap(RemoteIdentity.load(id))
-        XCTAssertNil(unlinked.companion)
-        XCTAssertEqual(unlinked.pinnedServer, restored.pinnedServer)
-        XCTAssertEqual(unlinked.privateKey, restored.privateKey)
     }
 }
 
