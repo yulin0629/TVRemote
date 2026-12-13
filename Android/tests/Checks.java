@@ -31,8 +31,15 @@ public class Checks {
     assert batch.get(1) == 11 && batch.get(2) == 12;
     assert batch.child(3).child(2).get(1) == 6;
     assert batch.child(3).child(2).string(3).equals("中文測試🎬");
+    assert fixedVolume(new Msg(new byte[] {8, 14, 16, 9, 32, 1}));
+    assert !fixedVolume(new Msg(new byte[] {8, 32, 16, 9, 32, 2, 48, 25, 56, 24}));
+    assert voiceAck(new Msg(bytes(31, num(1, 4)))) == 4;
+    assert voiceAck(new Msg(bytes(31, cat(num(1, 4), bytes(2, new byte[20480]))))) == -1;
+    assert voiceAck(new Msg(key(84))) == -1;
     long[] clock = {0};
     Events log = new Events(() -> clock[0]);
+    log.add("語音未確認，請再試一次");
+    assert log.history().contains("沒有操作紀錄") : "voice timeout classified as connection error";
     log.add("開始連線");
     clock[0] = 60000;
     log.add("已連線");

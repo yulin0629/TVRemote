@@ -11,6 +11,19 @@ import java.util.*;
 /** Only the protobuf fields used by Android TV Remote Service v2. */
 final class Wire {
   static final int LIMIT = 1 << 20;
+  // Chromecast accepts smaller packets but may never recognize their audio.
+  static final int VOICE_BYTES = 20480;
+
+  static boolean fixedVolume(Msg v) {
+    return v.get(4) == 1 && !v.numbers.containsKey(6) && !v.numbers.containsKey(7)
+        && !v.numbers.containsKey(8);
+  }
+
+  static int voiceAck(Msg message) throws IOException {
+    if (!message.has(31)) return -1;
+    Msg payload = message.child(31);
+    return payload.has(2) && payload.fields.get(2).length != 0 ? -1 : payload.get(1);
+  }
 
   static byte[] cat(byte[]... parts) {
     ByteArrayOutputStream b = new ByteArrayOutputStream();

@@ -22,7 +22,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
   Discovery discovery;
   final Events events = new Events(SystemClock::elapsedRealtime);
   SharedPreferences prefs;
-  TextView title, status, notice, yt, nf;
+  TextView title, status, notice, yt, nf, volumeHelp;
   LinearLayout volumeRow, shortcuts;
   Controls.Pad pad;
   Controls.Icon mic, power, keyboard, mute, minus, plus, home, back;
@@ -337,6 +337,11 @@ public final class MainActivity extends Activity implements Remote.Listener {
     line.setMargins(d(25), 0, d(25), d(5));
     volume.addView(level, line);
     add(buttons, volume, MATCH_PARENT, d(58), gap);
+    volumeHelp = label("電視未回報音量 · 查看設定", 14, accent, true);
+    volumeHelp.setOnClickListener(v -> dialog().setTitle("手機無法調整音量？")
+        .setMessage("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
+        .setPositiveButton("知道了", null).show());
+    add(buttons, volumeHelp, MATCH_PARENT, d(42), 0);
     shortcuts = row(false);
     yt = label("▶  YouTube", 16, ink, true);
     nf = label("NETFLIX", 16, 0xffdf3037, true);
@@ -384,6 +389,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
     String state = r == null ? "未連線" : r.status;
     if (on) {
       if (r.pending) state = "正在喚起語音助理";
+      else if (r.finishing) state = "收音結束，等待電視回應…";
       else if (r.listening) state = "聆聽中 · 再點一次結束";
       else if (state.equals("已連線")) {
         if (r.app.equals("com.netflix.ninja")) state += " · Netflix";
@@ -418,7 +424,8 @@ public final class MainActivity extends Activity implements Remote.Listener {
     for (View v : new View[] {pad, home, back}) enabled(v, on);
     enabled(power, supports(32));
     enabled(keyboard, supports(4));
-    enabled(mic, supports(8));
+    volumeHelp.setVisibility(supports(64) && r.volumeUnavailable ? View.VISIBLE : View.GONE);
+    enabled(mic, supports(8) && !r.finishing);
     enabled(volume, supports(64));
     enabled(yt, supports(512));
     enabled(nf, supports(512));
@@ -506,7 +513,11 @@ public final class MainActivity extends Activity implements Remote.Listener {
 
   void voice() {
     if (!supports(8)) return;
-    if (remote.pending || remote.listening) {
+    if (remote.listening) {
+      remote.finishVoice();
+      return;
+    }
+    if (remote.pending) {
       remote.stopVoice();
       return;
     }
@@ -700,7 +711,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
   void report() {
     Remote r = remote;
     StringBuilder s =
-        new StringBuilder("TVRemote 1.0 (1) · Android " + android.os.Build.VERSION.SDK_INT + "\n");
+        new StringBuilder("TVRemote 1.0 (2) · Android " + android.os.Build.VERSION.SDK_INT + "\n");
     if (r != null && r.online) {
       s.append("已連線\n");
       if ((r.features & 64) == 0) s.append("電視未提供音量控制");

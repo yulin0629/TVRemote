@@ -23,6 +23,7 @@ final class Events {
   synchronized void add(String label) {
     switch (label) {
       case "語音助理未回應":
+      case "語音未確認，請再試一次":
       case "麥克風無法使用":
         return;
       case "配對成功，正在連線":

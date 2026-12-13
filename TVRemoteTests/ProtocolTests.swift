@@ -78,6 +78,36 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(packets.map(\.hex), ["520408541003"])
     }
 
+    @MainActor
+    func testVoiceFinishesAfterTVSignal() throws {
+        let input = TestVoiceInput()
+        let voice = VoiceSearch(microphone: input)
+        var packets: [Data] = []
+        voice.request { packets.append($0) }
+        try voice.receive(Message(Wire.bytes(30, Wire.number(1, 17))))
+        XCTAssertEqual(voice.state, .listening(17))
+        input.deliver?(Data(repeating: 5, count: 8192))
+        XCTAssertEqual(packets.count, 2)
+        input.deliver?(Data(repeating: 6, count: 13000))
+        let first = try XCTUnwrap(Message(packets[2]).child(31))
+        XCTAssertEqual(first.fields[2]?.count, 20480)
+        XCTAssertEqual(first.numbers[1], 17)
+        voice.finish()
+        XCTAssertTrue(input.stopped)
+        let last = try XCTUnwrap(Message(try XCTUnwrap(packets.last)).child(31)?.fields[2])
+        XCTAssertEqual(last, Data(repeating: 6, count: 712) + Data(count: 19768))
+        input.deliver?(Data(count: 20480))
+        XCTAssertEqual(packets.count, 4)
+        try voice.receive(Message(Wire.bytes(31, Wire.number(1, 15))))
+        XCTAssertEqual(voice.state, .finishing(17))
+        try voice.receive(Message(Wire.bytes(31, Wire.number(1, 17))))
+        XCTAssertEqual(voice.state, .processing(17))
+        XCTAssertEqual(packets.count, 4)
+        voice.stop()
+        XCTAssertEqual(try Message(packets[4]).child(32)?.numbers[1], 17)
+        XCTAssertEqual(voice.state, .idle)
+    }
+
     func testVoiceResamplesToEightKHzMonoInt16() throws {
         for rate in [44100, 48000] {
             let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: Double(rate), channels: 2))
@@ -99,6 +129,20 @@ final class ProtocolTests: XCTestCase {
             let crossings = zip(samples, samples.dropFirst()).filter { $0 < 0 && $1 >= 0 }.count
             XCTAssertEqual(crossings, 440, accuracy: 5)
         }
+    }
+
+    func testFixedChromecastDoesNotClaimUnmuted() throws {
+        var session = ControlSession()
+        let fixed = try Message(Wire.bytes(50, Data([8, 14, 16, 9, 32, 1])))
+        _ = try session.receive(fixed)
+        XCTAssertNil(session.isMuted)
+        XCTAssertNil(session.volumeMax)
+        _ = try session.receive(Message(Wire.bytes(50, Data([8, 32, 16, 9, 32, 2, 48, 25, 56, 24]))))
+        XCTAssertEqual(session.isMuted, false)
+        XCTAssertEqual(session.volumeLevel, 24)
+        _ = try session.receive(fixed)
+        XCTAssertNil(session.isMuted)
+        XCTAssertNil(session.volumeLevel)
     }
 
     func testMuteFollowsVolumeReports() throws {
@@ -275,4 +319,15 @@ final class ProtocolTests: XCTestCase {
 
 private extension Data {
     var hex: String { map { String(format: "%02x", $0) }.joined() }
+}
+
+
+@MainActor
+private final class TestVoiceInput: VoiceInput {
+    var stopped = false
+    var deliver: (@MainActor @Sendable (Data?) -> Void)?
+    func start(_ deliver: @escaping @MainActor @Sendable (Data?) -> Void) throws {
+        self.deliver = deliver
+    }
+    func stop() { stopped = true }
 }

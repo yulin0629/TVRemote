@@ -169,6 +169,7 @@ struct ControlSession {
     private(set) var features: Features = []
     private(set) var started = false
     private(set) var isMuted: Bool?
+    private(set) var volumeUnavailable = false
     private(set) var volumeLevel: Int?
     private(set) var volumeMax: Int?
     private(set) var appPackage: String?
@@ -179,8 +180,11 @@ struct ControlSession {
 
     mutating func receive(_ message: Message) throws -> Data? {
         if let volume = try message.child(50) {
-            // Proto3 omits volume_muted when false. No volume report yet means unknown.
-            isMuted = (volume.numbers[8] ?? 0) != 0
+            // Chromecast in fixed mode omits both the range and mute state.
+            // Other receivers may still support keys, so treat this as a hint only.
+            volumeUnavailable = volume.numbers[4] == 1 && volume.numbers[6] == nil &&
+                volume.numbers[7] == nil && volume.numbers[8] == nil
+            isMuted = volumeUnavailable ? nil : (volume.numbers[8] ?? 0) != 0
             let value = volume.numbers[7] ?? 0
             if let maximum = volume.numbers[6], maximum > 0, (0...maximum).contains(value) {
                 volumeLevel = value

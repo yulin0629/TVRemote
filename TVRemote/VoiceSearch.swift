@@ -5,18 +5,32 @@ import UIKit
 // A TV cannot open the microphone. Only a local tap starts a short-lived request.
 @Observable @MainActor
 final class VoiceSearch {
-    enum State: Equatable { case idle, waiting, listening(Int) }
+    enum State: Equatable {
+        case idle, waiting, listening(Int), finishing(Int), processing(Int)
+
+        var session: Int? {
+            switch self {
+            case .listening(let id), .finishing(let id), .processing(let id): id
+            default: nil
+            }
+        }
+    }
     private(set) var state = State.idle
     private(set) var notice: String?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var send: ((Data) -> Void)?
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private var buffer = Data()
-    @ObservationIgnored private let microphone = VoiceMicrophone()
-    private static let chunk = 8192
+    @ObservationIgnored private let microphone: VoiceInput
+    // 1.28 seconds of mono 8 kHz PCM. Smaller frames failed on Chromecast.
+    private static let chunk = 20480
+
+    init(microphone: VoiceInput? = nil) {
+        self.microphone = microphone ?? VoiceMicrophone()
+    }
 
     func toggle(send: @escaping (Data) -> Void) {
-        guard state == .idle else { stop(flush: true); return }
+        guard state == .idle else { finish(); return }
         switch AVAudioApplication.shared.recordPermission {
         case .granted:
             request(send: send)
@@ -46,7 +60,18 @@ final class VoiceSearch {
 
     func receive(_ message: Message) throws {
         if let end = try message.child(32) {
-            if case .listening(let id) = state, (end.numbers[1] ?? 0) == id { stop() }
+            if state.session == (end.numbers[1] ?? 0) { stop() }
+            return
+        }
+        // An empty payload from the matching session signals the end of speech.
+        // Ending the channel immediately can cancel recognition on the TV.
+        if let ack = try message.child(31), let id = state.session,
+           (ack.numbers[1] ?? 0) == id, ack.fields[2]?.isEmpty != false,
+           state != .processing(id) {
+            if state == .listening(id) { microphone.stop() }
+            buffer = Data()
+            state = .processing(id)
+            deadline(3)
             return
         }
         guard state == .waiting, let begin = try message.child(30) else { return }
@@ -60,7 +85,7 @@ final class VoiceSearch {
         send?(Wire.bytes(30, Wire.number(1, id)))
         do {
             try microphone.start { [weak self] samples in
-                guard let self, self.generation == token else { return }
+                guard let self, self.generation == token, self.state == .listening(id) else { return }
                 guard let samples else {
                     self.stop()
                     self.notice = "麥克風已中斷，請再試一次。"
@@ -81,7 +106,8 @@ final class VoiceSearch {
             do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
             guard let self else { return }
             let waiting = state == .waiting
-            stop(flush: true)
+            if case .listening = state { finish(); return }
+            stop()
             if waiting { notice = "電視的語音助理沒有回應，請改用鍵盤或方向鍵。" }
         }
     }
@@ -95,16 +121,33 @@ final class VoiceSearch {
         }
     }
 
-    func stop(flush: Bool = false) {
+    func finish() {
+        guard case .listening(let id) = state else { stop(); return }
+        microphone.stop()
+        if !buffer.isEmpty { append(Data(count: Self.chunk - buffer.count), id: id) }
+        state = .finishing(id)
+        timer?.cancel()
+        timer = Task { [weak self] in
+            // Stop recording immediately. Only send silence while waiting for the TV.
+            for _ in 0..<3 {
+                do { try await Task.sleep(for: .milliseconds(1280)) } catch { return }
+                guard let self, state == .finishing(id) else { return }
+                send?(Wire.bytes(31, Wire.number(1, id) + Wire.bytes(2, Data(count: Self.chunk))))
+            }
+            do { try await Task.sleep(for: .milliseconds(1280)) } catch { return }
+            guard let self, state == .finishing(id) else { return }
+            stop()
+            notice = "電視未確認收到語音，請再試一次或使用鍵盤。"
+        }
+    }
+
+    func stop() {
         generation += 1
         timer?.cancel()
         timer = nil
         notice = nil
-        if case .listening(let id) = state {
-            microphone.stop()
-            if flush, !buffer.isEmpty { append(Data(count: Self.chunk - buffer.count), id: id) }
-            send?(Wire.bytes(32, Wire.number(1, id)))
-        }
+        if case .listening = state { microphone.stop() }
+        if let id = state.session { send?(Wire.bytes(32, Wire.number(1, id))) }
         buffer = Data()
         send = nil
         state = .idle
@@ -112,7 +155,13 @@ final class VoiceSearch {
 }
 
 @MainActor
-private final class VoiceMicrophone {
+protocol VoiceInput: AnyObject {
+    func start(_ deliver: @escaping @MainActor @Sendable (Data?) -> Void) throws
+    func stop()
+}
+
+@MainActor
+private final class VoiceMicrophone: VoiceInput {
     private var engine: AVAudioEngine?
     private var interruption: NSObjectProtocol?
 

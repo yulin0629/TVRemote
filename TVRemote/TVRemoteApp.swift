@@ -25,6 +25,7 @@ struct RemoteView: View {
     @State private var volumeAnchor: CGFloat = 0
     @State private var volumeAxis: Axis?
     @State private var tappedVolume: TVKey?
+    @State private var volumeHelp = false
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Color { scheme == .dark ? .white : Color(red: 0.15, green: 0.19, blue: 0.22) }
@@ -70,6 +71,11 @@ struct RemoteView: View {
         .onChange(of: devices || keyboard || youtubeSheet != nil || report != nil) { _, visible in
             if visible { remote.voice.stop() }
         }
+        .alert("手機無法調整音量？", isPresented: $volumeHelp) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
+        }
         .sheet(item: $report) { ReportSheet(report: $0) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
@@ -87,6 +93,7 @@ struct RemoteView: View {
         switch remote.voice.state {
         case .waiting: return "等待電視開啟語音…"
         case .listening: return "請說話，點紅鍵結束"
+        case .finishing, .processing: return "收音結束，等待電視回應…"
         case .idle: break
         }
         if let playing = remote.playback.playing {
@@ -160,7 +167,18 @@ struct RemoteView: View {
                 }
                 moreMenu
             }
-            if !remote.online || remote.control.features.contains(.volume) { volumeControls.disabled(!remote.online) }
+            if !remote.online || remote.control.features.contains(.volume) {
+                VStack(spacing: 4) {
+                    volumeControls.disabled(!remote.online)
+                    if remote.control.volumeUnavailable {
+                        Button { volumeHelp = true } label: {
+                            Label("電視未回報音量 · 查看設定", systemImage: "info.circle")
+                                .font(.footnote).frame(minHeight: 36)
+                        }
+                        .accessibilityIdentifier("volume-help")
+                    }
+                }
+            }
             if !remote.online || remote.control.features.contains(.links) {
                 HStack(spacing: 16) {
                     if let lounge = remote.playback.youtube {
@@ -187,18 +205,19 @@ struct RemoteView: View {
 
     private var voiceButton: some View {
         let state = remote.voice.state
+        let isListening = if case .listening = state { true } else { false }
         return Button {
             feedback += 1
             remote.toggleVoice()
         } label: {
-            if state == .waiting {
+            if state != .idle && !isListening {
                 ProgressView().frame(width: 52, height: 52).background(face, in: Circle())
             } else {
                 icon(state == .idle ? "mic.fill" : "stop.fill", color: .white,
                      background: state == .idle ? accent : .red)
             }
         }
-        .accessibilityLabel(state == .idle ? "語音搜尋" : state == .waiting ? "取消語音搜尋" : "結束語音搜尋")
+        .accessibilityLabel(state == .idle ? "語音搜尋" : isListening ? "結束語音搜尋" : "取消語音搜尋")
         .accessibilityHint(state == .idle ? "將語音傳給電視助理，最長十秒" : "")
         .accessibilityIdentifier("voice-search")
     }

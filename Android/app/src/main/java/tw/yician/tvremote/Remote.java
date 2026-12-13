@@ -45,6 +45,8 @@ final class Remote {
   private final String slot;
   private final Events log;
   private volatile int voiceId = -1;
+  volatile boolean volumeUnavailable, finishing;
+  private volatile boolean acknowledged, cancelled;
   private int requestGeneration;
 
   volatile Cast cast;
@@ -215,7 +217,8 @@ final class Remote {
       Msg v = m.child(50);
       max = v.get(6);
       level = v.get(7);
-      muted = v.get(8);
+      volumeUnavailable = fixedVolume(v);
+      muted = volumeUnavailable ? -1 : v.get(8);
       if (max <= 0 || max > 99999 || level < 0 || level > max) max = level = -1;
       log.add(volume());
       notifyUI();
@@ -238,7 +241,14 @@ final class Remote {
             if (!closed && pending && online) startAudio(id);
           });
     }
-    if (m.has(32)) main.post(this::stopVoice);
+    int ack = voiceAck(m);
+    if (ack >= 0 && ack == voiceId) {
+      acknowledged = true;
+      listening = false;
+      finishing = true;
+      notifyUI();
+    }
+    if (m.has(32) && m.child(32).get(1) == voiceId) stopVoice();
   }
 
   String volume() {
@@ -285,6 +295,7 @@ final class Remote {
   private void startAudio(int id) {
     if (id < 0 || voiceId != -1) return;
     pending = false;
+    cancelled = acknowledged = finishing = false;
     listening = true;
     voiceId = id;
     notifyUI();
@@ -305,10 +316,12 @@ final class Remote {
                 if (!listening || closed) return;
                 mic.startRecording();
                 send(bytes(30, header), null);
-                byte[] buffer = new byte[8192];
+                byte[] buffer = new byte[VOICE_BYTES];
                 int count = 0;
-                for (int i = 0; i < 100 && listening && !closed; i++) {
+                long limit = SystemClock.elapsedRealtime() + 10000;
+                while (listening && !closed && SystemClock.elapsedRealtime() < limit) {
                   int n = mic.read(buffer, count, Math.min(1600, buffer.length - count));
+                  if (!listening || closed) break;
                   if (n <= 0) throw new IOException();
                   count += n;
                   if (count == buffer.length) {
@@ -316,17 +329,30 @@ final class Remote {
                     count = 0;
                   }
                 }
-                if (count > 0 && !closed) {
+                mic.release();
+                mic = null;
+                if (closed || cancelled) return;
+                finishVoice();
+                if (!acknowledged && count > 0) {
                   Arrays.fill(buffer, count, buffer.length, (byte) 0);
                   send(bytes(31, cat(header, bytes(2, buffer))), null);
                 }
+                // Preserve the session after releasing the microphone. The end packet
+                // cancels recognition if it precedes the TV's end-of-speech signal.
+                byte[] silence = bytes(31, cat(header, bytes(2, new byte[VOICE_BYTES])));
+                for (int i = 0; i < 4 && !acknowledged; i++) {
+                  if (!waitVoice(1280, true)) return;
+                  if (i < 3 && !acknowledged) send(silence, null);
+                }
+                if (acknowledged) waitVoice(3000, false);
+                else if (!closed && !cancelled) state("語音未確認，請再試一次");
               } catch (Exception e) {
                 if (!closed) state("麥克風無法使用");
               } finally {
                 if (mic != null) mic.release();
                 if (!closed) send(bytes(32, header), null);
+                listening = finishing = false;
                 voiceId = -1;
-                listening = false;
                 notifyUI();
               }
             },
@@ -334,8 +360,25 @@ final class Remote {
         .start();
   }
 
+  private boolean waitVoice(int milliseconds, boolean untilAck) throws InterruptedException {
+    long deadline = SystemClock.elapsedRealtime() + milliseconds;
+    while (!closed && !cancelled && SystemClock.elapsedRealtime() < deadline) {
+      if (untilAck && acknowledged) break;
+      Thread.sleep(40);
+    }
+    return !closed && !cancelled;
+  }
+
+  void finishVoice() {
+    finishing = true;
+    listening = false;
+    notifyUI();
+  }
+
   void stopVoice() {
+    cancelled = true;
     pending = false;
+    finishing = false;
     listening = false;
     notifyUI();
   }
