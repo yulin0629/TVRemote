@@ -147,13 +147,13 @@ final class SamsungRemote {
     var failure: ((String) -> Void)?
     var sent: ((TVKey, Bool) -> Void)?
 
-    static func identify(host: String) async throws -> SamsungDevice {
+    static func identify(host: String, timeout: TimeInterval = 5) async throws -> SamsungDevice {
         guard Television.samsungAddress(host) != nil,
               let url = URL(string: "https://\(host):8002/api/v2/") else { throw RemoteError.unsupported }
         let delegate = SamsungTrust(expected: nil)
         let session = delegate.session()
         defer { session.invalidateAndCancel() }
-        let (bytes, response) = try await session.bytes(for: URLRequest(url: url, timeoutInterval: 5))
+        let (bytes, response) = try await session.bytes(for: URLRequest(url: url, timeoutInterval: timeout))
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let cert = delegate.certificate else { throw RemoteError.unsupported }
         var data = Data()

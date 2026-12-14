@@ -4,12 +4,14 @@
 
 [Swift 實作](../TVRemote/Samsung.swift) 與 [Android 實作](../Android/app/src/main/java/tw/yician/tvremote/Samsung.java) 共用既有遙控操作，按鍵改走三星的本機 WebSocket 服務。協定參考 [SamsungTVWS](https://github.com/xchwarze/samsung-tv-ws-api)。App 不需要在電視端安裝配套程式。
 
-- iOS 保留 Bonjour 的三星 AirPlay 廣播。開啟電視清單或點「重新搜尋」時，[SamsungSearch](../TVRemote/SamsungSearch.swift) 另用 [UPnP 單播 M-SEARCH](https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v1.1.pdf#page=32) 尋找 MediaRenderer。需允許[區域網路存取](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)。不送多點傳送或廣播封包。手機提供熱點時，系統須讓 App 看見該介面且允許與用戶端通訊。
-- 單播只查直接連接的私人 IPv4 子網（/24 到 /30），排除本機、網路位址、廣播、點對點及迴路介面。優先使用小型子網，每次最多兩個介面。只有已詢問的位址回覆符合三星及媒體裝置標頭，才對回覆來源查詢 HTTPS 能力，每個介面最多八台。忽略回覆內的網址。背景、開始連線或關閉清單時取消，搜尋不會傳送授權資料或按鍵。Android 仍以 SSDP 多點傳送搜尋。兩平台都可手動輸入區網 IPv4。
+- iOS 保留 Bonjour 的三星 AirPlay 廣播。開啟電視清單或點「重新搜尋」時，[SamsungSearch](../TVRemote/SamsungSearch.swift) 也會尋找未廣播 AirPlay 的機型。需允許[區域網路存取](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)。手機提供熱點時，系統須讓 App 看見該介面且允許與連入的裝置通訊。
+- 額外搜尋限定直接連接的私人 IPv4 子網，排除本機、網路位址、廣播、點對點及迴路介面。優先使用小型子網，每次最多兩個介面。/28 到 /30 的網段直接查詢三星 HTTPS 遙控能力，每個介面最多 13 個其他位址，同時最多 4 個請求，單次要求的逾時設定為 1.5 秒。/24 到 /27 的網段以 [UPnP 單播 M-SEARCH](https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v1.1.pdf#page=32) 查詢 MediaRenderer 與 DIAL，僅接受已詢問的位址和符合三星與服務類型的標頭。忽略回覆內的網址，只查回覆來源，最多 8 台。同一台電視只顯示一次。
+- 搜尋不會傳送授權資料或按鍵。關閉清單、切到背景或開始連線就取消搜尋。Android 仍以 SSDP 多點傳送搜尋。兩平台皆可手動輸入區網 IPv4。
 - 使用 HTTPS 的 8002 連接埠讀取裝置識別碼和遙控能力。首次授權須在電視上允許。只在收到有效的連線回覆後儲存權杖與憑證，日後先比對裝置識別碼和憑證再送出權杖。iOS 存於本機鑰匙圈，Android 使用 Android Keystore 保護的 AES-GCM 金鑰加密。權杖不放進診斷、分享或 Google TV 配對資料。
 - iOS 第 25 版與 Android 第 4 版。iPhone 14 Pro、iPad Pro 11 吋和 Android 15 模擬器各用隔離的 TLS 接收端完成手動配對、15 種按鍵及重啟重連。iPhone 和 Android 換成相同識別碼、不同憑證的接收端後，均在 WebSocket 交握前停止。iPhone 另測拒絕授權，重啟未自行配對。iPhone 與 iPad 各通過 30 項專案測試。
-- 實體 QB65C 在個人熱點回應 Mac 送出的單播與多點傳送 MediaRenderer 查詢，沒有觀察到這台電視的 Bonjour 廣播。Mac 測試程式取得電視授權後完成重連。使用者確認提供熱點的實體 iPhone 在第 25 版手動輸入 IP 可連上。尚未確認第 26 版在實體 iPhone 自動找到 QB65C 或電視實際執行按鍵。
-- 第 26 版在 iPhone 14 Pro 和 iPad Pro 11 吋模擬器各通過 33 項測試。隔離端到端測試將網路介面和位址限定為本機迴路。接收端同時回覆非三星及重複的三星紀錄。開啟清單與「重新搜尋」各收到一次查詢，畫面只列出一台，點選後才配對。每台模擬器的接收端收到 15 種按鍵，重新啟動只重連一次，再收到右鍵。這項測試不涵蓋實體熱點的介面可見性、無線網路隔離或電視韌體差異。
+- 實體 QB65C 在個人熱點曾回覆 Mac 的 MediaRenderer 查詢，另一次連續 5 輪查詢 MediaRenderer、DIAL 和 RenderingControl 都只收到 DIAL。即使 Mac 收到 DIAL，同一網路的 iPhone 模擬器也可能收不到單播回覆。此時直接查詢三星 HTTPS 服務仍可讀取型號與遙控能力。
+- 第 27 版使用與專案相同的搜尋和連線程式碼，iPhone 14 Pro 與 iPad Pro 11 吋模擬器從空白清單開始，不預填 IP，也不模擬 Bonjour 廣播。兩者都自動找到一台實體 QB65C，重新搜尋仍只有一筆。點選後電視顯示授權提示。這次未在期限內完成電視授權，無法確認實機按鍵效果。提供熱點的實體 iPhone 曾在第 25 版手動連線成功，尚未驗證第 27 版的熱點主機端自動搜尋。
+- 第 27 版在上述兩台模擬器各通過 33 項專案測試。隔離測試另外讓接收端只回覆 DIAL，同時提供非三星及重複的三星紀錄。驗證開啟清單、重新搜尋、同一台電視去重、點選後配對、15 種按鍵及重啟後重連。測試使用本機迴路，不能代表所有實體網路或機型。
 
 ## Google TV 從按鍵到電視
 

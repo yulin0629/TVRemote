@@ -204,6 +204,10 @@ extension ContextTests {
         let hotspot = try XCTUnwrap(SamsungSearch.LAN(local: 0xac140a01, mask: 0xfffffff0, index: 9))
         XCTAssertEqual(hotspot.peers, Array(0xac140a02...0xac140a0e))
         let wifi = try XCTUnwrap(SamsungSearch.LAN(local: 0xc0a80151, mask: 0xffffff00, index: 7))
+        XCTAssertTrue(hotspot.allowsDirectLookup)
+        XCTAssertFalse(wifi.allowsDirectLookup)
+        let larger = try XCTUnwrap(SamsungSearch.LAN(local: 0xc0a80101, mask: 0xffffffe0, index: 9))
+        XCTAssertFalse(larger.allowsDirectLookup)
         XCTAssertEqual(wifi.peers.count, 253)
         XCTAssertFalse(wifi.peers.contains(wifi.local))
         XCTAssertNil(SamsungSearch.LAN(local: 0x0a000008, mask: 0xffff0000, index: 7))
@@ -213,10 +217,15 @@ extension ContextTests {
         XCTAssertNil(SamsungSearch.LAN(local: 0x0a000008, mask: 0xffffff00, index: 0))
     }
 
-    func testSamsungSearchRequiresMatchingMediaRendererHeaders() {
+    func testSamsungSearchMatchesOnlySamsungMediaRendererOrDIAL() {
         let sample = "HTTP/1.1 200 OK\r\nSERVER: Samsung-Linux/4.1, UPnP/1.0, Samsung_UPnP_SDK/1.0\r\nSt: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
-        func matches(_ s: String) -> Bool { SamsungSearch.isRenderer(Array(s.utf8)[...]) }
+        func matches(_ s: String) -> Bool { SamsungSearch.isSamsungResponse(Array(s.utf8)[...]) }
         XCTAssertTrue(matches(sample))
+        let dial = sample.replacingOccurrences(of: "urn:schemas-upnp-org:device:MediaRenderer:1",
+                                               with: "urn:dial-multiscreen-org:service:dial:1")
+        XCTAssertTrue(matches(dial))
+        XCTAssertFalse(matches(dial.replacingOccurrences(of: "Samsung", with: "Other")))
+        XCTAssertFalse(matches(dial.replacingOccurrences(of: "dial:1", with: "dial:10")))
         XCTAssertFalse(matches(sample.replacingOccurrences(of: "200 OK", with: "404 Not Found")))
         XCTAssertFalse(matches(sample.replacingOccurrences(of: "MediaRenderer", with: "MediaServer")))
         XCTAssertFalse(matches(sample.replacingOccurrences(of: "SERVER:", with: "LOCATION:")))

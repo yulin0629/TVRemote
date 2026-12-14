@@ -1,10 +1,13 @@
 import Darwin
 import Foundation
 
-// Only send the standard MediaRenderer discovery question on a directly attached
-// private LAN. The TV may reply from an ephemeral port, so keep UDP unconnected.
+// On the same network a Samsung display can answer only one of these services.
+// Keep UDP unconnected because the reply may arrive from an ephemeral port.
 enum SamsungSearch {
-    static let renderer = "urn:schemas-upnp-org:device:MediaRenderer:1"
+    private static let services = [
+        "urn:schemas-upnp-org:device:MediaRenderer:1",
+        "urn:dial-multiscreen-org:service:dial:1"
+    ]
 
     struct LAN {
         let local: UInt32
@@ -22,6 +25,10 @@ enum SamsungSearch {
             self.index = index
             peers = ((network + 1)..<broadcast).filter { $0 != local }
         }
+
+        // On small tethered networks the receiver can be reachable over HTTPS
+        // even when neither UDP service returns a datagram to the app.
+        var allowsDirectLookup: Bool { peers.count <= 13 } // /28 or smaller
 
         static func attached() -> [Self] {
             var head: UnsafeMutablePointer<ifaddrs>?
@@ -44,7 +51,7 @@ enum SamsungSearch {
         }
     }
 
-    static func isRenderer(_ bytes: ArraySlice<UInt8>) -> Bool {
+    static func isSamsungResponse(_ bytes: ArraySlice<UInt8>) -> Bool {
         guard bytes.count < 4096, let text = String(bytes: bytes, encoding: .utf8) else { return false }
         let lines = text.lowercased().components(separatedBy: "\r\n")
         guard lines.first == "http/1.1 200 ok" else { return false }
@@ -54,7 +61,7 @@ enum SamsungSearch {
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
             switch line[..<colon] {
             case "server": samsung = value.hasPrefix("samsung-") || value.contains("samsung_upnp_sdk/")
-            case "st": media = value == renderer.lowercased()
+            case "st": media = services.contains { value == $0.lowercased() }
             default: continue
             }
         }
@@ -81,7 +88,27 @@ enum SamsungSearch {
         // Prefer a small hotspot bridge when Wi-Fi and tethering coexist.
         for lan in LAN.attached().sorted(by: { $0.peers.count < $1.peers.count }).prefix(2) {
             guard !Task.isCancelled else { return }
-            await search(lan, found: found)
+            if lan.allowsDirectLookup {
+                await searchSmallLAN(lan, found: found)
+            } else {
+                await search(lan, found: found)
+            }
+        }
+    }
+
+    private static func searchSmallLAN(_ lan: LAN, found: @escaping @MainActor @Sendable (Television) -> Void) async {
+        await withTaskGroup(of: Void.self) { group in
+            for (offset, ip) in lan.peers.enumerated() {
+                if offset >= 4 { await group.next() }
+                guard !Task.isCancelled else { return }
+                let candidate = host(in_addr(s_addr: ip.bigEndian))
+                group.addTask {
+                    guard !Task.isCancelled,
+                          let device = try? await SamsungRemote.identify(host: candidate, timeout: 1.5),
+                          !Task.isCancelled else { return }
+                    await found(device.tv)
+                }
+            }
         }
     }
 
@@ -98,6 +125,7 @@ enum SamsungSearch {
               } }) == 0 else { return }
 
         var pending = Set<UInt32>()
+        var answered = Set<UInt32>()
         var buffer = [UInt8](repeating: 0, count: 4096)
         func receive() -> String? {
             var source = sockaddr_in()
@@ -109,8 +137,9 @@ enum SamsungSearch {
             }
             let ip = source.sin_addr.s_addr.bigEndian
             // Ignore LOCATION and all other addresses from the untrusted reply.
-            guard count > 0, pending.contains(ip), isRenderer(buffer.prefix(count)) else { return nil }
+            guard count > 0, pending.contains(ip), isSamsungResponse(buffer.prefix(count)) else { return nil }
             pending.remove(ip)
+            answered.insert(ip)
             return host(source.sin_addr)
         }
 
@@ -126,20 +155,22 @@ enum SamsungSearch {
                     await found(device.tv)
                 }
             }
-            for (offset, ip) in lan.peers.enumerated() {
-                guard !Task.isCancelled else { return }
-                var target = address(ip, port: 1900)
-                let host = host(target.sin_addr)
-                let question = "M-SEARCH * HTTP/1.1\r\nHOST: \(host):1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: \(renderer)\r\n\r\n"
-                let sent = withUnsafePointer(to: &target) { ptr in
-                    ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                        sendto(fd, question, question.utf8.count, MSG_DONTWAIT, $0, length)
+            for service in services {
+                for (offset, ip) in lan.peers.enumerated() where !answered.contains(ip) {
+                    guard !Task.isCancelled else { return }
+                    var target = address(ip, port: 1900)
+                    let host = host(target.sin_addr)
+                    let question = "M-SEARCH * HTTP/1.1\r\nHOST: \(host):1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: \(service)\r\n\r\n"
+                    let sent = withUnsafePointer(to: &target) { ptr in
+                        ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                            sendto(fd, question, question.utf8.count, MSG_DONTWAIT, $0, length)
+                        }
                     }
-                }
-                if sent > 0 { pending.insert(ip) }
-                if offset % 4 == 3 {
-                    do { try await Task.sleep(for: .milliseconds(24)) } catch { return }
-                    if let host = receive() { identify(host, in: &group) }
+                    if sent > 0 { pending.insert(ip) }
+                    if offset % 4 == 3 {
+                        do { try await Task.sleep(for: .milliseconds(24)) } catch { return }
+                        if let host = receive() { identify(host, in: &group) }
+                    }
                 }
             }
             for _ in 0..<45 {
