@@ -18,7 +18,7 @@ final class Remote {
             if quickID != nil {
                 try QuickAccess.stop()
                 quickID = nil
-            } else if online, let tv = selected {
+            } else if online, let tv = selected, !tv.samsung {
                 try QuickAccess.enable(tv, name: library.name(tv), volume: control.features.contains(.volume))
                 quickID = tv.id
             }
@@ -76,6 +76,12 @@ final class Remote {
 
     init() {
         playback.onDiagnostic = { [weak self] event in self?.diagnostics.record(event) }
+        discovery.onSamsungHost = { [weak self] host, service in
+            Task { @MainActor in
+                guard let device = try? await SamsungRemote.identify(host: host) else { return }
+                self?.discovery.addSamsung(device.tv, from: service)
+            }
+        }
         discovery.onCastChange = { [weak self] in self?.updateCast() }
     }
 
@@ -103,6 +109,8 @@ final class Remote {
     private(set) var error: String?
     private(set) var control = ControlSession()
     private var channel: Channel?
+    private var samsung: SamsungRemote?
+    var isSamsung: Bool { selected?.samsung == true }
     @ObservationIgnored private var pairingTask: Task<Void, Never>?
     private var timeout: DispatchWorkItem?
     private var identity: RemoteIdentity?
@@ -115,7 +123,7 @@ final class Remote {
         switch state {
         case .offline: return "未連線"
         case .connecting: return "連線中"
-        case .pairing: return "正在取得配對碼"
+        case .pairing: return isSamsung ? "請在三星電視上允許 TVRemote" : "正在取得配對碼"
         case .code: return "等待配對碼"
         case .verifying: return "驗證中"
         case .online: return "已連線"
@@ -168,6 +176,8 @@ final class Remote {
         castTarget = nil
         playback.close()
         playback.foregroundChanged(nil)
+        samsung?.close()
+        samsung = nil
         channel?.close()
         channel = nil
         identity = nil
@@ -194,6 +204,31 @@ final class Remote {
         }
         selected = tv
         state = .connecting
+        if tv.samsung {
+            let client = SamsungRemote()
+            samsung = client
+            client.waiting = { [weak self] target in
+                self?.selected = target
+                self?.state = .pairing
+                self?.deadline(60)
+            }
+            client.connected = { [weak self] target in
+                guard let self else { return }
+                self.timeout?.cancel()
+                self.selected = target
+                self.control = .samsung
+                self.state = .online
+                self.library.remember(target)
+                self.saveLibrary()
+            }
+            client.failure = { [weak self] in self?.disconnect($0) }
+            client.sent = { [weak self] key, success in
+                self?.diagnostics.record(success ? .sent(key) : .sendFailed)
+            }
+            deadline()
+            client.start(tv, renew: pairAgain, savedOnly: savedOnly)
+            return
+        }
         do {
             if !pairAgain, let saved = try RemoteIdentity.load(tv.id), saved.pinnedServer != nil {
                 try open(tv, saved, pairing: false)
@@ -324,6 +359,7 @@ final class Remote {
         if key == .louder || key == .quieter { timing.adjusting(key, level: control.volumeLevel) }
         channel?.measureDelay { [weak self] in self?.timing.roundTrip = $0 }
         diagnostics.record(.requested(key, action))
+        if let samsung { samsung.send(key, action); return }
         channel?.send(key.packet(action)) { [weak self] success in
             self?.diagnostics.record(success ? .sent(key) : .sendFailed)
         }

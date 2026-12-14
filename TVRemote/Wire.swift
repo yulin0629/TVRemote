@@ -180,6 +180,13 @@ struct ControlSession {
     private var focusedField: Int?
     private var batchCounters = (ime: 0, field: 0)
 
+    static var samsung: Self {
+        var state = Self()
+        state.features = [.keys, .volume]
+        state.started = true
+        return state
+    }
+
     mutating func receive(_ message: Message) throws -> Data? {
         if let volume = try message.child(50) {
             // Chromecast in fixed mode omits both the range and mute state.

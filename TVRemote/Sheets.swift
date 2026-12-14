@@ -5,6 +5,7 @@ struct DeviceSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var report: IssueReport?
     @State private var address = ""
+    @State private var samsung = false
     @State private var naming: Television?
     @State private var room = ""
     @State private var code = ""
@@ -79,7 +80,7 @@ struct DeviceSheet: View {
                         }
                         Button("重新搜尋") { remote.discovery.start() }
                     } header: { Text("區域網路") } footer: {
-                        Text("請連上與電視相同的 Wi-Fi，並允許 TVRemote 存取區域網路。")
+                        Text("請連上與電視相同的 Wi-Fi。找不到三星電視時，請在下方選 Samsung 並輸入 IP 位址。")
                     }
                     let others = remote.library.otherSaved(remote.discovery.devices)
                     if !others.isEmpty {
@@ -87,19 +88,33 @@ struct DeviceSheet: View {
                             ForEach(others, content: row)
                         }
                     }
-                    Section("手動連線") {
-                        TextField("電視的 IP 位址", text: $address).keyboardType(.asciiCapable)
+                    Section {
+                        Picker("電視類型", selection: $samsung) {
+                            Text("Google TV").tag(false)
+                            Text("Samsung").tag(true)
+                        }.pickerStyle(.segmented).accessibilityIdentifier("tv-brand")
+                        TextField(samsung ? "三星電視的區網 IPv4 位址" : "電視的 IP 位址", text: $address)
+                            .keyboardType(samsung ? .numbersAndPunctuation : .asciiCapable)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                             .accessibilityIdentifier("address")
                         Button("用 IP 連線") {
-                            if let tv = Television.manual(address) { remote.connect(tv) }
-                        }.disabled(Television.manual(address) == nil)
+                            if let tv = samsung ? Television.samsungAddress(address) : Television.manual(address) {
+                                editing = false
+                                remote.connect(tv)
+                            }
+                        }.disabled((samsung ? Television.samsungAddress(address) : Television.manual(address)) == nil)
+                    } header: { Text("手動連線") } footer: {
+                        if samsung, !address.isEmpty, Television.samsungAddress(address) == nil {
+                            Text("請輸入區域網路的 IPv4 位址，例如 192.168.1.20。")
+                        } else if samsung {
+                            Text("在三星電視的「網路狀態」查看 IP 位址，輸入後請在電視上允許 TVRemote。支援有加密遙控功能的 Tizen 機型。")
+                        }
                     }
                 }
                 if let error = remote.error { Text(error).foregroundStyle(.red) }
                 Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
                 Section {
-                    Text("音量、靜音和電源由 Google TV 處理。若原廠遙控器使用紅外線，請改用電視支援的 HDMI-CEC 或 Chromecast 音量控制。")
+                    Text(samsung || remote.isSamsung ? "三星電視以按鍵調整音量，請以電視畫面顯示的音量為準。" : "音量、靜音和電源由 Google TV 處理。若原廠遙控器使用紅外線，請改用電視支援的 HDMI-CEC 或 Chromecast 音量控制。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }

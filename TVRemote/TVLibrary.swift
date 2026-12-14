@@ -6,8 +6,15 @@ struct TVLibrary: Codable {
     private var names: [String: String] = [:]
 
     // The share extension reads only explicitly paired destinations. It never initiates pairing.
+    var shareTargets: Self {
+        var targets = self
+        targets.known.removeAll { $0.samsung }
+        targets.names = names.filter { key, _ in targets.known.contains { $0.id == key } }
+        return targets
+    }
+
     func share() throws {
-        try LocalCredential.write(self, service: "TVRemote.v2.rooms", id: "destinations")
+        try LocalCredential.write(shareTargets, service: "TVRemote.v2.rooms", id: "destinations")
     }
 
     static func shared() throws -> Self {
@@ -45,7 +52,10 @@ struct TVLibrary: Codable {
 
     private func matched(_ nearby: [Television]) -> [Television] {
         known.compactMap { saved in
-            nearby.first { $0.host.lowercased() == saved.host.lowercased() }.map { saved.at($0) }
+            nearby.first {
+                saved.samsung ? ($0.samsung && $0.id == saved.id) :
+                    (!$0.samsung && $0.host.lowercased() == saved.host.lowercased())
+            }.map { saved.at($0) }
         }
     }
 
@@ -59,9 +69,10 @@ struct TVLibrary: Codable {
     }
 
     func replacement(for saved: Television, nearby: [Television]) -> Television? {
+        if saved.samsung { return nearby.first { $0.id == saved.id } }
         guard saved.host.hasSuffix(".local."),
-              known.filter({ $0.name == saved.name }).count == 1 else { return nil }
-        let candidates = nearby.filter { $0.name == saved.name && $0.host.hasSuffix(".local.") }
+              known.filter({ !$0.samsung && $0.name == saved.name }).count == 1 else { return nil }
+        let candidates = nearby.filter { !$0.samsung && $0.name == saved.name && $0.host.hasSuffix(".local.") }
         guard candidates.count == 1, let fresh = candidates.first,
               !known.contains(where: { $0.id != saved.id && $0.host.lowercased() == fresh.host.lowercased() })
         else { return nil }
@@ -70,9 +81,9 @@ struct TVLibrary: Codable {
 
     func available(_ nearby: [Television]) -> [Television] {
         let saved = matched(nearby)
-        let hosts = Set(saved.map { $0.host.lowercased() })
+        let hosts = Set(saved.filter { !$0.samsung }.map { $0.host.lowercased() })
         let ids = Set(saved.map(\.id))
-        return saved + nearby.filter { !hosts.contains($0.host.lowercased()) && !ids.contains($0.id) }
+        return saved + nearby.filter { ($0.samsung || !hosts.contains($0.host.lowercased())) && !ids.contains($0.id) }
     }
 
     func otherSaved(_ nearby: [Television]) -> [Television] {

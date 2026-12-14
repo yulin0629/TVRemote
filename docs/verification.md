@@ -1,10 +1,19 @@
 # 架構與驗證
 
-## 從按鍵到電視
+## 三星 Tizen 的連線與驗證
+
+[Swift 實作](../TVRemote/Samsung.swift) 與 [Android 實作](../Android/app/src/main/java/tw/yician/tvremote/Samsung.java) 共用既有遙控操作，按鍵改走三星的本機 WebSocket 服務。協定參考 [SamsungTVWS](https://github.com/xchwarze/samsung-tv-ws-api)。App 不需要在電視端安裝配套程式。
+
+- iOS 使用 Bonjour 的三星 AirPlay 廣播作為搜尋提示。只檢查製造商為 Samsung 的紀錄，連線前仍要確認 Tizen 的能力。未申請 [Apple 多點傳送權限](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)，無法依靠 SSDP 找到商用機型。Android 使用 SSDP 搜尋 Samsung MediaRenderer，只向回覆端的區網 IPv4 查詢。兩平台也支援手動輸入區網 IPv4。
+- 使用 HTTPS 的 8002 連接埠讀取裝置識別碼和遙控能力。首次授權須在電視上允許。只在收到有效的連線回覆後儲存權杖與憑證，日後先比對裝置識別碼和憑證再送出權杖。iOS 存於本機鑰匙圈，Android 使用 Android Keystore 保護的 AES-GCM 金鑰加密。權杖不放進診斷、分享或 Google TV 配對資料。
+- iOS 第 25 版與 Android 第 4 版。iPhone 14 Pro、iPad Pro 11 吋和 Android 15 模擬器各用隔離的 TLS 接收端完成手動配對、15 種按鍵及重啟重連。iPhone 和 Android 換成相同識別碼、不同憑證的接收端後，均在 WebSocket 交握前停止。iPhone 另測拒絕授權，重啟未自行配對。iPhone 與 iPad 各通過 30 項專案測試。
+- 實體 QB65C 透過 SSDP 回覆，沒有觀察到這台電視的 Bonjour 廣播。Mac 測試程式獲得電視授權後完成重連。iPhone 模擬器取得電視名稱與能力，進入等待授權後未獲允許。沒有確認原生 App 在實體電視上的按鍵效果、音量狀態或自動搜尋。隔離測試只驗證傳送內容與狀態轉移。
+
+## Google TV 從按鍵到電視
 
 [主畫面](../TVRemote/TVRemoteApp.swift) 和 [裝置與鍵盤面板](../TVRemote/Sheets.swift) 只透過 [Remote](../TVRemote/Remote.swift) 操作連線。[Discovery](../TVRemote/Discovery.swift) 解析 Bonjour 服務 `_androidtvremote2._tcp`，手動連線接受 IPv4 或 IPv6。[Channel](../TVRemote/Channel.swift) 管理雙向 TLS 與收發，[Wire](../TVRemote/Wire.swift) 處理變長整數、訊息分框、配對證明與控制封包。
 
-App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://github.com/tronikos/androidtvremote2)（Apache-2.0）獨立比對，App 未連結此 Python 套件。
+iOS App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://github.com/tronikos/androidtvremote2)（Apache-2.0）獨立比對，App 未連結此 Python 套件。
 
 | 狀態與事件 | 下一步與必須成立的條件 |
 | --- | --- |

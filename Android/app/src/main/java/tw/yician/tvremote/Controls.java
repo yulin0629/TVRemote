@@ -167,7 +167,13 @@ final class Controls {
       float r = unit * 14;
       paint.setColor(rail);
       canvas.drawRoundRect(0, 0, w, h, r, r, paint);
-      if (max <= 0 || level < 0) return;
+      if (max <= 0 || level < 0) {
+        paint.setTextSize(13 * unit);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setColor(thumb);
+        canvas.drawText("↔  左右滑動調整音量", w / 2f, (h - paint.ascent() - paint.descent()) / 2, paint);
+        return;
+      }
       float x = w * (level / (float) max);
       canvas.save();
       canvas.clipRect(0, 0, x, h);

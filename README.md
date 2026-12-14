@@ -1,8 +1,8 @@
 # TVRemote 輕觸遙控器
 
-用 iPhone、iPad、Android 手機或平板遙控 Google TV。支援 iOS 與 iPadOS 17 以上，以及 Android 9 以上。無廣告、訂閱或背景分析。基本遙控只使用區域網路。
+用 iPhone、iPad、Android 手機或平板遙控 Google TV 和支援加密網路遙控的三星 Tizen 電視。支援 iOS 與 iPadOS 17 以上，以及 Android 9 以上。無廣告、訂閱或背景分析。基本遙控只使用區域網路。
 
-TVRemote is an open-source native iOS and Android remote for Chromecast with Google TV. Basic controls use Android TV Remote Service v2 on your local network. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
+TVRemote is an open-source native iOS and Android remote for Google TV and compatible Samsung Tizen TVs. Basic controls use Android TV Remote Service v2 or Samsung’s local encrypted WebSocket service. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
 
 [Android 版安裝、操作與建置](Android/README.md) · [iPhone 與 iPad 專案](TVRemote.xcodeproj)
 
@@ -10,7 +10,19 @@ TVRemote is an open-source native iOS and Android remote for Chromecast with Goo
 
 ## 第一次連線
 
-只需在手機或平板安裝 TVRemote。電視須支援 Android TV Remote Service v2，無須另外安裝 TVRemote 或開啟偵錯。
+只需在手機或平板安裝 TVRemote。電視不必安裝額外程式或開啟偵錯。手機和電視要在能互通的區域網路，並允許 App 存取區域網路。
+
+### 三星 Tizen 電視
+
+1. 點左上角「選擇電視」。若清單沒有出現這台電視，在「手動連線」選 Samsung，輸入電視「網路狀態」顯示的區網 IPv4 位址。商用顯示器可能只支援手動連線。
+2. 點「用 IP 連線」，再用原廠遙控器在電視上允許 TVRemote。只允許自己剛發起的請求。成功後 App 會記住這台電視。若網路換了位址，可重新輸入新 IP。
+3. 使用圓盤點按、滑動或長按。用音量加減、滑桿或靜音控制聲音，音量以電視顯示為準。「播放」和「暫停」分開送出。「更多」可以切換輸入來源。實際效果取決於機型、商用管理設定與播放器。
+
+目前只支援有加密遙控、權杖授權和四向按鍵的 Tizen 機型。三星模式沒有電源、語音、文字輸入、App 捷徑、播放狀態、分享點播或鎖定畫面控制。Android 操作方式見 [Android 說明](Android/README.md)。
+
+### Google TV
+
+電視或串流裝置須支援 Android TV Remote Service v2。
 
 1. 讓手機或平板和 Chromecast 連上能彼此通訊的同一個區域網路。開啟 App，允許「區域網路」存取。
 2. 點「選擇電視」，選取電視名稱。找不到時按「重新搜尋」，或輸入 Chromecast 的 IP 位址。
@@ -21,7 +33,7 @@ TVRemote is an open-source native iOS and Android remote for Chromecast with Goo
 
 **離開家又回來時**，把 App 切回前景，會再嘗試連上附近已配對的電視。離線期間仍會保留配對和自訂名稱。若先前在 App 裡手動中斷連線，切回前景會維持離線，可按「重連」恢復。
 
-## 操作與限制
+## Google TV 操作與限制
 
 | 功能 | 操作方式 |
 | --- | --- |
@@ -43,7 +55,7 @@ TVRemote is an open-source native iOS and Android remote for Chromecast with Goo
 
 手機不會發送原廠遙控器的紅外線訊號。若實體遙控器直接控制電視或擴大機，Google TV 可能無法得知它們的音量或靜音狀態。可參考 [Google 音量控制說明](https://support.google.com/chromecast/answer/10094150?hl=zh-Hant)。
 
-## iPhone、iPad 的系統操作
+## Google TV 在 iPhone、iPad 的系統操作
 
 - 在 YouTube 影片點「分享」，從系統分享選單選 TVRemote。首次使用可能要點「更多」。確認目標電視後，選「立即播放」或「加入待播清單」。立即播放會送出這部影片的標準連結，實際開啟由電視決定。待播需要電視正在播放 YouTube，收到清單回報才顯示成功。升級後請先在主程式連線一次。
 - 連線後點「⋯ → 鎖定畫面遙控」。即時動態提供播放／暫停和支援的音量鍵。iOS、iPadOS 18 以上可到控制中心新增 TVRemote 按鈕。開啟後，能拿到手機的人可能也能操作這台電視。系統和鎖定設定仍可能要求驗證。每次最多 8 小時，切換電視、重新配對或手動中斷會結束。也可以從「⋯」提早結束。沒有背景常駐連線。

@@ -22,13 +22,19 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_androidtvremote2._tcp</string>
 		<string>_googlecast._tcp</string>
+		<string>_airplay._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>搜尋同一個 Wi-Fi 上的 Google TV，進行配對、傳送按鍵、同步播放狀態與控制投放中的影片。</string>
+	<string>搜尋並配對同一個 Wi-Fi 上的 Google TV 和三星電視，傳送遙控按鍵，並在支援的裝置同步播放狀態。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。TVRemote 不保存錄音。</string>
 	<key>NSSupportsLiveActivities</key>

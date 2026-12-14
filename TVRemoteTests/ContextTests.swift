@@ -136,3 +136,65 @@ extension ContextTests {
         XCTAssertLessThanOrEqual(timing.volume, .milliseconds(300))
     }
 }
+
+extension ContextTests {
+    func testSamsungIdentitySurvivesAddressChangeAndKeepsShareGoogleOnly() throws {
+        let id = UUID().uuidString
+        func device(_ host: String, allowsArrows: Bool) throws -> Television {
+            let flags = ["remote_fourDirections": allowsArrows ? "true" : "false", "remote_available": "true"]
+            let data = try JSONSerialization.data(withJSONObject: [
+                "device": ["duid": "uuid:" + id, "OS": "Tizen", "name": "TV", "TokenAuthSupport": "true"],
+                "isSupport": String(decoding: try JSONEncoder().encode(flags), as: UTF8.self)
+            ])
+            return try SamsungDevice(data: data, host: host, certificate: Data([1])).tv
+        }
+        let first = try device("192.168.1.8", allowsArrows: true)
+        let moved = try device("10.0.0.9", allowsArrows: true)
+        let google = try XCTUnwrap(Television.manual(first.host))
+        XCTAssertThrowsError(try device(first.host, allowsArrows: false))
+        XCTAssertNotNil(Television.samsungAddress("172.20.10.8"))
+        for invalid in ["localhost", "192.168.1.1:8002", "192.168.0.1/path", "192.168.2.1@fake", "172.32.1.1", "8.8.8.8"] {
+            XCTAssertNil(Television.samsungAddress(invalid))
+        }
+        var library = TVLibrary()
+        library.remember(first)
+        library.rename(first, to: "客廳")
+        XCTAssertNil(library.preferred(nearby: [google]))
+        XCTAssertEqual(library.preferred(nearby: [moved]), moved)
+        library.remember(google)
+        library.remember(moved)
+        XCTAssertEqual(library.name(moved), "客廳")
+        XCTAssertEqual(library.shareTargets.known, [google])
+        XCTAssertEqual(library.shareTargets.name(first), first.name)
+    }
+
+    func testSamsungConsentRequiresExplicitAuthorizationAndSafeToken() throws {
+        func event(_ s: String) throws -> SamsungProtocol.Event {
+            try JSONDecoder().decode(SamsungProtocol.Event.self, from: Data(s.utf8))
+        }
+        let notice = try event(#"{"event":"ms.channel.clientConnect","data":"client"}"#)
+        XCTAssertNil(try notice.authorizedToken(previous: nil))
+        let denied = try event(#"{"event":"ms.channel.unauthorized"}"#)
+        XCTAssertThrowsError(try denied.authorizedToken(previous: "555"))
+        let empty = try event(#"{"event":"ms.channel.connect","data":{}}"#)
+        XCTAssertThrowsError(try empty.authorizedToken(previous: nil))
+        XCTAssertEqual(try empty.authorizedToken(previous: "555"), "555")
+        let grant = try event(#"{"event":"ms.channel.connect","data":{"token":"01234"}}"#)
+        XCTAssertEqual(try grant.authorizedToken(previous: nil), "01234")
+        let invalid = try event(#"{"event":"ms.channel.connect","data":{"token":"1&name=x"}}"#)
+        XCTAssertThrowsError(try invalid.authorizedToken(previous: nil))
+    }
+
+    func testSamsungDirectionalPressAndRelease() throws {
+        for (action, cmd) in [(TVKey.Action.longStart, "Press"), (.longEnd, "Release"), (.tap, "Click")] {
+            let wire = try XCTUnwrap(SamsungProtocol.key(.right, action: action))
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(wire.utf8)) as? [String: Any])
+            let params = try XCTUnwrap(object["params"] as? [String: String])
+            XCTAssertEqual(object["method"] as? String, "ms.remote.control")
+            XCTAssertEqual(params["Cmd"], cmd)
+            XCTAssertEqual(params["DataOfCmd"], "KEY_RIGHT")
+        }
+        XCTAssertNil(SamsungProtocol.key(.playPause, action: .tap))
+        XCTAssertNil(SamsungProtocol.key(.power, action: .tap))
+    }
+}

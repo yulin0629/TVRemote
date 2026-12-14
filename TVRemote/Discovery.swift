@@ -8,6 +8,17 @@ struct Television: Codable, Identifiable, Equatable {
     let host: String
     let port: UInt16
 
+    var samsung: Bool { id.hasPrefix("samsung:") || id.hasPrefix("samsung-ip:") }
+
+    static func samsungAddress(_ value: String) -> Television? {
+        let host = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let address = IPv4Address(host) else { return nil }
+        let b = address.rawValue
+        guard b[0] == 10 || (b[0] == 172 && (16...31).contains(b[1])) ||
+                (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) else { return nil }
+        return Television(id: "samsung-ip:" + host, name: "Samsung · " + host, host: host, port: 8002)
+    }
+
     static func manual(_ value: String) -> Television? {
         let address = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard IPv4Address(address) != nil || IPv6Address(address) != nil else { return nil }
@@ -21,6 +32,16 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     private(set) var problem: String?
     private var browser: NetServiceBrowser?
     private var castBrowser: NetServiceBrowser?
+    private var samsungBrowser: NetServiceBrowser?
+    private var samsungServices: [String: NetService] = [:]
+    var onSamsungHost: ((String, NetService) -> Void)?
+
+    func addSamsung(_ tv: Television, from service: NetService) {
+        guard samsungServices[service.name] === service, tv.samsung else { return }
+        devices.removeAll { $0.id == tv.id || ($0.samsung && $0.host == tv.host) }
+        devices.append(tv)
+    }
+
     private var casts: [String: NetService] = [:]
     var onCastChange: (() -> Void)?
 
@@ -41,12 +62,20 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
         search.delegate = self
         search.searchForServices(ofType: "_androidtvremote2._tcp.", inDomain: "local.")
         let receivers = NetServiceBrowser()
+        let samsung = NetServiceBrowser()
+        samsungBrowser = samsung
+        samsung.delegate = self
+        samsung.searchForServices(ofType: "_airplay._tcp.", inDomain: "local.")
         castBrowser = receivers
         receivers.delegate = self
         receivers.searchForServices(ofType: "_googlecast._tcp.", inDomain: "local.")
     }
 
     func stop() {
+        samsungBrowser?.stop()
+        samsungBrowser = nil
+        samsungServices.values.forEach { $0.stop() }
+        samsungServices.removeAll()
         castBrowser?.stop()
         castBrowser = nil
         casts.values.forEach { $0.stop() }
@@ -60,7 +89,9 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     }
 
     func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
-        if browser === castBrowser {
+        if browser === samsungBrowser {
+            samsungServices[service.name] = service
+        } else if browser === castBrowser {
             casts[service.name] = service
         } else if browser === self.browser {
             pending[service.name] = service
@@ -70,6 +101,14 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     }
 
     func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
+        if browser === samsungBrowser {
+            if let old = samsungServices.removeValue(forKey: service.name) {
+                let ips = samsungAddresses(old)
+                devices.removeAll { $0.samsung && ips.contains($0.host) }
+                old.stop()
+            }
+            return
+        }
         if browser === castBrowser {
             casts.removeValue(forKey: service.name)?.stop()
             onCastChange?()
@@ -77,7 +116,7 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
         }
         guard browser === self.browser else { return }
         pending.removeValue(forKey: service.name)?.stop()
-        devices.removeAll { $0.name == service.name }
+        devices.removeAll { !$0.samsung && $0.name == service.name }
         onCastChange?()
     }
 
@@ -86,7 +125,23 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
         problem = "搜尋失敗，請在「設定」允許區域網路存取後重試。"
     }
 
+    private func samsungAddresses(_ sender: NetService) -> [String] {
+        (sender.addresses ?? []).compactMap { data in
+            guard let ip = CastTarget.ip(data), let address = IPv4Address(ip) else { return nil }
+            return Television.samsungAddress(address.debugDescription)?.host
+        }
+    }
+
     func netServiceDidResolveAddress(_ sender: NetService) {
+        if samsungServices[sender.name] === sender {
+            // AirPlay is only a discovery hint. Probe Tizen exclusively for Samsung advertisements.
+            guard let data = sender.txtRecordData(),
+                  let manufacturer = NetService.dictionary(fromTXTRecord: data)["manufacturer"],
+                  String(decoding: manufacturer, as: UTF8.self).lowercased().hasPrefix("samsung"),
+                  let ip = samsungAddresses(sender).first else { return }
+            onSamsungHost?(ip, sender)
+            return
+        }
         if casts[sender.name] === sender { onCastChange?(); return }
         guard pending[sender.name] === sender, let host = sender.hostName,
               let port = UInt16(exactly: sender.port), port > 0 else { return }

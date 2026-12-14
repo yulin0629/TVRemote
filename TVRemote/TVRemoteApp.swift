@@ -129,6 +129,7 @@ struct RemoteView: View {
 
     private var statusText: String {
         guard remote.online else { return remote.status }
+        if remote.isSamsung { return "已連線 · Samsung" }
         switch remote.voice.state {
         case .waiting: return "等待電視開啟語音…"
         case .listening: return "請說話，點紅鍵結束"
@@ -233,6 +234,16 @@ struct RemoteView: View {
                 youtubeSheet = lounge
             }
             .task(id: lounge.id) { lounge.startIfNeeded() }
+        } else if remote.online && remote.isSamsung {
+            HStack {
+                key(.rewind, "backward.fill", "倒轉")
+                Spacer()
+                key(.play, "play.fill", "播放")
+                Spacer()
+                key(.pause, "pause.fill", "暫停")
+                Spacer()
+                key(.fastForward, "forward.fill", "快轉")
+            }
         } else if netflix && !hasPlayer {
             HStack(spacing: 12) {
                 if canLaunch { shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com") }
@@ -328,7 +339,7 @@ struct RemoteView: View {
 
     private var moreMenu: some View {
         Menu {
-            if remote.online && !hasPlayer {
+            if remote.online && !hasPlayer && !remote.isSamsung {
                 Section("手動控制播放") {
                     if !netflix { Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback) }
                     Button("倒轉", systemImage: "backward.fill") { press(.rewind) }
@@ -341,7 +352,7 @@ struct RemoteView: View {
                 }
                 Button("YouTube 設定", systemImage: "gearshape") { youtubeSheet = lounge }
             }
-            if youtubeInline {
+            if youtubeInline && !remote.isSamsung {
                 Button("收起 YouTube 控制", systemImage: "rectangle.compress.vertical") {
                     youtubeInline = false
                     remote.playback.youtube?.close()
@@ -349,7 +360,7 @@ struct RemoteView: View {
             }
             if remote.quickEnabled {
                 Button("結束鎖定畫面遙控", systemImage: "lock.slash") { remote.toggleQuick() }
-            } else if remote.online {
+            } else if remote.online && !remote.isSamsung {
                 Button("鎖定畫面遙控", systemImage: "lock.rectangle") { quickHelp = true }
             }
             if remote.online {

@@ -14,13 +14,34 @@ import javax.net.ssl.SSLSocket;
 /** One owner per connection. Old sessions cannot write to a newly selected device. */
 final class Remote {
   static final class TV {
-    final String name, host;
+    final String name, host, id, pin;
+    final boolean samsung;
     final int port;
 
     TV(String name, String host, int port) {
       this.name = name;
       this.host = host;
       this.port = port;
+      this.id = name;
+      this.samsung = false;
+      this.pin = null;
+    }
+
+    TV(String name, String host, String id, String pin) {
+      this.name = name;
+      this.host = host;
+      this.id = id;
+      this.pin = pin;
+      this.port = 8002;
+      this.samsung = true;
+    }
+
+    String slot() {
+      return (samsung ? "tizen." : "tv.") + id + ".";
+    }
+
+    String key() {
+      return (samsung ? "s:" : "g:") + id;
     }
   }
 
@@ -30,7 +51,8 @@ final class Remote {
     void showKeyboard(Remote r, String app);
   }
 
-  final TV tv;
+  volatile TV tv;
+  private volatile Samsung samsung;
   private final SharedPreferences prefs;
   private final Listener ui;
   private final Handler main = new Handler(Looper.getMainLooper());
@@ -44,7 +66,7 @@ final class Remote {
   private volatile DataOutputStream out;
   private DataInputStream in;
   private Identity identity;
-  private final String slot;
+  private String slot;
   private final Events log;
   private volatile int voiceId = -1;
   volatile boolean volumeUnavailable, finishing;
@@ -60,7 +82,7 @@ final class Remote {
     this.prefs = prefs;
     this.ui = ui;
     this.log = log;
-    slot = "tv." + tv.name + ".";
+    slot = tv.slot();
   }
 
   void start(boolean renew) {
@@ -68,7 +90,7 @@ final class Remote {
   }
 
   void attachCast(String id) {
-    if (!online || closed || id == null || cast != null) return;
+    if (tv.samsung || !online || closed || id == null || cast != null) return;
     cast = new Cast(this, id);
     cast.start();
   }
@@ -84,6 +106,10 @@ final class Remote {
   }
 
   private void run(boolean renew) {
+    if (tv.samsung) {
+      runSamsung(renew);
+      return;
+    }
     String saved = prefs.getString(slot + "key", null), pin = prefs.getString(slot + "pin", null);
     String temp = null;
     try {
@@ -117,6 +143,61 @@ final class Remote {
                 : (asking || temp != null ? "配對失敗，請確認電視有顯示配對碼" : "連線中斷，請檢查 Wi-Fi 或重新配對"));
     } finally {
       Identity.discard(temp);
+    }
+  }
+
+  private void runSamsung(boolean renew) {
+    try {
+      boolean savedOnly = tv.pin == null && !tv.id.isEmpty() && !renew;
+      TV identified = Samsung.identify(tv.host);
+      if (!tv.id.isEmpty() && !identified.id.equals(tv.id))
+        throw new java.security.cert.CertificateException();
+      if (closed) return;
+      tv = identified;
+      slot = tv.slot();
+      Samsung client =
+          Samsung.open(
+              tv,
+              prefs,
+              renew,
+              savedOnly,
+              new Samsung.Listener() {
+                public void connected() {
+                  synchronized (Remote.this) {
+                    if (closed) return;
+                    features = 2 | 64;
+                    online = true;
+                    prefs
+                        .edit()
+                        .putString("last", tv.key())
+                        .putBoolean("typedLast", true)
+                        .putLong(slot + "seen", System.currentTimeMillis())
+                        .putString(slot + "addr", tv.host)
+                        .putString(slot + "name", tv.name)
+                        .apply();
+                    state("已連線");
+                  }
+                }
+
+                public void failed(String reason) {
+                  fail(reason);
+                }
+              });
+      synchronized (this) {
+        if (closed) return;
+        samsung = client;
+        if (renew || !prefs.contains(slot + "token")) state("請在三星電視上允許 TVRemote");
+        client.connect();
+      }
+      main.postDelayed(
+          () -> {
+            if (!closed && !online) fail("三星電視連線逾時，請重新配對");
+          },
+          60000);
+    } catch (java.security.cert.CertificateException e) {
+      fail("電視身分變更，請確認後重新配對");
+    } catch (Exception e) {
+      fail("請確認三星電視支援加密遙控及 IP 位址正確");
     }
   }
 
@@ -239,7 +320,8 @@ final class Remote {
       online = true;
       prefs
           .edit()
-          .putString("last", tv.name)
+          .putString("last", tv.key())
+          .putBoolean("typedLast", true)
           .putLong(slot + "seen", System.currentTimeMillis())
           .putString(slot + "addr", tv.host)
           .putInt(slot + "port", tv.port)
@@ -273,6 +355,15 @@ final class Remote {
     if (!online) return;
     if (code == 24 || code == 25) timing.adjusting(code, level, SystemClock.elapsedRealtime());
     log.add("點按 · " + label);
+    if (tv.samsung) {
+      try {
+        samsung.press(code);
+        log.add("手機已送出 · " + label);
+      } catch (Exception e) {
+        fail("傳送失敗，請重新連線");
+      }
+      return;
+    }
     send(key(code), label);
   }
 
@@ -403,8 +494,9 @@ final class Remote {
     }
   }
 
-  void close() {
+  synchronized void close() {
     closed = true;
+    if (samsung != null) samsung.stop();
     asking = false;
     online = false;
     pending = false;

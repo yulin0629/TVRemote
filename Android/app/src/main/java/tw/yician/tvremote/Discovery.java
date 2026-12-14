@@ -39,7 +39,64 @@ final class Discovery implements NsdManager.DiscoveryListener {
   final Set<String> present = new HashSet<>();
   final WifiManager.MulticastLock lock;
   Runnable update;
-  boolean running, resolving, failed;
+  volatile boolean running;
+  boolean resolving, failed;
+  private volatile DatagramSocket samsungSocket;
+
+  private void findSamsung() {
+    // Only accept a local sender's own address. Never follow a LOCATION URL.
+    try (DatagramSocket socket = new DatagramSocket()) {
+      samsungSocket = socket;
+      if (!running) return;
+      socket.setSoTimeout(600);
+      byte[] query =
+          ("M-SEARCH * HTTP/1.1\r\n"
+               + "HOST: 239.255.255.250:1900\r\n"
+               + "MAN: \"ssdp:discover\"\r\n"
+               + "MX: 2\r\n"
+               + "ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n")
+              .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+      Set<String> hosts = new HashSet<>();
+      for (int round = 0; running && round < 2; round++) {
+        socket.send(
+            new DatagramPacket(
+                query, query.length, InetAddress.getByName("239.255.255.250"), 1900));
+        long end = SystemClock.elapsedRealtime() + 2500;
+        while (running && SystemClock.elapsedRealtime() < end && hosts.size() < 12) {
+          DatagramPacket packet = new DatagramPacket(new byte[4096], 4096);
+          try {
+            socket.receive(packet);
+          } catch (SocketTimeoutException e) {
+            continue;
+          }
+          String ip = packet.getAddress().getHostAddress();
+          String reply =
+              new String(
+                      packet.getData(),
+                      0,
+                      packet.getLength(),
+                      java.nio.charset.StandardCharsets.US_ASCII)
+                  .toLowerCase(Locale.ROOT);
+          if (!reply.startsWith("http/1.1 200")
+              || !reply.contains("samsung")
+              || !Samsung.local(ip)
+              || !hosts.add(ip)) continue;
+          try {
+            Remote.TV tv = Samsung.identify(ip);
+            main.post(
+                () -> {
+                  if (running) {
+                    found.put(tv.key(), tv);
+                    update.run();
+                  }
+                });
+          } catch (Exception ignored) {
+          }
+        }
+      }
+    } catch (java.io.IOException | SecurityException ignored) {
+    }
+  }
 
   Discovery(Context c, Runnable update) {
     nsd = c.getSystemService(NsdManager.class);
@@ -54,6 +111,7 @@ final class Discovery implements NsdManager.DiscoveryListener {
     try {
       running = true;
       lock.acquire();
+      new Thread(this::findSamsung, "TVRemote SSDP").start();
       nsd.discoverServices("_androidtvremote2._tcp.", NsdManager.PROTOCOL_DNS_SD, this);
       nsd.discoverServices("_googlecast._tcp.", NsdManager.PROTOCOL_DNS_SD, castListener);
     } catch (RuntimeException e) {
@@ -64,6 +122,7 @@ final class Discovery implements NsdManager.DiscoveryListener {
 
   void stop() {
     running = false;
+    if (samsungSocket != null) samsungSocket.close();
     try {
       nsd.stopServiceDiscovery(this);
     } catch (RuntimeException ignored) {
@@ -108,7 +167,7 @@ final class Discovery implements NsdManager.DiscoveryListener {
         () -> {
           if (!running) return;
           present.remove(service.getServiceName());
-          found.remove(service.getServiceName());
+          found.remove("g:" + service.getServiceName());
           update.run();
         });
   }
@@ -155,7 +214,8 @@ final class Discovery implements NsdManager.DiscoveryListener {
                         && present.contains(name)
                         && s.getPort() > 0
                         && s.getPort() < 65536) {
-                      found.put(name, new Remote.TV(name, host.getHostAddress(), s.getPort()));
+                      found.put(
+                          "g:" + name, new Remote.TV(name, host.getHostAddress(), s.getPort()));
                       update.run();
                     }
                     resolving = false;
