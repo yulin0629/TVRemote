@@ -1,5 +1,13 @@
 # 架構與驗證
 
+## 忘記已配對的電視
+
+以儲存的裝置識別碼區分配對，不依自訂名稱刪除。iOS 更新本機清單、分享目的地和鑰匙圈，清掉舊版的 lastTV，並結束該台電視的鎖定畫面遙控。Android 移除該筆 Google TV 的 Keystore 金鑰或三星的加密權杖，保留供其他三星裝置使用的共用加密金鑰。兩平台皆保留附近裝置的搜尋結果。
+
+- iOS 第 28 版在 iPhone 14 Pro 與 iPad Pro 11 吋模擬器各通過 34 項測試。兩台各以隔離的 Google TV 和三星 TLS 接收端跑一輪配對管理。驗證改名、左滑取消、忘記另一台後繼續送出 OK、忘記使用中的電視、重開保持離線。再選取時，Google TV 重新要求配對碼，三星收到未附舊權杖的授權要求。
+- iPhone 模擬器另在測試副本啟用鎖定畫面遙控，忘記電視時檢查鑰匙圈憑證、鎖定畫面授權和分享目的地均已清除。
+- Android 第 5 版以已簽署的 APK 在 Android 15 手機模擬器跑一輪雙接收端測試，涵蓋未搜尋到的裝置、改名、左滑取消、刪除、重啟、重連和重新配對。以上測試未操作實體電視，也未驗證實體手機的鎖定畫面。
+
 ## 三星 Tizen 的連線與驗證
 
 [Swift 實作](../TVRemote/Samsung.swift) 與 [Android 實作](../Android/app/src/main/java/tw/yician/tvremote/Samsung.java) 共用既有遙控操作，按鍵改走三星的本機 WebSocket 服務。協定參考 [SamsungTVWS](https://github.com/xchwarze/samsung-tv-ws-api)。App 不需要在電視端安裝配套程式。

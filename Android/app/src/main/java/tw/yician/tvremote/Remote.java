@@ -40,6 +40,10 @@ final class Remote {
       return (samsung ? "tizen." : "tv.") + id + ".";
     }
 
+    String roomKey() {
+      return (samsung ? "samsung-room." : "room.") + id;
+    }
+
     String key() {
       return (samsung ? "s:" : "g:") + id;
     }
@@ -85,6 +89,12 @@ final class Remote {
     slot = tv.slot();
   }
 
+  boolean matches(TV target) {
+    TV current = tv;
+    return current.key().equals(target.key())
+        || (current.samsung && current.id.isEmpty() && target.samsung && current.host.equals(target.host));
+  }
+
   void start(boolean renew) {
     new Thread(() -> run(renew), "TVRemote connection").start();
   }
@@ -119,10 +129,12 @@ final class Remote {
         temp = identity.alias;
         connect(6467);
         pair();
-        if (closed) return;
         pin = Identity.fingerprint(identity.peer);
-        if (!prefs.edit().putString(slot + "key", temp).putString(slot + "pin", pin).commit())
-          throw new IOException();
+        synchronized (this) {
+          if (closed) return;
+          if (!prefs.edit().putString(slot + "key", temp).putString(slot + "pin", pin).commit())
+            throw new IOException();
+        }
         Identity.discard(saved);
         saved = temp;
         temp = null;
@@ -162,21 +174,9 @@ final class Remote {
               renew,
               savedOnly,
               new Samsung.Listener() {
-                public void connected() {
-                  synchronized (Remote.this) {
-                    if (closed) return;
-                    features = 2 | 64;
-                    online = true;
-                    prefs
-                        .edit()
-                        .putString("last", tv.key())
-                        .putBoolean("typedLast", true)
-                        .putLong(slot + "seen", System.currentTimeMillis())
-                        .putString(slot + "addr", tv.host)
-                        .putString(slot + "name", tv.name)
-                        .apply();
-                    state("已連線");
-                  }
+                public void connected(String sealed) throws IOException {
+                  features = 2 | 64;
+                  remember(sealed);
                 }
 
                 public void failed(String reason) {
@@ -317,16 +317,7 @@ final class Remote {
     if (m.has(40) && !online && (features & 2) != 0) {
       socket.setSoTimeout(0);
       if (configuredAt > 0) timing.startupDelay = SystemClock.elapsedRealtime() - configuredAt;
-      online = true;
-      prefs
-          .edit()
-          .putString("last", tv.key())
-          .putBoolean("typedLast", true)
-          .putLong(slot + "seen", System.currentTimeMillis())
-          .putString(slot + "addr", tv.host)
-          .putInt(slot + "port", tv.port)
-          .apply();
-      state("已連線");
+      remember(null);
     }
     if (m.has(30) && pending && online) {
       int id = m.child(30).get(1);
@@ -485,6 +476,25 @@ final class Remote {
     finishing = false;
     listening = false;
     notifyUI();
+  }
+
+  // Serialize writes with close so late callbacks cannot recreate a forgotten pairing.
+  private synchronized void remember(String sealed) throws IOException {
+    if (closed) return;
+    SharedPreferences.Editor edit =
+        prefs.edit()
+            .putString("last", tv.key())
+            .putBoolean("typedLast", true)
+            .putLong(slot + "seen", System.currentTimeMillis())
+            .putString(slot + "addr", tv.host);
+    if (tv.samsung) edit.putString(slot + "name", tv.name);
+    else edit.putInt(slot + "port", tv.port);
+    if (sealed != null) {
+      if (!edit.putString(slot + "pin", tv.pin).putString(slot + "token", sealed).commit())
+        throw new IOException();
+    } else edit.apply();
+    online = true;
+    state("已連線");
   }
 
   private void fail(String message) {

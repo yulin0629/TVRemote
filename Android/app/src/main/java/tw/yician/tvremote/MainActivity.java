@@ -124,12 +124,12 @@ public final class MainActivity extends Activity implements Remote.Listener {
   }
 
   private String room(Remote.TV tv) {
-    return prefs.getString((tv.samsung ? "samsung-room." : "room.") + tv.id, tv.name);
+    return prefs.getString(tv.roomKey(), tv.name);
   }
 
   private void rename(Remote.TV tv) {
     EditText name = input(tv.name);
-    String key = (tv.samsung ? "samsung-room." : "room.") + tv.id;
+    String key = tv.roomKey();
     name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(32)});
     name.setText(prefs.getString(key, ""));
     name.selectAll();
@@ -147,8 +147,35 @@ public final class MainActivity extends Activity implements Remote.Listener {
                   .putString(key, label.isEmpty() || label.equals(tv.name) ? null : label)
                   .apply();
               refresh(remote);
+              listTVs();
             })
         .show();
+  }
+
+  private void confirmForget(Remote.TV tv) {
+    dialog()
+        .setTitle("忘記此裝置？")
+        .setMessage("將從本機移除「" + room(tv) + "」的配對資料和自訂名稱。下次連線需重新配對。")
+        .setNegativeButton("取消", null)
+        .setPositiveButton("忘記", (dialog, which) -> forget(tv))
+        .show();
+  }
+
+  private void forget(Remote.TV tv) {
+    main.removeCallbacks(restore);
+    if (remote != null && remote.matches(tv)) disconnect();
+    String slot = tv.slot();
+    try {
+      if (!tv.samsung) Identity.remove(prefs.getString(slot + "key", null));
+      SharedPreferences.Editor edit = prefs.edit().remove(tv.roomKey());
+      for (String field : new String[] {"key", "token", "pin", "addr", "name", "port", "seen"})
+        edit.remove(slot + field);
+      if (tv.key().equals(lastKey())) edit.remove("last").remove("typedLast");
+      if (!edit.commit()) throw new java.io.IOException();
+    } catch (Exception e) {
+      toast("未能清除所有配對資料，請再試一次。");
+    }
+    listTVs();
   }
 
   @Override
@@ -833,9 +860,56 @@ public final class MainActivity extends Activity implements Remote.Listener {
     device.setMaxLines(2);
     device.setEllipsize(TextUtils.TruncateAt.END);
     line.addView(device, new LinearLayout.LayoutParams(0, d(64), 1));
-    Button edit = menuButton("改名", () -> rename(tv));
-    edit.setContentDescription("重新命名" + title);
-    line.addView(edit, d(76), d(52));
+    Button edit = new Button(this, null, android.R.attr.borderlessButtonStyle);
+    edit.setText("⋯");
+    edit.setTextSize(25);
+    edit.setTextColor(ink);
+    edit.setContentDescription("管理" + title);
+    edit.setOnClickListener(
+        v -> {
+          PopupMenu menu = new PopupMenu(this, edit);
+          menu.getMenu().add("重新命名").setOnMenuItemClickListener(item -> {
+            rename(tv);
+            return true;
+          });
+          menu.getMenu().add("忘記此裝置").setOnMenuItemClickListener(item -> {
+            confirmForget(tv);
+            return true;
+          });
+          menu.show();
+        });
+    line.addView(edit, d(56), d(52));
+    // Swiping opens the same choices as the menu. Never pair or delete on a swipe.
+    device.setOnTouchListener(
+        new View.OnTouchListener() {
+          float startX, startY;
+          boolean sliding;
+
+          public boolean onTouch(View v, MotionEvent e) {
+            float dx = startX - e.getX();
+            switch (e.getActionMasked()) {
+              case MotionEvent.ACTION_DOWN:
+                startX = e.getX();
+                startY = e.getY();
+                sliding = false;
+                break;
+              case MotionEvent.ACTION_MOVE:
+                if (Math.abs(dx) > ViewConfiguration.get(v.getContext()).getScaledTouchSlop()) {
+                  sliding = true;
+                  v.setPressed(false);
+                }
+                break;
+              case MotionEvent.ACTION_UP:
+                if (dx > d(44) && dx > Math.abs(startY - e.getY())) {
+                  v.setPressed(false);
+                  edit.performClick();
+                  return true;
+                }
+                return sliding;
+            }
+            return false;
+          }
+        });
     list.addView(line, MATCH_PARENT, WRAP_CONTENT);
   }
 
@@ -985,8 +1059,13 @@ public final class MainActivity extends Activity implements Remote.Listener {
 
   void report() {
     Remote r = remote;
-    StringBuilder s =
-        new StringBuilder("TVRemote 1.0 (3) · Android " + android.os.Build.VERSION.SDK_INT + "\n");
+    String version = "";
+    try {
+      android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+      version = " " + info.versionName + " (" + info.getLongVersionCode() + ")";
+    } catch (PackageManager.NameNotFoundException ignored) {
+    }
+    StringBuilder s = new StringBuilder("TVRemote" + version + " · Android " + Build.VERSION.SDK_INT + "\n");
     if (r != null && r.online) {
       s.append("已連線\n");
       if ((r.features & 64) == 0) s.append("電視未提供音量控制");

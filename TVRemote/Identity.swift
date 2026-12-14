@@ -37,12 +37,14 @@ struct RemoteIdentity: Codable {
         return try DER.rsaNumbers(bytes)
     }
 
+    static let service = "TVRemote.v2.identity"
+
     static func load(_ id: String) throws -> RemoteIdentity? {
-        try LocalCredential.read(Self.self, service: "TVRemote.v2.identity", id: id)
+        try LocalCredential.read(Self.self, service: service, id: id)
     }
 
     func save(_ id: String) throws {
-        try LocalCredential.write(self, service: "TVRemote.v2.identity", id: id)
+        try LocalCredential.write(self, service: Self.service, id: id)
     }
 }
 

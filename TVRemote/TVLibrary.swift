@@ -35,6 +35,12 @@ struct TVLibrary: Codable {
     func save(to defaults: UserDefaults = .standard) {
         guard let data = try? JSONEncoder().encode(self) else { return }
         defaults.set(data, forKey: "televisions")
+        defaults.removeObject(forKey: "lastTV")
+    }
+
+    mutating func forget(_ tv: Television) {
+        known.removeAll { $0.id == tv.id }
+        names[tv.id] = nil
     }
 
     mutating func remember(_ tv: Television) {

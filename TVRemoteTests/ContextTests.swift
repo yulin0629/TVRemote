@@ -31,6 +31,35 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(library.name(fresh), fresh.name)
     }
 
+    func testForgetOnlyOneSavedIdentityAcrossMigrationAndRediscovery() throws {
+        let key = "TVRemoteTests-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        let old = Television(id: "first", name: "TV", host: "first", port: 6466)
+        let other = Television(id: "second", name: old.name, host: "second", port: 6466)
+        let samsung = Television(id: "samsung:abc", name: old.name, host: old.host, port: 8002)
+        defaults.set(try JSONEncoder().encode(old), forKey: "lastTV")
+        var library = TVLibrary.load(from: defaults)
+        library.rename(old, to: "客廳")
+        library.remember(other)
+        library.rename(other, to: "書房")
+        library.remember(samsung)
+        library.forget(old)
+        library.save(to: defaults)
+        XCTAssertNil(defaults.data(forKey: "lastTV"))
+        library = TVLibrary.load(from: defaults)
+        XCTAssertEqual(library.known, [samsung, other])
+        XCTAssertEqual(library.name(old), old.name)
+        XCTAssertEqual(library.name(other), "書房")
+        XCTAssertEqual(library.shareTargets.known, [other])
+        XCTAssertNil(library.preferred(nearby: [old]))
+        XCTAssertEqual(library.available([old]), [old])
+        library.forget(samsung)
+        library.forget(other)
+        library.save(to: defaults)
+        XCTAssertTrue(TVLibrary.load(from: defaults).known.isEmpty)
+    }
+
     func testRestoreTriesNewBonjourHostWithoutReplacingTrustedIdentity() throws {
         let saved = Television(id: "first.local.", name: "TV", host: "first.local.", port: 6466)
         let changed = Television(id: "second.local.", name: "TV", host: "second.local.", port: 6466)

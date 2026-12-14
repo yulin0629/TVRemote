@@ -32,6 +32,33 @@ final class Remote {
         saveLibrary()
     }
 
+    func forget(_ tv: Television) {
+        guard library.known.contains(where: { $0.id == tv.id }) else { return }
+        // A delayed foreground restore may still hold this TV as its fallback.
+        restore?.cancel()
+        restore = nil
+        if selected?.id == tv.id {
+            disconnect()
+            selected = nil
+        }
+        var remaining = library
+        remaining.forget(tv)
+        do {
+            if !tv.samsung {
+                try QuickAccess.stopIfPaired(with: tv)
+                if quickID == tv.id { quickID = nil }
+            }
+            try LocalCredential.remove(service: tv.samsung ? SamsungGrant.service : RemoteIdentity.service, id: tv.id)
+            if !tv.samsung { try remaining.share() }
+            library = remaining
+            library.save()
+            error = nil
+        } catch {
+            // Keep the row for a retry even if one of the Keychain updates already succeeded.
+            self.error = "未能清除所有配對資料。請解鎖後再試一次。"
+        }
+    }
+
     private func saveLibrary() {
         library.save()
         do { try library.share() }

@@ -28,10 +28,15 @@ final class Identity extends X509ExtendedKeyManager implements X509TrustManager 
     return ks;
   }
 
+  static void remove(String alias) throws Exception {
+    if (alias == null) return;
+    if (!alias.matches("tvremote[.][0-9a-f-]{36}")) throw new KeyStoreException();
+    store().deleteEntry(alias);
+  }
+
   static void discard(String alias) {
-    if (alias == null || !alias.startsWith("tvremote.")) return;
     try {
-      store().deleteEntry(alias);
+      remove(alias);
     } catch (Exception ignored) {
     }
   }

@@ -21,14 +21,13 @@ import org.json.JSONObject;
 /** A Tizen session uses TV-side approval and a token, never an Android TV client key. */
 final class Samsung extends WebSocketClient {
   interface Listener {
-    void connected();
+    void connected(String sealed) throws IOException;
 
     void failed(String reason);
   }
 
   private static final String SLOT = "tvremote.samsung.aes";
   private final Listener listener;
-  private final SharedPreferences prefs;
   private final String slot, pin, previous;
   private boolean ready;
   private volatile boolean stopped;
@@ -159,10 +158,10 @@ final class Samsung extends WebSocketClient {
       if (!token.matches("[0-9]{1,256}")) throw new IOException();
     }
     if (token == null && savedOnly) throw new IOException();
-    return new Samsung(tv, prefs, token, listener);
+    return new Samsung(tv, token, listener);
   }
 
-  private Samsung(Remote.TV tv, SharedPreferences prefs, String token, Listener listener)
+  private Samsung(Remote.TV tv, String token, Listener listener)
       throws Exception {
     super(
         new URI(
@@ -174,7 +173,6 @@ final class Samsung extends WebSocketClient {
         null,
         6000);
     this.listener = listener;
-    this.prefs = prefs;
     slot = tv.slot();
     pin = Objects.requireNonNull(tv.pin);
     previous = token;
@@ -206,13 +204,8 @@ final class Samsung extends WebSocketClient {
         JSONObject data = m.optJSONObject("data");
         String token = data == null ? previous : data.optString("token", previous);
         if (token == null || !token.matches("[0-9]{1,256}")) throw new IOException();
-        if (!token.equals(previous)) {
-          String sealed = crypt(slot, pin, token, true);
-          if (!prefs.edit().putString(slot + "pin", pin).putString(slot + "token", sealed).commit())
-            throw new IOException();
-        }
+        listener.connected(token.equals(previous) ? null : crypt(slot, pin, token, true));
         ready = true;
-        listener.connected();
       } else if (event.equalsIgnoreCase("ms.channel.timeout")
           || event.equals("ms.channel.unauthorized")) {
         listener.failed("三星電視未允許連線，請選擇重新配對");

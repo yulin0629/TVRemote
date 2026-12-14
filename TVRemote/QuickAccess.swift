@@ -80,6 +80,10 @@ enum QuickAccess {
         }
     }
 
+    static func stopIfPaired(with tv: Television) throws {
+        if try grant()?.tv.id == tv.id { try stop() }
+    }
+
     static func stop() throws {
         try LocalCredential.remove(service: service, id: slot)
         observation?.cancel()

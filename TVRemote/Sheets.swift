@@ -9,9 +9,20 @@ struct DeviceSheet: View {
     @Environment(\.scenePhase) private var phase
     @State private var searchID = 0
     @State private var naming: Television?
+    @State private var forgetting: Television?
     @State private var room = ""
     @State private var code = ""
     @FocusState private var editing: Bool
+
+    @ViewBuilder private func actions(_ tv: Television) -> some View {
+        Button("忘記此裝置", systemImage: "trash") { forgetting = tv }
+            .tint(.red)
+        Button("重新命名", systemImage: "pencil") {
+            let name = remote.library.name(tv)
+            room = name == tv.name ? "" : name
+            naming = tv
+        }.tint(.indigo)
+    }
 
     private func row(_ tv: Television) -> some View {
         let saved = remote.library.known.contains { $0.id == tv.id }
@@ -28,14 +39,16 @@ struct DeviceSheet: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.accessibilityIdentifier("tv-\(tv.name)")
             if saved {
-                Button {
-                    room = name == tv.name ? "" : name
-                    naming = tv
+                Menu {
+                    actions(tv)
                 } label: {
-                    Image(systemName: "pencil").frame(width: 44, height: 44)
-                }.accessibilityLabel("重新命名" + name)
+                    Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                }.accessibilityLabel("管理" + name)
             }
         }.buttonStyle(.borderless)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if saved { actions(tv) }
+        }
     }
 
     var body: some View {
@@ -134,6 +147,13 @@ struct DeviceSheet: View {
                 }
             }
             .sheet(item: $report) { ReportSheet(report: $0) }
+            .alert("忘記此裝置？", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
+                   presenting: forgetting) { tv in
+                Button("忘記", role: .destructive) { remote.forget(tv) }
+                Button("取消", role: .cancel) {}
+            } message: { tv in
+                Text("將從本機移除「\(remote.library.name(tv))」的配對資料和自訂名稱。下次連線需重新配對。")
+            }
             .alert("電視名稱", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }),
                    presenting: naming) { tv in
                 TextField(tv.name, text: $room)
