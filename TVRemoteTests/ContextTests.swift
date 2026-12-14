@@ -2,6 +2,26 @@ import XCTest
 @testable import TVRemote
 
 final class ContextTests: XCTestCase {
+    func testPickerTracksTheConnectionIndependentlyOfDiscovery() {
+        let current = Television(id: "samsung:abc", name: "TV", host: "old", port: 8002)
+        let fresh = Television(id: current.id, name: "TV", host: "new", port: 8002)
+        let saved = Television(id: "one", name: "TV", host: "one", port: 6466)
+        let guest = Television(id: "two", name: "TV", host: "two", port: 6466)
+        var library = TVLibrary()
+        library.remember(current)
+        library.remember(saved)
+        let online = library.choices(nearby: [guest, fresh, saved], connected: current)
+        XCTAssertEqual(online.map(\.tv), [current, saved, guest])
+        XCTAssertEqual(online.map(\.status), [.connected, .paired, .nearby])
+        let refreshing = library.choices(nearby: [], connected: current)
+        XCTAssertEqual(refreshing.map(\.status), [.connected, .missing])
+        let offline = library.choices(nearby: [fresh], connected: nil)
+        XCTAssertEqual(offline.map(\.tv), [fresh, saved])
+        XCTAssertEqual(offline.map(\.status), [.paired, .missing])
+        library.forget(current)
+        XCTAssertEqual(library.choices(nearby: [fresh], connected: nil).map(\.status), [.nearby, .missing])
+    }
+
     func testRoomSelectionAndUpgrade() throws {
         let key = "TVRemoteTests-" + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
@@ -24,7 +44,7 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(library.preferred(nearby: [fresh, other]), other)
         XCTAssertNil(library.preferred(nearby: [nearby]))
         XCTAssertEqual(library.available([nearby, fresh]), [fresh, nearby])
-        XCTAssertEqual(library.otherSaved([nearby, fresh]), [other])
+        XCTAssertEqual(library.choices(nearby: [nearby, fresh], connected: nil).map(\.tv), [fresh, nearby, other])
         library.remember(fresh)
         XCTAssertEqual(library.known, [fresh, other])
         library.rename(fresh, to: " ")
@@ -78,7 +98,7 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(library.known, [candidate])
         XCTAssertEqual(library.name(candidate), "客廳")
         XCTAssertEqual(library.available([changed]), [candidate])
-        XCTAssertTrue(library.otherSaved([changed]).isEmpty)
+        XCTAssertEqual(library.choices(nearby: [changed], connected: nil).map(\.status), [.paired])
         library.remember(other)
         XCTAssertEqual(library.preferred(nearby: [changed]), candidate)
         XCTAssertEqual(library.preferred(nearby: [changed, other]), other)

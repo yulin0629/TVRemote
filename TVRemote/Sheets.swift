@@ -3,20 +3,245 @@ import SwiftUI
 struct DeviceSheet: View {
     let remote: Remote
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .title2) private var titleSize = 25.0
     @State private var report: IssueReport?
+    @State private var help = false
     @State private var address = ""
     @State private var samsung = false
-    @Environment(\.scenePhase) private var phase
     @State private var searchID = 0
+    @State private var searching = true
     @State private var naming: Television?
     @State private var forgetting: Television?
+    @State private var renewing: Television?
     @State private var room = ""
     @State private var code = ""
     @FocusState private var editing: Bool
 
-    @ViewBuilder private func actions(_ tv: Television) -> some View {
-        Button("忘記此裝置", systemImage: "trash") { forgetting = tv }
-            .tint(.red)
+    private var accent: Color {
+        scheme == .dark ? Color(red: 0.29, green: 0.86, blue: 0.78) : Color(red: 0, green: 0.43, blue: 0.4)
+    }
+
+    private var detents: Set<PresentationDetent> {
+        if help || remote.busy || typeSize.isAccessibilitySize { return [.large] }
+        return [.height(empty ? 353 : 390), .large]
+    }
+
+    private var empty: Bool { !remote.online && remote.discovery.devices.isEmpty }
+    private var scanning: Bool { phase == .active && !remote.busy && !help }
+    private var manualTarget: Television? {
+        samsung ? Television.samsungAddress(address) : Television.manual(address)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if remote.busy {
+                pairing
+            } else if help {
+                assistance
+            } else {
+                picker
+            }
+        }
+        .presentationDetents(detents)
+        .presentationBackground(scheme == .dark ? Color(white: 0.105) : Color.white)
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(32)
+        .interactiveDismissDisabled(remote.busy)
+        .sheet(item: $report) { ReportSheet(report: $0) }
+        .alert("重新配對？", isPresented: presented($renewing), presenting: renewing) { tv in
+            Button("重新配對") { remote.connect(tv, pairAgain: true) }
+            Button("取消", role: .cancel) {}
+        } message: { tv in
+            Text("請確認電視是「\(remote.library.name(tv))」。配對成功後才會更新本機的授權。")
+        }
+        .alert("忘記此裝置？", isPresented: presented($forgetting),
+               presenting: forgetting) { tv in
+            Button("忘記", role: .destructive) { remote.forget(tv) }
+            Button("取消", role: .cancel) {}
+        } message: { tv in
+            Text("將從本機移除「\(remote.library.name(tv))」的配對資料和自訂名稱。下次連線需重新配對。")
+        }
+        .alert("電視名稱", isPresented: presented($naming),
+               presenting: naming) { tv in
+            TextField(tv.name, text: $room)
+            Button("儲存") { remote.rename(tv, to: room) }
+            Button("取消", role: .cancel) {}
+        } message: { _ in
+            Text("只更改這台手機或平板上的名稱。留白可恢復原名。")
+        }
+        .task(id: scanning ? searchID : nil) {
+            guard scanning else { return }
+            searching = true
+            async let minimum: Void = Task.sleep(for: .seconds(2))
+            await SamsungSearch.search { @MainActor tv in
+                guard !Task.isCancelled else { return }
+                remote.discovery.addSamsung(tv)
+            }
+            try? await minimum
+            if !Task.isCancelled { searching = false }
+        }
+        .onChange(of: remote.state) { _, state in
+            if state != .code { code = "" }
+        }
+    }
+
+    private func presented(_ target: Binding<Television?>) -> Binding<Bool> {
+        Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } })
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            if help && !remote.busy {
+                Button {
+                    editing = false
+                    help = false
+                } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                }.accessibilityLabel("返回").accessibilityIdentifier("back-to-tvs")
+            }
+            Text(remote.busy ? "連接電視" : help ? "連線協助" : "選擇電視")
+                .font(.system(size: titleSize, weight: .bold)).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if !help && !remote.busy {
+                Button {
+                    remote.discovery.start()
+                    searching = true
+                    searchID += 1
+                } label: {
+                    Image(systemName: "arrow.clockwise").font(.body.weight(.medium))
+                        .symbolEffect(.pulse, isActive: searching)
+                        .frame(width: 44, height: 44)
+                }.accessibilityLabel("重新搜尋")
+            }
+            Button {
+                if remote.busy { remote.disconnect() }
+                dismiss()
+            } label: {
+                Image(systemName: "xmark").font(.body.weight(.semibold))
+                    .frame(width: 39, height: 39).background(.gray.opacity(0.13), in: Circle())
+                    .frame(width: 44, height: 44)
+            }.accessibilityLabel("關閉")
+        }.buttonStyle(.plain).padding(.horizontal, 22).padding(.top, 24).padding(.bottom, 10)
+    }
+
+    @ViewBuilder private var picker: some View {
+        let rows = remote.library.choices(nearby: remote.discovery.devices, connected: remote.online ? remote.selected : nil)
+        List {
+            if let error = remote.error {
+                Text(error).font(.callout).foregroundStyle(.red).listRowSeparator(.hidden)
+            }
+            if empty {
+                searchStatus.listRowSeparator(.hidden)
+            }
+            ForEach(rows) { choice in
+                row(choice)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 26, bottom: 0, trailing: 16))
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
+                    .listRowSeparator(choice.id == rows.last?.id ? .hidden : .visible, edges: .bottom)
+            }
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
+        Divider().padding(.horizontal, 24)
+        Button {
+            help = true
+        } label: {
+            HStack {
+                Text(empty && !searching ? "手動輸入 IP" : "找不到電視？").font(.body.weight(.medium))
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+            }.padding(.horizontal, 26).frame(minHeight: 60).contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(accent).accessibilityIdentifier("connection-help")
+    }
+
+    private var searchStatus: some View {
+        VStack(spacing: 7) {
+            if let problem = remote.discovery.problem {
+                Text(problem).font(.callout)
+                settingsLink
+            } else if searching {
+                ProgressView()
+                Text("正在搜尋附近的電視…").font(.subheadline)
+            } else {
+                Text("附近沒有找到電視").font(.headline)
+                Text("請確認電視已開機，並和手機或平板連上同一個 Wi-Fi 或個人熱點。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }.multilineTextAlignment(.center).padding(.vertical, 12).frame(maxWidth: .infinity)
+    }
+
+    private var settingsLink: some View {
+        Link("開啟設定", destination: URL(string: UIApplication.openSettingsURLString)!)
+    }
+
+    private func row(_ choice: TVLibrary.Choice) -> some View {
+        let tv = choice.tv
+        let name = remote.library.name(tv)
+        let connected = choice.status == .connected
+        let missing = choice.status == .missing
+        let subtitle = switch choice.status {
+        case .connected: "已連線"
+        case .paired: "已配對"
+        case .nearby: tv.samsung ? "Samsung · 點一下配對" : "Google TV · 點一下配對"
+        case .missing: "目前未搜尋到"
+        }
+        return HStack(spacing: 8) {
+            Button {
+                if connected { dismiss() }
+                else if missing { remote.reconnect(tv) }
+                else { remote.connect(tv) }
+            } label: {
+                HStack(spacing: 13) {
+                    Image(systemName: connected ? "tv.fill" : "tv")
+                        .font(.system(size: 20)).foregroundStyle(connected ? accent : .secondary)
+                        .frame(width: 47, height: 47)
+                        .background((connected ? accent : Color.gray).opacity(0.12), in: RoundedRectangle(cornerRadius: 15))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: name).font(.headline).foregroundStyle(.primary.opacity(missing ? 0.72 : 1))
+                            .lineLimit(2)
+                        HStack(spacing: 5) {
+                            if connected { Image(systemName: "checkmark").font(.caption.bold()) }
+                            Text(subtitle).font(.subheadline)
+                        }.foregroundStyle(connected ? accent : .secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if choice.status == .nearby {
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary).frame(width: 44)
+                    }
+                }.padding(.vertical, 10).frame(minHeight: 80).contentShape(Rectangle())
+            }.accessibilityIdentifier("tv-\(tv.name)")
+            if choice.status != .nearby {
+                Menu {
+                    if connected {
+                        Button("中斷連線", systemImage: "link.badge.minus") {
+                            if remote.quickEnabled { remote.toggleQuick() }
+                            remote.disconnect()
+                        }
+                    } else {
+                        Button("重新連線", systemImage: "arrow.clockwise") { remote.reconnect(tv) }
+                    }
+                    Button("重新配對", systemImage: "link") { renewing = tv }
+                    Divider()
+                    manage(tv)
+                } label: {
+                    Image(systemName: "ellipsis").font(.headline).foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel("管理" + name)
+            }
+        }.buttonStyle(.plain)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if choice.status != .nearby { manage(tv) }
+        }
+    }
+
+    @ViewBuilder private func manage(_ tv: Television) -> some View {
+        Button("忘記此裝置", systemImage: "trash") { forgetting = tv }.tint(.red)
         Button("重新命名", systemImage: "pencil") {
             let name = remote.library.name(tv)
             room = name == tv.name ? "" : name
@@ -24,156 +249,57 @@ struct DeviceSheet: View {
         }.tint(.indigo)
     }
 
-    private func row(_ tv: Television) -> some View {
-        let saved = remote.library.known.contains { $0.id == tv.id }
-        let name = remote.library.name(tv)
-        return HStack {
-            Button { remote.connect(tv) } label: {
-                Label {
-                    VStack(alignment: .leading) {
-                        Text(verbatim: name)
-                        if name != tv.name { Text(verbatim: tv.name).font(.caption).foregroundStyle(.secondary) }
-                    }
-                } icon: {
-                    Image(systemName: saved ? "checkmark.circle" : "tv")
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            }.accessibilityIdentifier("tv-\(tv.name)")
-            if saved {
-                Menu {
-                    actions(tv)
-                } label: {
-                    Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
-                }.accessibilityLabel("管理" + name)
+    private var pairing: some View {
+        Form {
+            Section(remote.selected.map(remote.library.name) ?? "電視") {
+                if remote.state == .code {
+                    TextField("電視畫面上的 6 碼", text: $code)
+                        .font(.title2.monospaced()).keyboardType(.asciiCapable)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .focused($editing).accessibilityIdentifier("code")
+                        .onChange(of: code) { _, value in
+                            code = String(value.uppercased().filter { $0.isHexDigit }.prefix(6))
+                        }
+                        .onAppear { editing = true }
+                    Button("確認配對") { remote.submit(code) }.disabled(code.count != 6)
+                } else {
+                    HStack { ProgressView(); Text(remote.status) }
+                }
+                Button("取消連線", role: .cancel) { remote.disconnect() }
             }
-        }.buttonStyle(.borderless)
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            if saved { actions(tv) }
+            if let error = remote.error { Text(error).foregroundStyle(.red) }
         }
     }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                if remote.busy {
-                    Section(remote.selected.map(remote.library.name) ?? "電視") {
-                        if remote.state == .code {
-                            TextField("電視畫面上的 6 碼", text: $code)
-                                .font(.title2.monospaced()).keyboardType(.asciiCapable)
-                                .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                                .focused($editing).accessibilityIdentifier("code")
-                                .onChange(of: code) { _, value in
-                                    code = String(value.uppercased().filter { $0.isHexDigit }.prefix(6))
-                                }
-                                .onAppear { editing = true }
-                            Button("確認配對") { remote.submit(code) }.disabled(code.count != 6)
-                        } else {
-                            HStack { ProgressView(); Text(remote.status) }
-                        }
-                        Button("取消連線", role: .cancel) { remote.disconnect(); code = "" }
-                    }
-                } else {
-                    if let tv = remote.selected {
-                        Section(remote.library.name(tv)) {
-                            if remote.online {
-                                Button("中斷連線") {
-                                    if remote.quickEnabled { remote.toggleQuick() }
-                                    remote.disconnect()
-                                }
-                            } else {
-                                Button("重新連線") { remote.reconnect(tv) }
-                            }
-                            Button("重新配對") { code = ""; remote.connect(tv, pairAgain: true) }
-                        }
-                    }
-                    Section {
-                        ForEach(remote.library.available(remote.discovery.devices), content: row)
-                        if let problem = remote.discovery.problem {
-                            Text(problem)
-                            Link("開啟設定", destination: URL(string: UIApplication.openSettingsURLString)!)
-                        } else if remote.discovery.devices.isEmpty {
-                            HStack { ProgressView(); Text("正在搜尋附近的電視…") }
-                        }
-                        Button("重新搜尋") {
-                            remote.discovery.start()
-                            searchID += 1
-                        }
-                    } header: { Text("區域網路") } footer: {
-                        Text("請連上同一個 Wi-Fi，或讓電視連上這支裝置的個人熱點。找不到電視時，請確認區域網路權限，再點「重新搜尋」。")
-                    }
-                    let others = remote.library.otherSaved(remote.discovery.devices)
-                    if !others.isEmpty {
-                        Section("已記住 · 目前未搜尋到") {
-                            ForEach(others, content: row)
-                        }
-                    }
-                    Section {
-                        Picker("電視類型", selection: $samsung) {
-                            Text("Google TV").tag(false)
-                            Text("Samsung").tag(true)
-                        }.pickerStyle(.segmented).accessibilityIdentifier("tv-brand")
-                        TextField(samsung ? "三星電視的區網 IPv4 位址" : "電視的 IP 位址", text: $address)
-                            .keyboardType(samsung ? .numbersAndPunctuation : .asciiCapable)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            .accessibilityIdentifier("address")
-                        Button("用 IP 連線") {
-                            if let tv = samsung ? Television.samsungAddress(address) : Television.manual(address) {
-                                editing = false
-                                remote.connect(tv)
-                            }
-                        }.disabled((samsung ? Television.samsungAddress(address) : Television.manual(address)) == nil)
-                    } header: { Text("手動連線") } footer: {
-                        if samsung, !address.isEmpty, Television.samsungAddress(address) == nil {
-                            Text("請輸入區域網路的 IPv4 位址，例如 192.168.1.20。")
-                        } else if samsung {
-                            Text("在三星電視的「網路狀態」查看 IP 位址，輸入後請在電視上允許 TVRemote。支援有加密遙控功能的 Tizen 機型。")
-                        }
-                    }
+    private var assistance: some View {
+        Form {
+            if let error = remote.error { Text(error).foregroundStyle(.red) }
+            Section {
+                Picker("電視類型", selection: $samsung) {
+                    Text("Google TV").tag(false)
+                    Text("Samsung").tag(true)
+                }.pickerStyle(.segmented).accessibilityIdentifier("tv-brand")
+                TextField(samsung ? "三星電視的區網 IPv4 位址" : "電視的 IP 位址", text: $address)
+                    .keyboardType(samsung ? .numbersAndPunctuation : .asciiCapable)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($editing).accessibilityIdentifier("address")
+                Button("用 IP 連線") {
+                    guard let target = manualTarget else { return }
+                    editing = false
+                    remote.connect(target)
+                }.disabled(manualTarget == nil)
+            } header: { Text("手動連線") } footer: {
+                if !address.isEmpty && manualTarget == nil {
+                    Text(samsung ? "請輸入區域網路的 IPv4 位址，例如 192.168.1.20。" : "請輸入有效的 IP 位址。")
+                } else if samsung {
+                    Text("在三星電視的「網路狀態」查看 IP 位址，連線時請在電視上允許 TVRemote。")
                 }
-                if let error = remote.error { Text(error).foregroundStyle(.red) }
+            }
+            Section("找不到電視？") {
+                Text("請確認電視已開機，並連上同一個 Wi-Fi 或這部裝置的個人熱點。請在設定中允許 TVRemote 存取區域網路，然後返回清單重新搜尋。")
+                    .font(.callout)
+                settingsLink
                 Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
-                Section {
-                    Text(samsung || remote.isSamsung ? "三星電視以按鍵調整音量，請以電視畫面顯示的音量為準。" : "音量、靜音和電源由 Google TV 處理。若原廠遙控器使用紅外線，請改用電視支援的 HDMI-CEC 或 Chromecast 音量控制。")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle(remote.busy ? "連接電視" : "選擇電視")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("關閉") {
-                        if remote.busy { remote.disconnect() }
-                        dismiss()
-                    }
-                }
-            }
-            .sheet(item: $report) { ReportSheet(report: $0) }
-            .alert("忘記此裝置？", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
-                   presenting: forgetting) { tv in
-                Button("忘記", role: .destructive) { remote.forget(tv) }
-                Button("取消", role: .cancel) {}
-            } message: { tv in
-                Text("將從本機移除「\(remote.library.name(tv))」的配對資料和自訂名稱。下次連線需重新配對。")
-            }
-            .alert("電視名稱", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } }),
-                   presenting: naming) { tv in
-                TextField(tv.name, text: $room)
-                Button("儲存") { remote.rename(tv, to: room) }
-                Button("取消", role: .cancel) {}
-            } message: { _ in
-                Text("只更改這台手機或平板上的名稱。留白可恢復原名。")
-            }
-            .task(id: phase == .active ? searchID : nil) {
-                guard phase == .active, !remote.busy else { return }
-                await SamsungSearch.search { @MainActor tv in
-                    guard !Task.isCancelled else { return }
-                    remote.discovery.addSamsung(tv)
-                }
-            }
-            .interactiveDismissDisabled(remote.busy)
-            .onChange(of: remote.state) { _, new in
-                if new != .code { code = "" }
-                // Cancel discovery when pairing starts. Success dismisses this sheet.
-                if new == .connecting { searchID += 1 }
             }
         }
     }

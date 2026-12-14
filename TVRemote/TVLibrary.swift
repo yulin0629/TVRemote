@@ -92,9 +92,29 @@ struct TVLibrary: Codable {
         return saved + nearby.filter { ($0.samsung || !hosts.contains($0.host.lowercased())) && !ids.contains($0.id) }
     }
 
-    func otherSaved(_ nearby: [Television]) -> [Television] {
-        let ids = Set(available(nearby).map(\.id))
-        return known.filter { !ids.contains($0.id) }
+    struct Choice: Identifiable {
+        enum Status { case connected, paired, nearby, missing }
+        let tv: Television
+        let status: Status
+        var id: String { tv.id }
+    }
+
+    func choices(nearby: [Television], connected: Television?) -> [Choice] {
+        // Discovery can temporarily lose the active TV during a refresh.
+        var result: [Choice] = []
+        var seen = Set<String>()
+        let saved = Set(known.map(\.id))
+        if let connected {
+            result.append(Choice(tv: connected, status: .connected))
+            seen.insert(connected.id)
+        }
+        for tv in available(nearby) where seen.insert(tv.id).inserted {
+            result.append(Choice(tv: tv, status: saved.contains(tv.id) ? .paired : .nearby))
+        }
+        for tv in known where seen.insert(tv.id).inserted {
+            result.append(Choice(tv: tv, status: .missing))
+        }
+        return result
     }
 }
 
