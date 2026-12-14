@@ -4,10 +4,12 @@
 
 [Swift 實作](../TVRemote/Samsung.swift) 與 [Android 實作](../Android/app/src/main/java/tw/yician/tvremote/Samsung.java) 共用既有遙控操作，按鍵改走三星的本機 WebSocket 服務。協定參考 [SamsungTVWS](https://github.com/xchwarze/samsung-tv-ws-api)。App 不需要在電視端安裝配套程式。
 
-- iOS 使用 Bonjour 的三星 AirPlay 廣播作為搜尋提示。只檢查製造商為 Samsung 的紀錄，連線前仍要確認 Tizen 的能力。未申請 [Apple 多點傳送權限](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)，無法依靠 SSDP 找到商用機型。Android 使用 SSDP 搜尋 Samsung MediaRenderer，只向回覆端的區網 IPv4 查詢。兩平台也支援手動輸入區網 IPv4。
+- iOS 保留 Bonjour 的三星 AirPlay 廣播。開啟電視清單或點「重新搜尋」時，[SamsungSearch](../TVRemote/SamsungSearch.swift) 另用 [UPnP 單播 M-SEARCH](https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v1.1.pdf#page=32) 尋找 MediaRenderer。需允許[區域網路存取](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)。不送多點傳送或廣播封包。手機提供熱點時，系統須讓 App 看見該介面且允許與用戶端通訊。
+- 單播只查直接連接的私人 IPv4 子網（/24 到 /30），排除本機、網路位址、廣播、點對點及迴路介面。優先使用小型子網，每次最多兩個介面。只有已詢問的位址回覆符合三星及媒體裝置標頭，才對回覆來源查詢 HTTPS 能力，每個介面最多八台。忽略回覆內的網址。背景、開始連線或關閉清單時取消，搜尋不會傳送授權資料或按鍵。Android 仍以 SSDP 多點傳送搜尋。兩平台都可手動輸入區網 IPv4。
 - 使用 HTTPS 的 8002 連接埠讀取裝置識別碼和遙控能力。首次授權須在電視上允許。只在收到有效的連線回覆後儲存權杖與憑證，日後先比對裝置識別碼和憑證再送出權杖。iOS 存於本機鑰匙圈，Android 使用 Android Keystore 保護的 AES-GCM 金鑰加密。權杖不放進診斷、分享或 Google TV 配對資料。
 - iOS 第 25 版與 Android 第 4 版。iPhone 14 Pro、iPad Pro 11 吋和 Android 15 模擬器各用隔離的 TLS 接收端完成手動配對、15 種按鍵及重啟重連。iPhone 和 Android 換成相同識別碼、不同憑證的接收端後，均在 WebSocket 交握前停止。iPhone 另測拒絕授權，重啟未自行配對。iPhone 與 iPad 各通過 30 項專案測試。
-- 實體 QB65C 透過 SSDP 回覆，沒有觀察到這台電視的 Bonjour 廣播。Mac 測試程式獲得電視授權後完成重連。iPhone 模擬器取得電視名稱與能力，進入等待授權後未獲允許。沒有確認原生 App 在實體電視上的按鍵效果、音量狀態或自動搜尋。隔離測試只驗證傳送內容與狀態轉移。
+- 實體 QB65C 在個人熱點回應 Mac 送出的單播與多點傳送 MediaRenderer 查詢，沒有觀察到這台電視的 Bonjour 廣播。Mac 測試程式取得電視授權後完成重連。使用者確認提供熱點的實體 iPhone 在第 25 版手動輸入 IP 可連上。尚未確認第 26 版在實體 iPhone 自動找到 QB65C 或電視實際執行按鍵。
+- 第 26 版在 iPhone 14 Pro 和 iPad Pro 11 吋模擬器各通過 33 項測試。隔離端到端測試將網路介面和位址限定為本機迴路。接收端同時回覆非三星及重複的三星紀錄。開啟清單與「重新搜尋」各收到一次查詢，畫面只列出一台，點選後才配對。每台模擬器的接收端收到 15 種按鍵，重新啟動只重連一次，再收到右鍵。這項測試不涵蓋實體熱點的介面可見性、無線網路隔離或電視韌體差異。
 
 ## Google TV 從按鍵到電視
 
@@ -24,7 +26,7 @@ iOS App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://gi
 | 已連線 → 中斷／背景 | 關閉通道、清除控制狀態和靜音顯示。進背景前若已連線或正在連線，回前景時嘗試重連。連線失敗可手動重試。 |
 | 已配對電視 → 連線失敗 → 再次回到前景 | 再次優先尋找附近已配對的電視。使用者主動中斷或取消時不自動重試。重連失敗會結束目標電視的鎖定畫面遙控，正常進入背景則保留。 |
 
-[RemoteIdentity](../TVRemote/Identity.swift) 將私鑰、用戶端憑證與固定的電視憑證存入本機 Keychain，限制本機解鎖後存取。[TVLibrary](../TVRemote/TVLibrary.swift) 從舊的 lastTV 匯入最近一台，之後記錄連線成功的電視和本機別名。只用 Bonjour 搜尋結果排序，不讀 Wi-Fi 名稱。iOS 優先比對已知的主機。若沒有符合的主機，只有儲存紀錄和 Bonjour 結果各有一台同名電視時，才嘗試用原有配對連到新位址。通過憑證核對並收到開始訊息才更新位址。原有鑰匙圈識別碼、別名與鎖定操作的到期時間不變。診斷時勿保存配對碼、金鑰或使用者輸入內容。
+[RemoteIdentity](../TVRemote/Identity.swift) 將私鑰、用戶端憑證與固定的電視憑證存入本機 Keychain，限制本機解鎖後存取。[TVLibrary](../TVRemote/TVLibrary.swift) 從舊的 lastTV 匯入最近一台，之後記錄連線成功的電視和本機別名。依附近的搜尋結果排序，不讀 Wi-Fi 名稱。iOS 優先比對已知的主機。若沒有符合的主機，只有儲存紀錄和 Bonjour 結果各有一台同名電視時，才嘗試用原有配對連到新位址。通過憑證核對並收到開始訊息才更新位址。原有鑰匙圈識別碼、別名與鎖定操作的到期時間不變。診斷時勿保存配對碼、金鑰或使用者輸入內容。
 
 ## 鎖定畫面與分享
 

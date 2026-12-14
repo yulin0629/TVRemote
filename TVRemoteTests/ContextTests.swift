@@ -198,3 +198,44 @@ extension ContextTests {
         XCTAssertNil(SamsungProtocol.key(.power, action: .tap))
     }
 }
+
+extension ContextTests {
+    func testSamsungSearchStaysOnSmallDirectPrivateNetworks() throws {
+        let hotspot = try XCTUnwrap(SamsungSearch.LAN(local: 0xac140a01, mask: 0xfffffff0, index: 9))
+        XCTAssertEqual(hotspot.peers, Array(0xac140a02...0xac140a0e))
+        let wifi = try XCTUnwrap(SamsungSearch.LAN(local: 0xc0a80151, mask: 0xffffff00, index: 7))
+        XCTAssertEqual(wifi.peers.count, 253)
+        XCTAssertFalse(wifi.peers.contains(wifi.local))
+        XCTAssertNil(SamsungSearch.LAN(local: 0x0a000008, mask: 0xffff0000, index: 7))
+        XCTAssertNil(SamsungSearch.LAN(local: 0x0a000008, mask: 0xffffffaa, index: 7))
+        XCTAssertNil(SamsungSearch.LAN(local: 0xac200101, mask: 0xffffff00, index: 7))
+        XCTAssertNil(SamsungSearch.LAN(local: 0x7f000001, mask: 0xffffff00, index: 1))
+        XCTAssertNil(SamsungSearch.LAN(local: 0x0a000008, mask: 0xffffff00, index: 0))
+    }
+
+    func testSamsungSearchRequiresMatchingMediaRendererHeaders() {
+        let sample = "HTTP/1.1 200 OK\r\nSERVER: Samsung-Linux/4.1, UPnP/1.0, Samsung_UPnP_SDK/1.0\r\nSt: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
+        func matches(_ s: String) -> Bool { SamsungSearch.isRenderer(Array(s.utf8)[...]) }
+        XCTAssertTrue(matches(sample))
+        XCTAssertFalse(matches(sample.replacingOccurrences(of: "200 OK", with: "404 Not Found")))
+        XCTAssertFalse(matches(sample.replacingOccurrences(of: "MediaRenderer", with: "MediaServer")))
+        XCTAssertFalse(matches(sample.replacingOccurrences(of: "SERVER:", with: "LOCATION:")))
+        XCTAssertFalse(matches(sample.replacingOccurrences(of: "SERVER:", with: "\r\nSERVER:")))
+        XCTAssertFalse(matches(sample + String(repeating: "a", count: 4096)))
+    }
+
+    func testSamsungDiscoveryMergesHintsByIDAndRejectsNonSamsung() throws {
+        let discovery = Discovery()
+        let first = Television(id: "samsung:one", name: "TV", host: "192.168.1.10", port: 8002)
+        let second = Television(id: "samsung:two", name: "TV", host: "192.168.1.11", port: 8002)
+        let moved = Television(id: first.id, name: "TV", host: "192.168.1.12", port: 8002)
+        discovery.addSamsung(first)
+        discovery.addSamsung(first)
+        discovery.addSamsung(second)
+        discovery.addSamsung(moved)
+        discovery.addSamsung(try XCTUnwrap(Television.manual(first.host)))
+        XCTAssertEqual(discovery.devices, [second, moved])
+        discovery.stop()
+        XCTAssertTrue(discovery.devices.isEmpty)
+    }
+}

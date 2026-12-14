@@ -38,6 +38,11 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
 
     func addSamsung(_ tv: Television, from service: NetService) {
         guard samsungServices[service.name] === service, tv.samsung else { return }
+        addSamsung(tv)
+    }
+
+    func addSamsung(_ tv: Television) {
+        guard tv.samsung else { return }
         devices.removeAll { $0.id == tv.id || ($0.samsung && $0.host == tv.host) }
         devices.append(tv)
     }

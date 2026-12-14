@@ -6,6 +6,8 @@ struct DeviceSheet: View {
     @State private var report: IssueReport?
     @State private var address = ""
     @State private var samsung = false
+    @Environment(\.scenePhase) private var phase
+    @State private var searchID = 0
     @State private var naming: Television?
     @State private var room = ""
     @State private var code = ""
@@ -78,9 +80,12 @@ struct DeviceSheet: View {
                         } else if remote.discovery.devices.isEmpty {
                             HStack { ProgressView(); Text("正在搜尋附近的電視…") }
                         }
-                        Button("重新搜尋") { remote.discovery.start() }
+                        Button("重新搜尋") {
+                            remote.discovery.start()
+                            searchID += 1
+                        }
                     } header: { Text("區域網路") } footer: {
-                        Text("請連上與電視相同的 Wi-Fi。找不到三星電視時，請在下方選 Samsung 並輸入 IP 位址。")
+                        Text("請連上同一個 Wi-Fi，或讓電視連上這支裝置的個人熱點。找不到電視時，請確認區域網路權限，再點「重新搜尋」。")
                     }
                     let others = remote.library.otherSaved(remote.discovery.devices)
                     if !others.isEmpty {
@@ -137,8 +142,19 @@ struct DeviceSheet: View {
             } message: { _ in
                 Text("只更改這台手機或平板上的名稱。留白可恢復原名。")
             }
+            .task(id: phase == .active ? searchID : nil) {
+                guard phase == .active, !remote.busy else { return }
+                await SamsungSearch.search { @MainActor tv in
+                    guard !Task.isCancelled else { return }
+                    remote.discovery.addSamsung(tv)
+                }
+            }
             .interactiveDismissDisabled(remote.busy)
-            .onChange(of: remote.state) { _, new in if new != .code { code = "" } }
+            .onChange(of: remote.state) { _, new in
+                if new != .code { code = "" }
+                // Cancel discovery when pairing starts. Success dismisses this sheet.
+                if new == .connecting { searchID += 1 }
+            }
         }
     }
 }
