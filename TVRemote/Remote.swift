@@ -145,11 +145,16 @@ final class Remote {
 
     func suspend() {
         discovery.stop()
-        reconnectWhenActive = online || state == .connecting || restore != nil
+        let retry = reconnectWhenActive || online || state == .connecting || restore != nil
         disconnect()
+        reconnectWhenActive = retry
     }
 
     func disconnect(_ reason: String? = nil) {
+        // Remember a failed saved connection, but respect manual disconnects and pairing cancellations.
+        reconnectWhenActive = reason != nil && (online || state == .connecting)
+            && library.known.contains { $0.id == selected?.id }
+        let endQuick = reason != nil && state == .connecting && quickEnabled
         if reason != nil { diagnostics.record(.connectionError) }
         stopDrift()
         timing = RemoteTiming()
@@ -169,6 +174,8 @@ final class Remote {
         control = ControlSession()
         state = .offline
         error = reason
+        // Suspending closes the sockets normally. Only retire the card after a failed reconnect.
+        if endQuick { toggleQuick() }
     }
 
     func reconnect(_ tv: Television) {
