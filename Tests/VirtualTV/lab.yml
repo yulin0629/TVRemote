@@ -1,0 +1,19 @@
+include: [project.yml]
+targets:
+  VirtualTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [VirtualTests]
+    dependencies:
+      - target: TVRemote
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: org.example.TVRemote.VirtualTests
+      TEST_TARGET_NAME: TVRemote
+schemes:
+  VirtualTV:
+    build:
+      targets:
+        TVRemote: all
+    test:
+      targets: [VirtualTests]

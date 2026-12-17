@@ -1,5 +1,28 @@
 # 架構與驗證
 
+## 切換電視後的 OK 鍵
+
+在 Mac 上準備 Xcode、iPhone 16 模擬器執行環境、Python 3、Node.js 與 npm。已驗證的組合為 Xcode 27.3、iOS 27.3、Python 3.14 和 Node.js 26。從專案根目錄執行以下指令。
+
+```sh
+Tests/VirtualTV/run.py
+```
+
+改動送鍵路徑或測試本身時，用 `Tests/VirtualTV/run.py --verify-faults` 檢查測試能否抓到漏送、重送和送錯台。腳本先跑正常版本，再於暫存副本分別注入三種故障，最後恢復原本的送鍵邏輯重跑。只有 Xcode 回報預期的按鍵紀錄差異才算抓到故障。建置失敗、配對逾時或連接埠衝突都會中斷測試。
+
+[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、18217 四個 TCP 連接埠。每次執行會建立並移除專用模擬器，各案例使用不同的 App 識別碼。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。
+
+| [畫面操作](../Tests/VirtualTV/Flow.swift) | [接收端](../Tests/VirtualTV/receivers.mjs)應觀察到的結果 |
+|---|---|
+| 首次配對 Google TV | 驗證六碼配對證明及控制連線的客戶端憑證，沒有按鍵 |
+| 切到 Samsung，按一次 OK | 首次核發權杖，只新增一筆 `Samsung Click KEY_ENTER` |
+| 切回 Google TV，按一次 OK | 沿用原憑證，只新增一筆 `Google 23 3` |
+| 再切到 Samsung，按一次 OK | 帶回原權杖，只新增一筆 `Samsung Click KEY_ENTER` |
+
+[Remote.swift](../TVRemote/Remote.swift#L188) 負責斷線與切換，[送鍵](../TVRemote/Remote.swift#L385) 依連線選擇通道。每次畫面顯示目標電視且 OK 可用後，比對兩台累計收到的按鍵。點擊後等一秒再比對，下一次按鍵前和 App 結束後再檢查。送錯台的案例刻意保留上一台 Google TV 的連線，將原本要給 Samsung 的 OK 送進該通道。
+
+測試只驗證主畫面按鍵到本機協定接收端的路徑。它不涵蓋觀察時間以外的延遲、鎖定畫面、Android、實際搜尋、電視韌體及螢幕或 HDMI 的反應。重構搜尋或送鍵程式碼時，須一併核對腳本的替換位置。
+
 ## 選擇電視
 
 iOS 第 29 版以實際連線決定第一列和勾號。重新搜尋會清空附近裝置，仍連線的電視不會變成離線或重複出現。未搜尋到的配對紀錄留在清單下方。
