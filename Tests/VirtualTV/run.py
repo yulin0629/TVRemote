@@ -80,40 +80,40 @@ def prepare(work):
 
 def source(case):
     text = (ROOT / "TVRemote/Remote.swift").read_text()
-    tap = "        transmit(key, .tap)\n    }"
+    tap = "    func tap(_ key: TVKey) {\n        transmit(key, .tap)\n    }"
     if case == "doubleUp":
-        return replace_once(text, tap, "        if key == .up { transmit(key, .tap) }\n" + tap)
+        return replace_once(text, tap, "    func tap(_ key: TVKey) {\n        transmit(key, .tap)\n        if key == .up { transmit(key, .tap) }\n    }")
     if case == "swipeOK":
-        guard = "        guard online, [.left, .right, .up, .down].contains(key), steps > 0"
-        return replace_once(text, guard, "        if key == .up { transmit(.ok, .tap) }\n" + guard)
+        guard = "guard isOnline(), [.left, .right, .up, .down].contains(key), steps > 0"
+        return replace_once(text, guard, "if key == .up { transmit(.ok, .tap) }\n        " + guard)
     if case == "noRelease":
         return replace_once(text, "transmit(heldKey, .longEnd)", "return")
     if case in ("queued", "leak"):
-        # Force one pending right step across a switch, even on a slow simulator.
-        # The same task must be cancelled by the picker or disconnect in queued.
-        text = replace_once(text, "        drift = Task { [weak self] in", """        let origin = selected?.id
-        drift = Task { [weak self] in
-            if key == .right {
-                while self?.selected?.id == origin || self?.online != true {
-                    do { try await Task.sleep(for: .milliseconds(10)) } catch { return }
-                }
-            }""")
-        text = replace_once(text, "steps > 0 else { return }", "steps > 0 || key == .right else { return }")
-        text = replace_once(text, "min(steps, 2)", "(key == .right ? 1 : min(steps, 2))")
+        # Delay one rightward coast until after the picker switches TVs.
+        # The queued case must be cancelled. The leak case deliberately keeps it.
+        interval = "let interval = key == .right ? .milliseconds(1500) : self?.navigationDelay(index == 0 ? 650 : 250) ?? .milliseconds(150)"
+        original = "let interval = self?.navigationDelay(index == 0 ? 650 : 250) ?? .milliseconds(150)"
+        text = replace_once(text, original, interval)
         if case == "leak":
             text = replace_once(text, "drift?.cancel()", "// Fault: abandon the handle without cancelling")
-        return text
-    if case not in FAULTS:
+            text = replace_once(text, "guard isOnline(), [.left, .right, .up, .down].contains(key), steps > 0",
+                                "guard isOnline(), [.left, .right, .up, .down].contains(key), steps > 0 || key == .right")
+            text = replace_once(text, "0..<min(steps, 2)", "0..<(key == .right ? 1 : min(steps, 2))")
+            text = replace_once(text, "guard let self, !Task.isCancelled, self.isOnline() else { return }",
+                                "guard let self, !Task.isCancelled else { return }")
         return text
     if case == "wrong":
-        # Keep the previous Google socket alive and actually deliver to it.
+        # Keep the previous Google socket alive and route the new OK to it.
         text = replace_once(text, "private var channel: Channel?",
                             "private var channel: Channel?\n    private var previous: Channel?")
         text = replace_once(text, "channel?.close()",
                             "if online { previous = channel } else { channel?.close() }")
-    inject = {"drop": "return", "duplicate": "transmit(key, .tap)",
-              "wrong": "previous?.send(key.packet); return"}[case]
-    return replace_once(text, tap, "        if key == .ok { " + inject + " }\n" + tap)
+        return replace_once(text, "        input.tap(key)",
+                            "        if key == .ok { previous?.send(key.packet); return }\n        input.tap(key)")
+    if case not in FAULTS:
+        return text
+    inject = {"drop": "return", "duplicate": "transmit(key, .tap)"}[case]
+    return replace_once(text, tap, "    func tap(_ key: TVKey) {\n        if key == .ok { " + inject + " }\n        transmit(key, .tap)\n    }")
 
 
 def run_case(work, device, case):

@@ -1,6 +1,67 @@
 import Foundation
 import Observation
 
+@MainActor
+private final class RemoteInputCoordinator {
+    private let isOnline: () -> Bool
+    private let navigationDelay: (CGFloat) -> Duration
+    private let transmit: (TVKey, TVKey.Action) -> Void
+    private var drift: Task<Void, Never>?
+    private var heldKey: TVKey?
+    private var releaseTimer: Task<Void, Never>?
+
+    init(isOnline: @escaping () -> Bool,
+         navigationDelay: @escaping (CGFloat) -> Duration,
+         transmit: @escaping (TVKey, TVKey.Action) -> Void) {
+        self.isOnline = isOnline
+        self.navigationDelay = navigationDelay
+        self.transmit = transmit
+    }
+
+    func stopDrift() {
+        drift?.cancel()
+        drift = nil
+    }
+
+    func coast(_ key: TVKey, steps: Int, after last: ContinuousClock.Instant) {
+        stopDrift()
+        guard isOnline(), [.left, .right, .up, .down].contains(key), steps > 0 else { return }
+        drift = Task { [weak self] in
+            var when = max(last, .now - .milliseconds(50))
+            for index in 0..<min(steps, 2) {
+                let interval = self?.navigationDelay(index == 0 ? 650 : 250) ?? .milliseconds(150)
+                when += interval
+                do { try await Task.sleep(until: when, clock: .continuous) } catch { return }
+                guard let self, !Task.isCancelled, self.isOnline() else { return }
+                self.transmit(key, .tap)
+            }
+        }
+    }
+
+    func beginHold(_ key: TVKey) {
+        guard isOnline(), [.left, .right, .up, .down].contains(key), heldKey != key else { return }
+        endHold()
+        heldKey = key
+        transmit(key, .longStart)
+        releaseTimer = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            self?.endHold()
+        }
+    }
+
+    func endHold() {
+        guard let heldKey else { return }
+        releaseTimer?.cancel()
+        releaseTimer = nil
+        self.heldKey = nil
+        transmit(heldKey, .longEnd)
+    }
+
+    func tap(_ key: TVKey) {
+        transmit(key, .tap)
+    }
+}
+
 @Observable
 @MainActor
 final class Remote {
@@ -77,29 +138,25 @@ final class Remote {
     }
     private var castTarget: CastTarget?
     @ObservationIgnored private(set) var timing = RemoteTiming()
-    @ObservationIgnored private var drift: Task<Void, Never>?
-    private var heldKey: TVKey?
+    @ObservationIgnored private var inputCoordinator: RemoteInputCoordinator?
 
-    func stopDrift() {
-        drift?.cancel()
-        drift = nil
+    private var input: RemoteInputCoordinator {
+        if let inputCoordinator { return inputCoordinator }
+        let coordinator = RemoteInputCoordinator(
+            isOnline: { [weak self] in self?.online == true },
+            navigationDelay: { [weak self] speed in
+                self?.timing.navigation(speed: speed) ?? .milliseconds(150)
+            },
+            transmit: { [weak self] key, action in self?.transmit(key, action) }
+        )
+        inputCoordinator = coordinator
+        return coordinator
     }
 
+    func stopDrift() { input.stopDrift() }
     func coast(_ key: TVKey, steps: Int, after last: ContinuousClock.Instant) {
-        stopDrift()
-        guard online, [.left, .right, .up, .down].contains(key), steps > 0 else { return }
-        drift = Task { [weak self] in
-            var when = max(last, .now - .milliseconds(50))
-            for index in 0..<min(steps, 2) {
-                let interval = self?.timing.navigation(speed: index == 0 ? 650 : 250) ?? .milliseconds(150)
-                when += interval
-                do { try await Task.sleep(until: when, clock: .continuous) } catch { return }
-                guard let self, !Task.isCancelled, self.online else { return }
-                self.transmit(key, .tap)
-            }
-        }
+        input.coast(key, steps: steps, after: last)
     }
-    @ObservationIgnored private var releaseTimer: Task<Void, Never>?
 
     init() {
         playback.onDiagnostic = { [weak self] event in self?.diagnostics.record(event) }
@@ -393,25 +450,13 @@ final class Remote {
     }
 
     func beginHold(_ key: TVKey) {
-        guard online, [.left, .right, .up, .down].contains(key), heldKey != key else { return }
-        endHold()
+        guard online else { return }
         voice.stop()
-        heldKey = key
         error = nil
-        transmit(key, .longStart)
-        releaseTimer = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(6)) } catch { return }
-            self?.endHold()
-        }
+        input.beginHold(key)
     }
 
-    func endHold() {
-        guard let heldKey else { return }
-        releaseTimer?.cancel()
-        releaseTimer = nil
-        self.heldKey = nil
-        transmit(heldKey, .longEnd)
-    }
+    func endHold() { input.endHold() }
 
     func send(_ key: TVKey) {
         stopDrift()
@@ -419,7 +464,7 @@ final class Remote {
         error = nil
         endHold()
         voice.stop()
-        transmit(key, .tap)
+        input.tap(key)
     }
 
     func launch(_ link: String) {
