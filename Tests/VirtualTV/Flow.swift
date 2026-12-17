@@ -1,7 +1,7 @@
 import XCTest
 
 final class Routing: XCTestCase {
-    @MainActor func testOKAfterSwitch() async throws {
+    @MainActor func testPadAfterSwitch() async throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         func element(_ id: String) -> XCUIElement {
@@ -21,10 +21,33 @@ final class Routing: XCTestCase {
             }
             XCTAssertTrue(element("devices").label.contains(name))
         }
-        func check(_ expected: [String]) async throws {
+        var expected = [String]()
+        func events() async throws -> [String] {
             let data = try await read("events")
-            let actual = try JSONDecoder().decode([String].self, from: data)
+            return try JSONDecoder().decode([String].self, from: data)
+        }
+        func check() async throws {
+            let actual = try await events()
             XCTAssertEqual(actual, expected, "DELIVERY expected=\(expected) received=\(actual)")
+        }
+
+        // The repeat count depends on device speed. Require a nonempty prefix
+        // of taps in the right direction and an exact ending for edge holds.
+        func movement(_ label: String, tap: String, minimum: Int = 1, ending: [String] = []) async throws {
+            let all = try await events()
+            let delta = Array(all.dropFirst(expected.count))
+            let taps = delta.prefix { $0 == tap }
+            XCTAssertTrue(all.starts(with: expected) && taps.count >= minimum &&
+                          Array(delta.dropFirst(taps.count)) == ending,
+                          "\(label) expected \(tap) x\(minimum)+ then \(ending), received \(delta)")
+            expected = all
+        }
+        func drag(_ dx: CGFloat, _ dy: CGFloat, hold: TimeInterval = 0) {
+            let ok = element("dpad-23")
+            let center = ok.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let radius = element("dpad-22").frame.midX - ok.frame.midX
+            let end = center.withOffset(CGVector(dx: dx * radius, dy: dy * radius))
+            center.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: hold)
         }
 
         app.launch()
@@ -38,20 +61,50 @@ final class Routing: XCTestCase {
         XCTAssertTrue(input.waitForNonExistence(timeout: 8))
         await ready("Google Test")
 
-        var expected = [String]()
         let samsung = ("Samsung Test", "Samsung Click KEY_ENTER")
         let google = ("Google Test", "Google 23 3")
-        for (name, key) in [samsung, google, samsung] {
+        for (index, target) in [samsung, google, samsung].enumerated() {
+            let (name, key) = target
             select(name)
             await ready(name)
-            try await check(expected)
+            if index > 0 {
+                // Observe queued input before tapping OK, which itself cancels drift.
+                try await Task.sleep(for: .milliseconds(550))
+                try await movement("SWITCH", tap: index == 1 ? "Samsung Click KEY_RIGHT" : "Google 22 3")
+            }
+            try await check()
             element("dpad-23").tap()
             expected.append(key)
             try await Task.sleep(for: .seconds(1))
-            try await check(expected)
+            try await check()
+            guard index < 2 else { break }
+
+            let started = ContinuousClock.now
+            let directions = [(19, "UP"), (20, "DOWN"), (21, "LEFT"), (22, "RIGHT")]
+            func tap(_ id: Int, _ direction: String) -> String {
+                index == 0 ? "Samsung Click KEY_\(direction)" : "Google \(id) 3"
+            }
+            for (id, direction) in directions {
+                element("dpad-\(id)").tap()
+                expected.append(tap(id, direction))
+                try await check()
+            }
+            element("dpad-21").press(forDuration: 0.95)
+            try await movement("REPEAT", tap: tap(21, "LEFT"), minimum: 2)
+
+            drag(0, -0.9)
+            try await Task.sleep(for: .milliseconds(550))
+            try await movement("SWIPE", tap: tap(19, "UP"))
+
+            drag(0, 1.25, hold: 0.85)
+            let ending = index == 0 ? ["Samsung Press KEY_DOWN", "Samsung Release KEY_DOWN"]
+                                    : ["Google 20 1", "Google 20 2"]
+            try await movement("EDGE", tap: tap(20, "DOWN"), ending: ending)
+            drag(1, 0)
+            print("PAD \(name) \(started.duration(to: .now))")
         }
         app.terminate()
-        try await check(expected)
+        try await check()
     }
 }
 

@@ -17,6 +17,13 @@ FAULTS = {
     "duplicate": '["Samsung Click KEY_ENTER", "Samsung Click KEY_ENTER"]',
     "wrong": '["Google 23 3"]',
 }
+GESTURE_FAULTS = {
+    "doubleUp": ('DELIVERY expected=["Samsung Click KEY_ENTER", "Samsung Click KEY_UP"]',
+                 '"Samsung Click KEY_UP", "Samsung Click KEY_UP"]'),
+    "swipeOK": ("SWIPE expected Samsung Click KEY_UP", "Samsung Click KEY_ENTER"),
+    "noRelease": ("EDGE expected Samsung Click KEY_DOWN", '"Samsung Press KEY_DOWN"]'),
+    "leak": ("SWITCH expected Samsung Click KEY_RIGHT", "Google 22 3"),
+}
 
 
 def replace_once(text, old, new):
@@ -73,6 +80,29 @@ def prepare(work):
 
 def source(case):
     text = (ROOT / "TVRemote/Remote.swift").read_text()
+    tap = "        transmit(key, .tap)\n    }"
+    if case == "doubleUp":
+        return replace_once(text, tap, "        if key == .up { transmit(key, .tap) }\n" + tap)
+    if case == "swipeOK":
+        guard = "        guard online, [.left, .right, .up, .down].contains(key), steps > 0"
+        return replace_once(text, guard, "        if key == .up { transmit(.ok, .tap) }\n" + guard)
+    if case == "noRelease":
+        return replace_once(text, "transmit(heldKey, .longEnd)", "return")
+    if case in ("queued", "leak"):
+        # Force one pending right step across a switch, even on a slow simulator.
+        # The same task must be cancelled by the picker or disconnect in queued.
+        text = replace_once(text, "        drift = Task { [weak self] in", """        let origin = selected?.id
+        drift = Task { [weak self] in
+            if key == .right {
+                while self?.selected?.id == origin || self?.online != true {
+                    do { try await Task.sleep(for: .milliseconds(10)) } catch { return }
+                }
+            }""")
+        text = replace_once(text, "steps > 0 else { return }", "steps > 0 || key == .right else { return }")
+        text = replace_once(text, "min(steps, 2)", "(key == .right ? 1 : min(steps, 2))")
+        if case == "leak":
+            text = replace_once(text, "drift?.cancel()", "// Fault: abandon the handle without cancelling")
+        return text
     if case not in FAULTS:
         return text
     if case == "wrong":
@@ -83,7 +113,6 @@ def source(case):
                             "if online { previous = channel } else { channel?.close() }")
     inject = {"drop": "return", "duplicate": "transmit(key, .tap)",
               "wrong": "previous?.send(key.packet); return"}[case]
-    tap = "        transmit(key, .tap)\n    }"
     return replace_once(text, tap, "        if key == .ok { " + inject + " }\n" + tap)
 
 
@@ -115,10 +144,12 @@ def run_case(work, device, case):
                 if report.returncode == 0:
                     summary = json.loads(report.stdout)
             failures = summary.get("testFailures", [])
-            if case in FAULTS:
-                marker = f"DELIVERY expected={FIRST} received={FAULTS[case]}"
+            if case in FAULTS or case in GESTURE_FAULTS:
+                parts = ((f"DELIVERY expected={FIRST} received={FAULTS[case]}",)
+                         if case in FAULTS else GESTURE_FAULTS[case])
+                marker = failures[0]["failureText"] if failures else "missing failure"
                 ok = (result.returncode == 65 and len(failures) == 1
-                      and marker in failures[0]["failureText"])
+                      and all(part in marker for part in parts))
             else:
                 marker = "one passing routing test"
                 ok = result.returncode == 0 and summary.get("passedTests") == 1
@@ -146,7 +177,7 @@ def main():
             sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=150)
             run_case(work, device, "baseline")
             if args.verify_faults:
-                for case in [*FAULTS, "restored"]:
+                for case in [*FAULTS, "queued", *GESTURE_FAULTS, "restored"]:
                     run_case(work, device, case)
         finally:
             sp.run(sim + ["delete", device], check=True)

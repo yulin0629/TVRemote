@@ -95,7 +95,7 @@ TVREMOTE_BUNDLE_ID = com.example.yourname.TVRemote
 xcodebuild -project TVRemote.xcodeproj -scheme TVRemote -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO test
 ```
 
-要驗證切換電視後的 OK 鍵，執行 `Tests/VirtualTV/run.py`。這組 [雙接收端測試](docs/verification.md#切換電視後的-ok-鍵) 使用獨立的 iPhone 模擬器，不需要實體電視。
+要驗證圓盤手勢和切換電視後的按鍵，執行 `Tests/VirtualTV/run.py`。這組 [雙接收端測試](docs/verification.md#圓盤手勢與切換電視) 使用獨立的 iPhone 模擬器，不需要實體電視。
 
 修改建置設定、來源清單或 Info.plist 時，先編輯 [project.yml](project.yml)，再以 XcodeGen 2.49.1 執行 `xcodegen generate`，一併檢查產生的專案與 plist 差異。
 
