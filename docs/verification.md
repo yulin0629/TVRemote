@@ -1,5 +1,7 @@
 # 架構與驗證
 
+開始任何架構重構前，先執行[重構前驗證門檻](refactor-verification.md)。它會固定目前版本的可觀察行為，重構後必須用同一支腳本重跑比較。
+
 ## 圓盤手勢與切換電視
 
 在 Mac 上準備 Xcode、iPhone 16 模擬器執行環境、Python 3、Node.js 與 npm。已驗證的組合為 Xcode 27.3、iOS 27.3、Python 3.14 和 Node.js 26。從專案根目錄執行以下指令。
