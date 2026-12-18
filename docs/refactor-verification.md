@@ -1,4 +1,4 @@
-# 重構前驗證
+# 重構前後的驗證
 
 重構前後在相同環境執行 [完整檢查](../Tests/verify-before-refactor.sh)。日常修改可單跑受影響的測試。比對接收端收到的按鍵、目的地、配對次數及畫面狀態。測試數量無法代表這些行為的涵蓋率。
 
@@ -8,13 +8,19 @@ Tests/verify-before-refactor.sh
 
 需要 Xcode、iPhone 17 與 iPad (A16) 模擬器、[Android 建置環境](../Android/README.md#建置)（含 ANDROID_HOME）、Node.js、Python 3.9 以上及[虛擬電視環境](verification.md#圓盤手勢與切換電視)。腳本遇到第一個失敗就停下。它會檢查 Git 相對 HEAD 的差異格式、Python 語法，接著執行以下測試。
 
+## 如何比對兩版
+
+先固定原版提交、模擬器型號及系統版本，再以同一個接收端和操作序列測試修改版。比較接收端解出的目的地、按鍵、按下與放開順序，以及重新啟動時的授權次數。若要量測連按節奏，使用接收端的單調時鐘。個別間隔受模擬器排程影響，無法推算實體電視的畫面延遲。
+
 日常調整遙控行為時可單跑 `Tests/VirtualTV/run.py`。重構前後保留相同的操作和接收條件，兩版都必須通過。連按次數受排程影響，只比較方向、次數下限與放開事件。完整檢查才會額外修改暫存副本來注入故障。如果搬移程式碼導致找不到替換位置，先核對正常路徑，再更新故障注入位置。
 
 | 風險 | 測試與通過條件 |
 |---|---|
 | 取消、換憑證或忘記後意外重連 | [testLifecycle](../Tests/VirtualTV/Flow.swift) 輸錯碼、取消再回前景後，控制連線為零。重試成功後在同位址換憑證，須停用 OK，接收端沒有新增控制連線或按鍵。換回原憑證、回前景及冷啟動後沿用配對。手動中斷後回前景觀察 1.5 秒沒有重連。忘記後重開再選，必須重新取得配對碼。 |
 | 按鍵送錯或畫面與回報不同步 | Google TV 滑桿輕點不送鍵，加減鍵與雙向滑動各使音量 12 → 13 → 12，靜音再解除。比對畫面與接收端紀錄。另核對鍵盤文字、Netflix 捷徑及無播放資訊時的切換鍵。兩品牌都驗證返回、首頁、音量、靜音和輸入來源。三星另驗播放及暫停。 |
-| 跳轉時套用舊狀態 | [Cast 測試](../TVRemoteTests/ProtocolTests.swift#L297) 注入暫停、舊位置、緩衝及到達目標等回報。核對 30 → 70 → 10 秒與換片後忽略前一段影片的拖曳。僅測狀態處理，未連 Cast 服務。 |
+| 鍵盤送到舊欄位 | [共用封包](../TVRemoteTests/Keyboard.tsv) 每行是電視訊息與輸入 a 的預期回覆，兩欄以 Tab 隔開。Swift 與 Java 各用同一個工作階段依序重播，比對完整回覆。包含連續批次、焦點優先、欄位更新、焦點清空和明確的零值。 |
+| 換片後仍顯示原本的倍速 | 兩平台重複送出相同影片，再換片及送出舊影片回報。重複快照保留倍速，換片時清除。明確標示其他影片的回報不能覆蓋當前影片。Android 需另跑下方模擬器檢查。 |
+| 跳轉時套用舊狀態 | [Cast 測試](../TVRemoteTests/ProtocolTests.swift) 注入暫停、舊位置、緩衝及到達目標等回報。核對 30 → 70 → 10 秒與換片後忽略前一段影片的拖曳。僅測狀態處理，未連 Cast 服務。 |
 | 提早開放操作 | [testControlOrdering](../TVRemoteTests/ProtocolTests.swift) 直接餵給 Swift 控制工作階段協商、啟動及心跳三種訊息。窮舉長度五的 243 組順序並檢查每個前綴。必須先協商按鍵能力，再收到啟動訊息。另測沒有按鍵能力的回覆。 |
 | 舊語音混進下一次搜尋 | 同檔的 testVoiceRetryIgnoresCancelledCapture 讓兩次搜尋使用相同的電視工作階段編號。前一次的音訊與中斷通知都不能影響本次。本次音訊須能送出，中斷後回到閒置。使用合成樣本。 |
 | 切台後送錯目的地、按鍵漏送或重複 | [雙接收端流程](verification.md#圓盤手勢與切換電視) 解碼 Google TV 和三星的累計按鍵。七種故障須在指定斷言失敗。原版、延遲慣性但保留取消機制、還原版須通過。 |
@@ -26,13 +32,17 @@ Tests/verify-before-refactor.sh
 
 | 狀態轉移 | 有效條件與實作 |
 |---|---|
-| 配對 → 等待輸入 → 驗證 → 控制連線 | [Remote](../TVRemote/Remote.swift#L400) 驗證回覆順序。正確回覆 41 才寫入身分。起始連線還要通過[憑證比對](../TVRemote/Channel.swift#L68)及[按鍵協商](../TVRemote/Wire.swift#L206)。 |
-| 取消 → 同台重試 | [金鑰產生完成](../TVRemote/Remote.swift#L324)須檢查取消。[通道關閉](../TVRemote/Channel.swift#L112)後不處理舊訊息。 |
-| 進背景 → 離線 → 回前景 | [恢復規則](../TVRemote/Remote.swift#L217)區分連線中、已連線、等待恢復及手動中斷。只用已儲存的身分自動重連。[忘記裝置](../TVRemote/Remote.swift#L96)會取消仍在等待的重連。 |
-| 拖曳 → 等待回報 → 確認或換片 | [送出前](../TVRemote/CastPlayback.swift#L188)比對工作階段和片長。[處理回報](../TVRemote/CastPlayback.swift#L306)時，舊位置或同片緩衝不能冒充已抵達目標。 |
-| 收音 → 停止 → 同編號重開 | [語音輸入](../TVRemote/VoiceSearch.swift#L83)核對本機請求代次及電視工作階段。 |
+| 配對 → 等待輸入 → 驗證 → 控制連線 | [PairingHandshake](../TVRemote/PairingHandshake.swift) 檢查回覆順序。送出證明且收到回覆 41 後，[Remote](../TVRemote/Remote.swift) 才寫入身分。起始連線還要通過[憑證比對](../TVRemote/Channel.swift)及[按鍵協商](../TVRemote/Wire.swift)。 |
+| 取消 → 同台重試 | [金鑰產生完成](../TVRemote/Remote.swift)須檢查取消。[通道關閉](../TVRemote/Channel.swift)後不處理舊訊息。 |
+| 進背景 → 離線 → 回前景 | [恢復規則](../TVRemote/Remote.swift)區分連線中、已連線、等待恢復及手動中斷。只用已儲存的身分自動重連。[忘記裝置](../TVRemote/PairedDevices.swift)會取消仍在等待的重連。 |
+| 拖曳 → 等待回報 → 確認或換片 | [送出前](../TVRemote/CastPlayback.swift)比對工作階段和片長。[處理回報](../TVRemote/CastPlayback.swift)時，舊位置或同片緩衝不能冒充已抵達目標。 |
+| 收音 → 停止 → 同編號重開 | [語音輸入](../TVRemote/VoiceSearch.swift)核對本機請求代次及電視工作階段。 |
 
-完整腳本不執行 Lean。單台 Google TV 模型把金鑰及通道取消抽象成遞增的代次，把握手和儲存成功視為事件前提。形式證明只涵蓋模型，未證明 Swift 與模型等價、網路最終恢復、跨裝置選擇或實際 Keychain 寫入。若修改上述條件，須重新對照實作。
+## 依修改範圍額外執行
+
+- 變更 Google TV 配對時，另執行 `lean Tests/Pairing.lean`（已用 Lean 4.37.1 驗證）。[模型](../Tests/Pairing.lean) 限單一 TLS 連線，假設封包版本、狀態與本機證明已驗證。任意長度的事件序列中，只有依序收到 11、20、31，送出證明，再收到 41 才能完成。取消、重送或亂序都不能完成。Swift 的 `testPairingRefusesEarlyOrReplayedApproval` 對照實作。模型未涵蓋金鑰、非同步取消競爭或 Swift 與 Lean 的等價性。
+- 變更 Android 播放或重連時，在專用模擬器執行 [check-speed.sh](../Android/tests/check-speed.sh)。檢查播放工作階段、直播、廣告、換片、重試和舊連線失效。測試直接觸發重試回呼，未量測排程時間。另在隔離的接收端中斷 Cast，保持 Google TV 遙控連線，確認播放資訊能恢復。切台或中斷後，先前的重試不得搶回連線。
+- 變更裝置儲存時，使用已配對環境的暫時複本或專用測試裝置。覆蓋安裝後冷啟動兩次，檢查是否無須配對即可讀到電視狀態。刪除一台虛擬裝置後重開，其他配對仍須有效。
 
 [GitHub 工作流程](../.github/workflows/ios.yml) 在 Ubuntu 建置測試 APK、執行 Android 主機測試及本機診斷服務測試，同時在 macOS 執行兩種 iOS 模擬器的專案測試。虛擬電視及變異測試留在本機完整檢查。另查當次提交的 CodeQL 結果。
 

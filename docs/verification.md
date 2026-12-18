@@ -2,6 +2,14 @@
 
 開始任何架構重構前，先執行[重構前驗證門檻](refactor-verification.md)。它會固定目前版本的可觀察行為，重構後必須用同一支腳本重跑比較。
 
+## 程式碼分工
+
+| 行為 | iPhone 與 iPad | Android |
+|---|---|---|
+| 管理電視與恢復連線 | [PairedDevices](../TVRemote/PairedDevices.swift) 管理配對清單、延遲重連及延伸功能授權。[TVLibrary](../TVRemote/TVLibrary.swift) 比對附近裝置。 | [TVLibrary](../Android/app/src/main/java/tw/yician/tvremote/TVLibrary.java) 讀寫配對索引及名稱。[DevicePicker](../Android/app/src/main/java/tw/yician/tvremote/DevicePicker.java) 負責選單。 |
+| 配對與按鍵 | [Remote](../TVRemote/Remote.swift) 管理目前連線和輸入。[PairingHandshake](../TVRemote/PairingHandshake.swift) 判定下一個合法回覆。 | [Remote](../Android/app/src/main/java/tw/yician/tvremote/Remote.java) 管理連線、送出佇列和 Cast 重試。鍵盤計數器由 Wire.Keyboard 同步。 |
+| YouTube | [YouTubeLounge](../TVRemote/YouTubeLounge.swift) 維護工作階段，YouTubeSheet 顯示控制項。 | [Lounge](../Android/app/src/main/java/tw/yician/tvremote/Lounge.java) 處理網路和影片狀態。[LoungePanel](../Android/app/src/main/java/tw/yician/tvremote/LoungePanel.java) 更新面板及操作列。 |
+
 ## 圓盤手勢與切換電視
 
 在 Mac 上準備 Xcode、iPhone 16 模擬器執行環境、Python 3、Node.js 與 npm。已驗證的組合為 Xcode 27.3、iOS 27.3、Python 3.14 和 Node.js 26。從專案根目錄執行以下指令。
@@ -31,7 +39,7 @@ Tests/VirtualTV/run.py
 | 從 OK 滑到底部邊緣，停住再放開 | 向下短按後，恰好一組同方向的按下和放開。Samsung 為 `Press`、`Release`，Google TV 為動作 1、2 |
 | 從 OK 向右甩動後切台 | 只允許原電視收到向右短按，下一台按 OK 前不得收到方向鍵 |
 
-[慣性](../TVRemote/Remote.swift#L88) 可能在選單開啟前就結束。故障驗證另用兩個相同時序的副本，讓一步向右的慣性等到另一台連線。[開啟選單](../TVRemote/TVRemoteApp.swift#L85) 或[中斷連線](../TVRemote/Remote.swift#L188) 應取消這一步。`queued` 保留取消機制，必須通過。`leak` 故意略過取消，必須抓到另一台收到向右指令。故障副本把慣性延遲到 1.5 秒，兩者都在切台完成後觀察 550 毫秒再按 OK，避免 OK 本身取消慣性。
+[慣性](../TVRemote/Remote.swift#L26) 可能在選單開啟前就結束。故障驗證另用兩個相同時序的副本，讓一步向右的慣性等到另一台連線。[開啟選單](../TVRemote/TVRemoteApp.swift#L85) 或[中斷連線](../TVRemote/Remote.swift#L213) 應取消這一步。`queued` 保留取消機制，必須通過。`leak` 故意略過取消，必須抓到另一台收到向右指令。故障副本把慣性延遲到 1.5 秒，兩者都在切台完成後觀察 550 毫秒再按 OK，避免 OK 本身取消慣性。
 
 狀態轉移的所有權集中在 [RemoteInputCoordinator](../TVRemote/Remote.swift#L5)：
 
