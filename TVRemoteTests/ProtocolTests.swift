@@ -288,13 +288,48 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
     }
 
+    private func message(_ source: String, _ namespace: String, _ body: [String: Any]) throws -> Message {
+        let payload = try JSONSerialization.data(withJSONObject: body)
+        return try Message(Wire.string(2, source) + Wire.string(4, namespace) + Wire.bytes(6, payload))
+    }
+
+    @MainActor
+    func testSeekWaitsForMatchingPositionAndDiscardsOldSession() throws {
+        let playback = CastPlayback()
+        defer { playback.close() }
+        let app: [String: Any] = ["transportId": "video", "namespaces": [["name": CastWire.media]]]
+        playback.handle(try message("receiver-0", CastWire.receiver, [
+            "type": "RECEIVER_STATUS", "status": ["applications": [app]]
+        ]))
+        func report(_ time: Int, session: Int = 5, state: String = "PAUSED") throws {
+            let status: [String: Any] = ["mediaSessionId": session, "playerState": state, "currentTime": time,
+                "media": ["streamType": "BUFFERED", "duration": 90], "supportedMediaCommands": 3]
+            playback.handle(try message("video", CastWire.media, ["type": "MEDIA_STATUS", "status": [status]]))
+        }
+        try report(30)
+        for target in [70, 10] {
+            let before = try XCTUnwrap(playback.position)
+            playback.seek(Double(target), from: before)
+            try report(Int(before.seconds))
+            try report(Int(before.seconds), state: "BUFFERING")
+            XCTAssertEqual(playback.seekTarget, Double(target))
+            try report(target)
+            XCTAssertNil(playback.seekTarget)
+            XCTAssertEqual(playback.position?.current, Double(target))
+            XCTAssertEqual(playback.playing, false)
+        }
+        let old = try XCTUnwrap(playback.position)
+        playback.seek(40, from: old)
+        XCTAssertEqual(playback.seekTarget, 40)
+        try report(0, session: 6)
+        XCTAssertNil(playback.seekTarget)
+        playback.seek(50, from: old)
+        XCTAssertNil(playback.seekTarget)
+    }
+
     @MainActor
     func testSwitchingAppsDiscardsLateYouTubeStatus() async throws {
         let playback = CastPlayback()
-        func message(_ source: String, _ namespace: String, _ body: [String: Any]) throws -> Message {
-            let payload = try JSONSerialization.data(withJSONObject: body)
-            return try Message(Wire.string(2, source) + Wire.string(4, namespace) + Wire.bytes(6, payload))
-        }
         let app: [String: Any] = ["displayName": "YouTube", "transportId": "video",
                                   "namespaces": [["name": CastWire.media], ["name": CastWire.youtube]]]
         let receiver = try message("receiver-0", CastWire.receiver, [

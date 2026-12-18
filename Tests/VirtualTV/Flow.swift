@@ -4,9 +4,9 @@ final class Routing: XCTestCase {
     @MainActor func testLifecycle() async throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        func item(_ id: String) -> XCUIElement {
+        func item(_ id: String, line: UInt = #line) -> XCUIElement {
             let element = app.descendants(matching: .any)[id].firstMatch
-            XCTAssertTrue(element.waitForExistence(timeout: 8), id)
+            XCTAssertTrue(element.exists || element.waitForExistence(timeout: 8), id, line: line)
             return element
         }
         func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
@@ -20,6 +20,15 @@ final class Routing: XCTestCase {
             XCUIDevice.shared.press(.home)
             XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
             app.activate()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+            let devices = app.buttons["devices"]
+            XCTAssertTrue(devices.waitForExistence(timeout: 5) && devices.isHittable)
+        }
+        func pin(_ name: String) async throws {
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:18217/pin/" + name)!)
+            request.httpMethod = "POST"
+            let (data, _) = try await URLSession.shared.data(for: request)
+            XCTAssertEqual(String(decoding: data, as: UTF8.self), name)
         }
         func ready() async {
             let enabled = NSPredicate(format: "enabled == true")
@@ -41,7 +50,10 @@ final class Routing: XCTestCase {
         XCTAssertTrue(item("配對碼不符，請核對電視上的 6 碼。").exists)
         try await check(1, 0)
         item("取消連線").tap()
-        item("關閉").tap()
+        XCTAssertTrue(input.waitForNonExistence(timeout: 5))
+        let close = item("關閉")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         foreground()
         XCTAssertFalse(item("dpad-23").isEnabled)
         try await check(1, 0)
@@ -56,6 +68,12 @@ final class Routing: XCTestCase {
         item("確認配對").tap()
         await ready()
         try await check(2, 1)
+        try await pin("other")
+        foreground()
+        XCTAssertTrue(item("電視身分已變更，請確認裝置後重新配對。").exists)
+        XCTAssertFalse(item("dpad-23").isEnabled)
+        try await check(2, 1)
+        try await pin("original")
         foreground()
         await ready()
         try await check(2, 2)
@@ -64,14 +82,73 @@ final class Routing: XCTestCase {
         await ready()
         try await check(2, 3)
         item("dpad-23").tap()
+        var keys = ["Google 23 3"]
+        func volume(_ value: String) async {
+            let slider = item("volume-slider")
+            if slider.value as? String == value { return }
+            let match = NSPredicate(format: "value == %@", value)
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: match, object: slider)], timeout: 5)
+        }
+        let original = "音量 12，最高 25"
+        let higher = "音量 13，最高 25"
+        await volume(original)
+        item("volume-slider").tap()
+        try await check(2, 3, keys: keys)
+        for (label, code, feedback) in [("提高音量", 24, higher), ("降低音量", 25, original),
+                                       ("靜音", 164, "靜音"), ("取消靜音", 164, original)] {
+            item(label).tap()
+            keys.append("Google \(code) 3")
+            await volume(feedback)
+            try await check(2, 3, keys: keys)
+        }
+        // One notch in each direction, away from the current thumb.
+        for (delta, code, feedback) in [(1.0, 24, higher), (-1.0, 25, original)] {
+            let slider = item("volume-slider")
+            let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: delta * slider.frame.width / 25, dy: 0))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            keys.append("Google \(code) 3")
+            await volume(feedback)
+            try await check(2, 3, keys: keys)
+        }
+        item("鍵盤").tap()
+        let field = item("輸入文字")
+        field.tap()
+        field.typeText("test42")
+        item("傳送文字").tap()
+        item("完成").tap()
+        keys.append("Google text")
+        try await check(2, 3, keys: keys)
+        item("NETFLIX").tap()
+        item("netflix-toggle").tap()
+        keys += ["Google Netflix", "Google 85 3"]
+        try await check(2, 3, keys: keys)
+        item("返回").tap()
+        item("首頁").tap()
+        item("more").tap()
+        item("切換輸入來源").tap()
+        keys += ["Google 4 3", "Google 3 3", "Google 178 3"]
+        try await check(2, 3, keys: keys)
         item("devices").tap()
         item("管理Google Test").tap()
         item("中斷連線").tap()
         item("關閉").tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         foreground()
         try await Task.sleep(for: .milliseconds(1500))
         XCTAssertFalse(item("dpad-23").isEnabled)
-        try await check(2, 3, keys: ["Google 23 3"])
+        try await check(2, 3, keys: keys)
+        item("devices").tap()
+        item("管理Google Test").tap()
+        item("忘記此裝置").tap()
+        item("忘記").tap()
+        XCTAssertTrue(item("tv-Google Test").label.contains("點一下配對"))
+        app.terminate()
+        app.launch()
+        item("devices").tap()
+        item("tv-Google Test").tap()
+        XCTAssertTrue(item("code").exists)
+        try await check(3, 3, keys: keys)
     }
 
     @MainActor func testPadAfterSwitch() async throws {
@@ -150,7 +227,17 @@ final class Routing: XCTestCase {
             expected.append(key)
             try await Task.sleep(for: .seconds(1))
             try await check()
-            guard index < 2 else { break }
+            if index == 2 {
+                for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
+                                      ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("播放", "PLAY"),
+                                      ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {
+                    if code == "SOURCE" { element("more").tap() }
+                    element(label).tap()
+                    expected.append("Samsung Click KEY_" + code)
+                    try await check()
+                }
+                break
+            }
 
             let started = ContinuousClock.now
             let directions = [(19, "UP"), (20, "DOWN"), (21, "LEFT"), (22, "RIGHT")]

@@ -73,16 +73,19 @@ def prepare(work):
         generator = work / "xcodegen/bin/xcodegen"
     sp.run([generator, "generate", "--spec", "lab.yml"], cwd=work, check=True)
     sp.run(["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"], cwd=work, check=True)
-    sp.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-            "-subj", "/CN=localhost", "-keyout", "key.pem", "-out", "cert.pem"],
-           cwd=work, check=True, stderr=sp.PIPE)
+    for stem in ("cert", "other"):
+        sp.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                "-subj", "/CN=localhost", "-keyout", f"{stem}.key", "-out", f"{stem}.pem"],
+               cwd=work, check=True, stderr=sp.PIPE)
 
 
 def source(case):
     text = (ROOT / "TVRemote/Remote.swift").read_text()
-    tap = "    func tap(_ key: TVKey) {\n        transmit(key, .tap)\n    }"
-    if case == "doubleUp":
-        return replace_once(text, tap, "    func tap(_ key: TVKey) {\n        transmit(key, .tap)\n        if key == .up { transmit(key, .tap) }\n    }")
+    tap = "input.tap(key)"
+    if case in ("drop", "duplicate", "doubleUp"):
+        key = ".up" if case == "doubleUp" else ".ok"
+        inject = "return" if case == "drop" else tap
+        return replace_once(text, tap, f"if key == {key} {{ {inject} }}; {tap}")
     if case == "swipeOK":
         guard = "guard isOnline(), [.left, .right, .up, .down].contains(key), steps > 0"
         return replace_once(text, guard, "if key == .up { transmit(.ok, .tap) }\n        " + guard)
@@ -108,18 +111,17 @@ def source(case):
                             "private var channel: Channel?\n    private var previous: Channel?")
         text = replace_once(text, "channel?.close()",
                             "if online { previous = channel } else { channel?.close() }")
-        return replace_once(text, "        input.tap(key)",
-                            "        if key == .ok { previous?.send(key.packet); return }\n        input.tap(key)")
-    if case not in FAULTS:
-        return text
-    inject = {"drop": "return", "duplicate": "transmit(key, .tap)"}[case]
-    return replace_once(text, tap, "    func tap(_ key: TVKey) {\n        if key == .ok { " + inject + " }\n        transmit(key, .tap)\n    }")
+        return replace_once(text, tap, "if key == .ok { previous?.send(key.packet); return }; " + tap)
+    if case != "restored":
+        raise ValueError(case)
+    return text
 
 
 def run_case(work, device, case):
     started = time.monotonic()
     print(f"{case}: starting", flush=True)
-    (work / "TVRemote/Remote.swift").write_text(source(case))
+    if case not in ("baseline", "lifecycle"):
+        (work / "TVRemote/Remote.swift").write_text(source(case))
     ready = work / "ready"
     ready.unlink(missing_ok=True)
     with sp.Popen(["node", "receivers.mjs"], cwd=work) as server:

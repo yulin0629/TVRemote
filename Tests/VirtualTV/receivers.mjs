@@ -6,10 +6,11 @@ import https from 'node:https'
 import tls from 'node:tls'
 import { WebSocketServer } from 'ws'
 
-const credentials = { key: readFileSync('key.pem'), cert: readFileSync('cert.pem') }
+const credentials = { key: readFileSync('cert.key'), cert: readFileSync('cert.pem') }
 const events = []
 let challenge = ''
 let pairedPeer
+let volume = 12, muted = false
 const sessions = { challenges: 0, controls: 0 }
 
 // Remote v2 uses length-delimited frames. Only wire types 0 and 2 occur here.
@@ -64,6 +65,7 @@ function google(pairing) {
     const peer = socket.getPeerCertificate()
     assert(peer?.raw)
     const send = data => socket.write(frame(data))
+    const reportVolume = () => send(field(50, concat(number(6, 25), number(7, volume), number(8, Number(muted)))))
     let step = 0, proof, buffer = Buffer.alloc(0)
     if (!pairing) {
       assert.equal(peer.fingerprint256, pairedPeer, 'unpaired Google client')
@@ -90,10 +92,29 @@ function google(pairing) {
       } else if (message[10]) {
         const key = parse(message[10])
         events.push(['Google', key[1], key[2]].join(' '))
+        if (key[1] === 24) volume = Math.min(25, volume + 1)
+        else if (key[1] === 25) volume = Math.max(0, volume - 1)
+        else if (key[1] === 164) muted = !muted
+        else return
+        reportVolume()
+      } else if (message[21]) {
+        const text = parse(parse(parse(message[21])[3])[2])
+        assert.equal(text[1], text[3].toString().length)
+        assert.equal(text[2], text[1])
+        assert.equal(text[3].toString(), 'test42')
+        events.push('Google text')
+      } else if (message[90]) {
+        assert.equal(parse(message[90])[1].toString(), 'netflix://')
+        events.push('Google Netflix')
+        // Only the foreground package changes. No Cast playback state is available.
+        send(field(20, field(1, field(12, Buffer.from('com.netflix.ninja')))))
       } else if (message[1]) {
         assert.equal(parse(message[1])[1], 623)
         send(field(2))
-      } else if (message[2]) send(field(40, number(1, 1)))
+      } else if (message[2]) {
+        send(field(40, number(1, 1)))
+        reportVolume()
+      }
     }
     socket.on('data', chunk => {
       buffer = concat(buffer, chunk)
@@ -135,15 +156,22 @@ ws.on('connection', (client, req) => {
   })
 })
 
-// Read-only cumulative journal. Nothing clears earlier unexpected key presses.
+const control = google(false)
+// Rotate the server identity for subsequent connections. The journal stays cumulative.
 const journal = http.createServer((req, res) => {
   res.setHeader('Cache-Control', 'no-store')
-  if (req.url === '/challenge') res.end(challenge)
+  if (req.method === 'POST' && req.url === '/pin/other') {
+    control.setSecureContext({key: readFileSync('other.key'), cert: readFileSync('other.pem')})
+    res.end('other')
+  } else if (req.method === 'POST' && req.url === '/pin/original') {
+    control.setSecureContext(credentials)
+    res.end('original')
+  } else if (req.url === '/challenge') res.end(challenge)
   else if (req.url === '/sessions') res.end(JSON.stringify(sessions))
   else if (req.url === '/events') res.end(JSON.stringify(events))
   else res.writeHead(404).end()
 })
-for (const [server, port] of [[google(true), 6467], [google(false), 6466], [samsung, 8002], [journal, 18217]]) {
+for (const [server, port] of [[google(true), 6467], [control, 6466], [samsung, 8002], [journal, 18217]]) {
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
 }
 writeFileSync('ready', '')
