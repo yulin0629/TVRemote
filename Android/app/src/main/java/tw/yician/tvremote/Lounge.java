@@ -2,10 +2,7 @@ package tw.yician.tvremote;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-import android.app.*;
-import android.net.Uri;
 import android.os.*;
-import android.widget.*;
 import java.io.*;
 import java.net.*;
 import java.util.*;
@@ -17,85 +14,48 @@ import org.json.*;
  * Optional YouTube BrowserChannel, scoped to the visible dialog or opted-in foreground controls.
  */
 final class Lounge {
-  private final MainActivity ui;
+  interface Listener {
+    void updated();
+    void failed();
+    void closed();
+  }
+
+  private final Listener listener;
   private final Cast cast;
   private final Map<String, String> params = new HashMap<>();
   private final ExecutorService commands = Executors.newSingleThreadExecutor();
   private final Handler main = new Handler(Looper.getMainLooper());
   private final String transport;
-  private volatile boolean closed;
+  volatile boolean closed;
   private volatile HttpsURLConnection stream;
   private volatile int ack = -1;
   private int rid = 1;
-  private String video = "", captions, lastLanguage = "", quality = "";
-  private double speed;
-  private Boolean auto;
-  private String[] playlist = {};
-  private AlertDialog box;
-  private LinearLayout controls;
-  private TextView message;
-  private EditText link;
+  String video = "", captions, lastLanguage = "", quality = "";
+  double speed;
+  Boolean auto;
+  String[] playlist = {};
 
-  Lounge(MainActivity ui, Cast cast) {
-    this.ui = ui;
+  Lounge(Cast cast, Listener listener) {
     this.cast = cast;
+    this.listener = listener;
     transport = cast.target;
   }
 
-  private boolean failed;
+  boolean failed;
 
-  boolean visible() {
-    return box != null && box.isShowing();
+  boolean attachedTo(Cast receiver) {
+    return !closed && receiver == cast && cast.screenHandler == this && transport.equals(cast.target);
+  }
+
+  boolean ready() {
+    return !closed && !failed && bound;
   }
 
   void start() {
-    if (closed || cast.screenHandler != null || !cast.youtube || !transport.equals(cast.target))
+    if (closed || cast.closed || cast.screenHandler != null || !cast.youtube || !transport.equals(cast.target))
       return;
     cast.screenHandler = this;
     cast.requestScreen();
-  }
-
-  void open() {
-    if (closed || box != null) return;
-    start();
-    if (cast.screenHandler != this) return;
-    LinearLayout list = ui.row(true);
-    message = ui.label("正在連接 YouTube…", 15, ui.sub, false);
-    message.setSingleLine(false);
-    list.addView(message);
-    controls = ui.row(true);
-    list.addView(controls, -1, -2);
-    list.setPadding(ui.d(18), ui.d(10), ui.d(18), ui.d(8));
-    ScrollView scroll = new ScrollView(ui);
-    scroll.addView(list);
-    AlertDialog.Builder builder =
-        ui.dialog().setTitle("YouTube 設定").setView(scroll).setNegativeButton("關閉", null);
-    if (!ui.direct()) {
-      builder.setNeutralButton("直接顯示", (d, i) -> ui.setDirect(true));
-      TextView hint =
-          ui.label("直接顯示會在使用遙控器且 YouTube 播放時自動連線到 YouTube。可從「更多」收起。", 13, ui.sub, false);
-      hint.setSingleLine(false);
-      list.addView(hint, 0);
-    }
-    box = builder.show();
-    box.setOnDismissListener(
-        d -> {
-          if (closed) return;
-          if (!ui.direct() || failed || cast.playing == null) close();
-          else {
-            box = null;
-            link = null;
-            controls = null;
-            message = null;
-          }
-        });
-    render();
-    main.postDelayed(
-        () -> {
-          if (!closed && !failed && visible() && video.isEmpty())
-            message.setText("尚未收到影片資訊，請先在電視播放影片。");
-        },
-        12000);
   }
 
   synchronized void close() {
@@ -125,10 +85,7 @@ final class Lounge {
     commands.shutdown();
     HttpsURLConnection connection = stream;
     if (connection != null) new Thread(connection::disconnect).start();
-    main.post(
-        () -> {
-          if (box != null && box.isShowing()) box.dismiss();
-        });
+    main.post(listener::closed);
   }
 
   private static String form(Map<String, String> fields) throws IOException {
@@ -229,20 +186,11 @@ final class Lounge {
   }
 
   private void error() {
-    main.post(
-        () -> {
-          if (!closed) {
-            failed = true;
-            if (visible()) {
-              controls.removeAllViews();
-              message.setText("YouTube 連線中斷，請關閉後重試。");
-            }
-            if (ui.direct()) {
-              ui.setDirect(false);
-              ui.toast("YouTube 連線中斷，已收起操作列。");
-            }
-          }
-        });
+    main.post(() -> {
+      if (closed || failed) return;
+      failed = true;
+      listener.failed();
+    });
   }
 
   private volatile boolean bound, started;
@@ -282,11 +230,9 @@ final class Lounge {
                 if (closed) return;
                 send("getNowPlaying", fields());
                 bound = true;
-                main.post(
-                    () -> {
-                      if (!closed && ui.direct() && ui.online() && ui.remote.cast == cast)
-                        ui.refresh(ui.remote);
-                    });
+                main.post(() -> {
+                  if (ready()) listener.updated();
+                });
                 while (!closed) {
                   Map<String, String> rpc = query("rpc");
                   rpc.putAll(fields("CI", "0", "TYPE", "xmlhttp"));
@@ -301,22 +247,9 @@ final class Lounge {
         .start();
   }
 
-  private synchronized void command(String cmd, String... pairs) {
-    if (closed
-        || failed
-        || !bound
-        || !ui.online()
-        || ui.remote.cast != cast
-        || !cast.accepts(ui.remote.app)) return;
-    if (visible()) {
-      message.setText("等待電視回報…");
-      main.postDelayed(
-          () -> {
-            if (!closed && visible() && "等待電視回報…".contentEquals(message.getText()))
-              message.setText("電視尚未確認變更，請檢查播放畫面。");
-          },
-          6000);
-    }
+  synchronized boolean command(String cmd, String... pairs) {
+    if (!ready() || !attachedTo(cast.r.cast) || !cast.r.online || !cast.accepts(cast.r.app))
+      return false;
     commands.execute(
         () -> {
           try {
@@ -326,30 +259,7 @@ final class Lounge {
             error();
           }
         });
-  }
-
-  private void option(String text, Runnable action) {
-    Button b = new Button(ui, null, android.R.attr.borderlessButtonStyle);
-    b.setTextColor(ui.accent);
-    b.setText(text);
-    b.setAllCaps(false);
-    b.setOnClickListener(v -> action.run());
-    controls.addView(b, -1, -2);
-  }
-
-  static String videoId(String url) {
-    Uri uri = Uri.parse(url.trim());
-    String host = uri.getHost();
-    if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null) return "";
-    String id = "";
-    if (host.equals("youtu.be")) id = uri.getLastPathSegment();
-    else if (host.matches("((www|music|m)\\.)?youtube\\.com")) {
-      if ("/watch".equals(uri.getPath())) id = uri.getQueryParameter("v");
-      else if (uri.getPathSegments().size() == 2
-          && uri.getPathSegments().get(0).matches("shorts|live|embed"))
-        id = uri.getLastPathSegment();
-    }
-    return valid(id) ? id : "";
+    return true;
   }
 
   static boolean valid(String id) {
@@ -376,7 +286,7 @@ final class Lounge {
     return info.optBoolean("isContentSupportVSP", true) ? speed : 0;
   }
 
-  private void update(String event, JSONObject data) {
+  void update(String event, JSONObject data) {
     if (closed || failed) return;
     String id = data.optString("videoId", "");
     // Repeated receiver snapshots must not rebuild a focused queue editor.
@@ -401,6 +311,7 @@ final class Lounge {
         playlist = items;
         break;
       case "onPlaybackSpeedChanged":
+        if (video.isEmpty() || (data.has("videoId") && !video.equals(id))) return;
         double rate = playbackSpeed(data);
         if (rate == speed) return;
         speed = rate;
@@ -429,93 +340,10 @@ final class Lounge {
       default:
         return;
     }
-    if (visible()) render();
-    if (ui.direct() && ui.online() && ui.remote.cast == cast) ui.refresh(ui.remote);
+    listener.updated();
   }
 
-  private boolean canToggleSubtitles() {
+  boolean canToggleSubtitles() {
     return captions != null && (!captions.isEmpty() || !lastLanguage.isEmpty());
-  }
-
-  private void chooseSpeed() {
-    String current = video;
-    String[] rates = {"0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"};
-    ui.dialog()
-        .setTitle("播放速度")
-        .setItems(
-            rates,
-            (d, i) -> {
-              if (video.equals(current) && speed > 0)
-                command("setPlaybackSpeed", "playbackSpeed", rates[i]);
-            })
-        .show();
-  }
-
-  private void toggleSubtitles() {
-    if (canToggleSubtitles())
-      command(
-          "setSubtitlesTrack",
-          "videoId",
-          video,
-          "languageCode",
-          captions.isEmpty() ? lastLanguage : "");
-  }
-
-  boolean renderActions() {
-    if (closed || failed || video.isEmpty() || !bound) return false;
-    boolean cc = canToggleSubtitles();
-    ui.subtitle.setVisibility(cc ? android.view.View.VISIBLE : android.view.View.GONE);
-    if (cc) {
-      boolean on = !captions.isEmpty();
-      ui.subtitle.setText(on ? "✓ 字幕" : "字幕");
-      ui.subtitle.setTextColor(on ? ui.accent : ui.ink);
-      ui.subtitle.setContentDescription(on ? "關閉字幕" : "開啟字幕");
-      ui.subtitle.setOnClickListener(v -> toggleSubtitles());
-    }
-    boolean canChange = speed >= .25 && speed <= 4;
-    ui.speed.setVisibility(canChange ? android.view.View.VISIBLE : android.view.View.GONE);
-    if (canChange) {
-      ui.speed.setText(
-          (speed == (int) speed ? Integer.toString((int) speed) : Double.toString(speed)) + "×");
-      ui.speed.setOnClickListener(v -> chooseSpeed());
-    }
-    ui.queue.setText(playlist.length == 0 ? "待播清單" : "待播 " + playlist.length);
-    ui.queue.setOnClickListener(v -> open());
-    return true;
-  }
-
-  private void render() {
-    controls.removeAllViews();
-    if (video.isEmpty()) {
-      message.setText("等待電視回報影片資訊…");
-      return;
-    }
-    message.setText(quality.isEmpty() ? "播放設定" : "目前畫質 · " + quality);
-    if (speed >= .25 && speed <= 4) option("播放速度 · " + speed + "×", this::chooseSpeed);
-    if (canToggleSubtitles()) option(captions.isEmpty() ? "開啟字幕" : "關閉字幕", this::toggleSubtitles);
-    if (auto != null)
-      option(
-          auto ? "關閉自動播放" : "開啟自動播放",
-          () -> command("setAutoplayMode", "autoplayMode", auto ? "DISABLED" : "ENABLED"));
-    if (link == null) link = ui.input("貼上 YouTube 連結");
-    controls.addView(link, -1, -2);
-    option(
-        "加入待播清單",
-        () -> {
-          String add = videoId(link.getText().toString());
-          if (add.isEmpty() || add.equals(video) || Arrays.asList(playlist).contains(add)) {
-            link.setError("請輸入不重複的影片連結");
-            return;
-          }
-          command("addVideo", "videoId", add);
-          link.setText("");
-        });
-    for (int i = 0; i < playlist.length; i++) {
-      String item = playlist[i];
-      if (valid(item)
-          && !item.equals(video)
-          && Collections.frequency(Arrays.asList(playlist), item) == 1)
-        option("移除第 " + (i + 1) + " 部 · " + item, () -> command("removeVideo", "videoId", item));
-    }
   }
 }

@@ -1,6 +1,5 @@
 package tw.yician.tvremote;
 
-import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -149,12 +148,12 @@ final class Samsung extends WebSocketClient {
   }
 
   static Samsung open(
-      Remote.TV tv, SharedPreferences prefs, boolean renew, boolean savedOnly, Listener listener)
+      Remote.TV tv, TVLibrary library, boolean renew, boolean savedOnly, Listener listener)
       throws Exception {
-    String slot = tv.slot(), pin = prefs.getString(slot + "pin", null), token = null;
+    String slot = tv.slot(), pin = library.pin(tv), token = null;
     if (!renew && pin != null) {
       if (!pin.equals(tv.pin)) throw new CertificateException();
-      token = crypt(slot, pin, prefs.getString(slot + "token", ""), false);
+      token = crypt(slot, pin, library.token(tv), false);
       if (!token.matches("[0-9]{1,256}")) throw new IOException();
     }
     if (token == null && savedOnly) throw new IOException();

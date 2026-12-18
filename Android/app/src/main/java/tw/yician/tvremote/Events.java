@@ -4,6 +4,7 @@ import java.util.*;
 import java.util.function.LongSupplier;
 
 final class Events {
+  static final String SAMSUNG_APPROVAL = "請在三星電視上允許 TVRemote";
   private final LongSupplier clock;
 
   Events(LongSupplier clock) {
@@ -20,6 +21,30 @@ final class Events {
     }
   }
 
+  static String keyName(int code) {
+    switch (code) {
+      case 3: return "首頁";
+      case 4: return "返回";
+      case 19: return "上";
+      case 20: return "下";
+      case 21: return "左";
+      case 22: return "右";
+      case 23: return "確認";
+      case 24: return "音量＋";
+      case 25: return "音量－";
+      case 164: return "靜音";
+      case 26: return "電源";
+      case 178: return "輸入來源";
+      case 126: return "播放";
+      case 127: return "暫停";
+      case 85: return "播放或暫停";
+      case 89: return "倒轉";
+      case 90: return "快轉";
+      case 67: return "鍵盤";
+      default: return null;
+    }
+  }
+
   synchronized void add(String label) {
     switch (label) {
       case "語音助理未回應":
@@ -29,6 +54,7 @@ final class Events {
       case "配對成功，正在連線":
         label = "開始連線";
         break;
+      case SAMSUNG_APPROVAL:
       case "要求配對中":
         label = "開始配對";
         break;

@@ -2,7 +2,6 @@ package tw.yician.tvremote;
 
 import static tw.yician.tvremote.Wire.*;
 
-import android.content.SharedPreferences;
 import android.media.*;
 import android.os.*;
 import java.io.*;
@@ -52,12 +51,14 @@ final class Remote {
   interface Listener {
     void refresh(Remote r);
 
+    void connected(Remote r);
+
     void showKeyboard(Remote r, String app);
   }
 
   volatile TV tv;
   private volatile Samsung samsung;
-  private final SharedPreferences prefs;
+  private final TVLibrary library;
   private final Listener ui;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService writer = Executors.newSingleThreadExecutor();
@@ -65,12 +66,11 @@ final class Remote {
   volatile boolean online, asking, closed, listening, pending;
   volatile String status = "連線中", app = "";
   volatile int features, level = -1, max = -1, muted = -1;
-  private volatile int ime, field;
+  private final Keyboard keyboard = new Keyboard();
   private volatile SSLSocket socket;
   private volatile DataOutputStream out;
   private DataInputStream in;
   private Identity identity;
-  private String slot;
   private final Events log;
   private volatile int voiceId = -1;
   volatile boolean volumeUnavailable, finishing;
@@ -81,12 +81,11 @@ final class Remote {
 
   volatile Cast cast;
 
-  Remote(TV tv, SharedPreferences prefs, Listener ui, Events log) {
+  Remote(TV tv, TVLibrary library, Listener ui, Events log) {
     this.tv = tv;
-    this.prefs = prefs;
+    this.library = library;
     this.ui = ui;
     this.log = log;
-    slot = tv.slot();
   }
 
   boolean matches(TV target) {
@@ -99,10 +98,26 @@ final class Remote {
     new Thread(() -> run(renew), "TVRemote connection").start();
   }
 
-  void attachCast(String id) {
-    if (tv.samsung || !online || closed || id == null || cast != null) return;
+  synchronized void attachCast(String id) {
+    if (tv.samsung || !online || closed || id == null) return;
+    Cast old = cast;
+    // Discovery repeats the same ID. Only the scheduled retry may restart that receiver.
+    if (old != null && old.id.equalsIgnoreCase(id)) return;
     cast = new Cast(this, id);
+    if (old != null) old.close();
     cast.start();
+  }
+
+  void castClosed(Cast ended) {
+    if (cast != ended || closed) return;
+    // Keep the working remote channel. Only the failed receiver may retry its own connection.
+    main.postDelayed(() -> retryCast(ended), 15000);
+  }
+
+  synchronized void retryCast(Cast ended) {
+    if (cast != ended || !ended.closed || closed || !online) return;
+    cast = null;
+    attachCast(ended.id);
   }
 
   void notifyUI() {
@@ -120,7 +135,7 @@ final class Remote {
       runSamsung(renew);
       return;
     }
-    String saved = prefs.getString(slot + "key", null), pin = prefs.getString(slot + "pin", null);
+    String saved = library.key(tv), pin = library.pin(tv);
     String temp = null;
     try {
       if (saved == null || pin == null || renew) {
@@ -132,8 +147,7 @@ final class Remote {
         pin = Identity.fingerprint(identity.peer);
         synchronized (this) {
           if (closed) return;
-          if (!prefs.edit().putString(slot + "key", temp).putString(slot + "pin", pin).commit())
-            throw new IOException();
+          library.storeKey(tv, temp, pin);
         }
         Identity.discard(saved);
         saved = temp;
@@ -166,11 +180,10 @@ final class Remote {
         throw new java.security.cert.CertificateException();
       if (closed) return;
       tv = identified;
-      slot = tv.slot();
       Samsung client =
           Samsung.open(
               tv,
-              prefs,
+              library,
               renew,
               savedOnly,
               new Samsung.Listener() {
@@ -186,7 +199,7 @@ final class Remote {
       synchronized (this) {
         if (closed) return;
         samsung = client;
-        if (renew || !prefs.contains(slot + "token")) state("請在三星電視上允許 TVRemote");
+        if (renew || !library.hasPairing(tv)) state(Events.SAMSUNG_APPROVAL);
         client.connect();
       }
       main.postDelayed(
@@ -287,19 +300,13 @@ final class Remote {
     if (m.has(2)) send(bytes(2, num(1, features)), null);
     if (m.has(8)) send(bytes(9, num(1, m.child(8).get(1))), null);
     if (m.has(3)) state("電視拒絕操作");
+    keyboard.receive(m);
     if (m.has(20)) {
       Msg info = m.child(20).child(1);
       if (info.has(12)) app = info.string(12);
-      ime = info.get(1);
-      field = m.child(20).child(2).get(1);
       notifyUI();
     }
-    if (m.has(21)) {
-      if (ime == 0) ime = m.child(21).get(1);
-      if (field == 0) field = m.child(21).get(2);
-    }
     if (m.has(22) && m.child(22).has(2) && online && (features & 4) != 0) {
-      field = m.child(22).child(2).get(1);
       String owner = app;
       main.post(() -> ui.showKeyboard(this, owner));
     }
@@ -342,8 +349,10 @@ final class Remote {
         + (muted == 1 ? "，靜音" : muted == 0 ? "，未靜音" : "");
   }
 
-  void press(int code, String label) {
+  void press(int code) {
     if (!online) return;
+    String label = Events.keyName(code);
+    if (label == null) return;
     if (code == 24 || code == 25) timing.adjusting(code, level, SystemClock.elapsedRealtime());
     log.add("點按 · " + label);
     if (tv.samsung) {
@@ -361,7 +370,7 @@ final class Remote {
   void enter(String value) {
     if (!online || value.isEmpty() || value.length() > 2048 || (features & 4) == 0) return;
     log.add("使用鍵盤傳送文字");
-    send(edit(ime, field, value), null);
+    send(keyboard.text(value), null);
   }
 
   void launch(String url) {
@@ -481,19 +490,11 @@ final class Remote {
   // Serialize writes with close so late callbacks cannot recreate a forgotten pairing.
   private synchronized void remember(String sealed) throws IOException {
     if (closed) return;
-    SharedPreferences.Editor edit =
-        prefs.edit()
-            .putString("last", tv.key())
-            .putBoolean("typedLast", true)
-            .putLong(slot + "seen", System.currentTimeMillis())
-            .putString(slot + "addr", tv.host);
-    if (tv.samsung) edit.putString(slot + "name", tv.name);
-    else edit.putInt(slot + "port", tv.port);
-    if (sealed != null) {
-      if (!edit.putString(slot + "pin", tv.pin).putString(slot + "token", sealed).commit())
-        throw new IOException();
-    } else edit.apply();
-    online = true;
+    library.remember(tv, sealed);
+    if (!online) {
+      online = true;
+      main.post(() -> ui.connected(this));
+    }
     state("已連線");
   }
 
@@ -511,7 +512,9 @@ final class Remote {
     online = false;
     pending = false;
     listening = false;
-    if (cast != null) cast.close();
+    Cast old = cast;
+    cast = null;
+    if (old != null) old.close();
     writer.shutdownNow();
     codes.offer("");
     SSLSocket s = socket;

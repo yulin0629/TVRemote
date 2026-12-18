@@ -14,14 +14,15 @@ import android.text.*;
 import android.view.*;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
-import java.net.*;
 import java.util.*;
 
 public final class MainActivity extends Activity implements Remote.Listener {
   Remote remote;
   Discovery discovery;
   final Events events = new Events(SystemClock::elapsedRealtime);
-  SharedPreferences prefs;
+  private SharedPreferences prefs;
+  private TVLibrary library;
+  private LoungePanel panel;
   TextView title, status, notice, yt, nf, volumeHelp;
   LinearLayout volumeRow, shortcuts, samsungPlayback;
   Controls.Pad pad;
@@ -36,12 +37,13 @@ public final class MainActivity extends Activity implements Remote.Listener {
   TextView mediaText, clock;
   Icon toggle;
   SeekBar timeline;
-  boolean tracking;
-  int seekSession;
+  private Cast seekReceiver;
+  private int seekSession;
+  private String seekTransport;
   boolean dark, active;
   int ink, face, sub, accent, bg, gap;
-  AlertDialog pairBox, deviceBox;
-  LinearLayout list;
+  AlertDialog pairBox;
+  private DevicePicker picker;
 
   int d(float x) {
     return dp(this, x);
@@ -59,6 +61,8 @@ public final class MainActivity extends Activity implements Remote.Listener {
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
     prefs = getSharedPreferences("remote", MODE_PRIVATE);
+    library = new TVLibrary(prefs);
+    picker = new DevicePicker(this, library);
     buildUI();
   }
 
@@ -67,115 +71,27 @@ public final class MainActivity extends Activity implements Remote.Listener {
     super.onStart();
     active = true;
     discover();
-    if (prefs.contains("last")) main.postDelayed(restore, 1200);
+    if (library.hasLast()) main.postDelayed(restore, 1200);
   }
 
   private final Handler main = new Handler(Looper.getMainLooper());
   private final Runnable restore = this::reconnect;
 
-  private String lastKey() {
-    return (prefs.getBoolean("typedLast", false) ? "" : "g:") + prefs.getString("last", "");
-  }
-
-  private List<Remote.TV> savedTVs() {
-    List<Remote.TV> result = new ArrayList<>();
-    for (String key : prefs.getAll().keySet()) {
-      if (key.startsWith("tizen.") && key.endsWith(".addr")) {
-        String id = key.substring(6, key.length() - 5);
-        String slot = "tizen." + id + ".";
-        if (prefs.contains(slot + "token") && prefs.contains(slot + "pin"))
-          result.add(
-              new Remote.TV(
-                  prefs.getString(slot + "name", "Samsung TV"),
-                  prefs.getString(key, ""),
-                  id,
-                  null));
-        continue;
-      }
-      if (!key.startsWith("tv.") || !key.endsWith(".addr") || key.length() <= 8) continue;
-      String name = key.substring(3, key.length() - 5);
-      String slot = "tv." + name + ".";
-      if (prefs.contains(slot + "pin") && prefs.contains(slot + "key"))
-        result.add(
-            new Remote.TV(name, prefs.getString(key, ""), prefs.getInt(slot + "port", 6466)));
-    }
-    String last = lastKey();
-    result.sort(
-        Comparator.comparingLong(
-                (Remote.TV tv) ->
-                    tv.key().equals(last) ? Long.MAX_VALUE : prefs.getLong(tv.slot() + "seen", 0))
-            .reversed());
-    return result;
-  }
-
   private void reconnect() {
     if (!active || remote != null) return;
-    String last = lastKey();
-    Remote.TV fallback = null;
-    for (Remote.TV tv : savedTVs()) {
-      Remote.TV live = discovery.found.get(tv.key());
-      if (live != null) {
-        connect(live, false);
-        return;
-      }
-      if (tv.key().equals(last)) fallback = tv;
-    }
-    if (fallback != null) connect(fallback, false);
+    Remote.TV target = library.preferred(discovery.found);
+    if (target != null) connect(target, false);
   }
 
-  private String room(Remote.TV tv) {
-    return prefs.getString(tv.roomKey(), tv.name);
-  }
-
-  private void rename(Remote.TV tv) {
-    EditText name = input(tv.name);
-    String key = tv.roomKey();
-    name.setFilters(new InputFilter[] {new InputFilter.LengthFilter(32)});
-    name.setText(prefs.getString(key, ""));
-    name.selectAll();
-    dialog()
-        .setTitle("重新命名")
-        .setMessage(tv.name)
-        .setView(name)
-        .setNegativeButton("取消", null)
-        .setPositiveButton(
-            "儲存",
-            (d, i) -> {
-              String label = name.getText().toString().trim();
-              prefs
-                  .edit()
-                  .putString(key, label.isEmpty() || label.equals(tv.name) ? null : label)
-                  .apply();
-              refresh(remote);
-              listTVs();
-            })
-        .show();
-  }
-
-  private void confirmForget(Remote.TV tv) {
-    dialog()
-        .setTitle("忘記此裝置？")
-        .setMessage("將從本機移除「" + room(tv) + "」的配對資料和自訂名稱。下次連線需重新配對。")
-        .setNegativeButton("取消", null)
-        .setPositiveButton("忘記", (dialog, which) -> forget(tv))
-        .show();
-  }
-
-  private void forget(Remote.TV tv) {
+  void forget(Remote.TV tv) {
     main.removeCallbacks(restore);
     if (remote != null && remote.matches(tv)) disconnect();
-    String slot = tv.slot();
     try {
-      if (!tv.samsung) Identity.remove(prefs.getString(slot + "key", null));
-      SharedPreferences.Editor edit = prefs.edit().remove(tv.roomKey());
-      for (String field : new String[] {"key", "token", "pin", "addr", "name", "port", "seen"})
-        edit.remove(slot + field);
-      if (tv.key().equals(lastKey())) edit.remove("last").remove("typedLast");
-      if (!edit.commit()) throw new java.io.IOException();
+      library.forget(tv);
     } catch (Exception e) {
       toast("未能清除所有配對資料，請再試一次。");
     }
-    listTVs();
+    picker.refresh();
   }
 
   @Override
@@ -198,7 +114,6 @@ public final class MainActivity extends Activity implements Remote.Listener {
   public void onConfigurationChanged(Configuration cfg) {
     super.onConfigurationChanged(cfg);
     buildUI();
-    refresh(remote);
   }
 
   void discover() {
@@ -218,18 +133,35 @@ public final class MainActivity extends Activity implements Remote.Listener {
     return super.dispatchTouchEvent(event);
   }
 
-  private boolean hasPairing(Remote.TV tv) {
-    return prefs.contains(tv.slot() + (tv.samsung ? "token" : "key"));
+  private void deviceMenu() {
+    main.removeCallbacks(restore);
+    picker.show();
+  }
+
+  void renamed() {
+    render(remote);
+    picker.refresh();
   }
 
   void devicesChanged() {
     if (!active) return;
-    if (deviceBox != null && deviceBox.isShowing()) listTVs();
-    if (online()) remote.attachCast(discovery.castIds.get(remote.tv.host));
-    if (remote != null && remote.closed && hasPairing(remote.tv)) {
-      Remote.TV fresh = discovery.found.get(remote.tv.key());
-      if (fresh != null && !fresh.host.equals(remote.tv.host)) connect(fresh, false);
-    }
+    picker.refresh();
+    if (online()) connected(remote);
+    else if (remote != null && remote.closed) reconnectMoved(remote);
+  }
+
+  @Override
+  public void connected(Remote r) {
+    if (!active || r != remote || !r.online || discovery == null) return;
+    r.attachCast(discovery.castIds.get(r.tv.host));
+  }
+
+  private boolean reconnectMoved(Remote r) {
+    if (discovery == null || !library.hasPairing(r.tv)) return false;
+    Remote.TV newer = discovery.found.get(r.tv.key());
+    if (newer == null || newer.host.equals(r.tv.host)) return false;
+    connect(newer, false);
+    return true;
   }
 
   void disconnect() {
@@ -238,6 +170,10 @@ public final class MainActivity extends Activity implements Remote.Listener {
     if (pairBox != null) {
       pairBox.dismiss();
       pairBox = null;
+    }
+    if (panel != null) {
+      panel.close();
+      panel = null;
     }
     if (remote != null) {
       remote.close();
@@ -250,7 +186,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
   void connect(Remote.TV tv, boolean renew) {
     disconnect();
     events.add("開始連線");
-    remote = new Remote(tv, prefs, this, events);
+    remote = new Remote(tv, library, this, events);
     refresh(remote);
     remote.start(renew);
   }
@@ -394,9 +330,10 @@ public final class MainActivity extends Activity implements Remote.Listener {
             Color.WHITE,
             0xff007569,
             () -> {
-              if (online() && remote.cast != null && remote.cast.playing != null) {
-                boolean playing = Boolean.TRUE.equals(remote.cast.playing);
-                remote.press(playing ? 127 : 126, playing ? "暫停" : "播放");
+              Cast receiver = online() ? remote.cast : null;
+              Boolean playing = receiver != null && receiver.accepts(remote.app) ? receiver.playing : null;
+              if (playing != null) {
+                remote.press(playing ? 127 : 126);
               }
             });
     player.addView(toggle, d(46), d(46));
@@ -416,8 +353,11 @@ public final class MainActivity extends Activity implements Remote.Listener {
     timeline.setOnSeekBarChangeListener(
         new SeekBar.OnSeekBarChangeListener() {
           public void onStartTrackingTouch(SeekBar view) {
-            tracking = true;
-            seekSession = online() && remote.cast != null ? remote.cast.session : 0;
+            seekReceiver = online() ? remote.cast : null;
+            if (seekReceiver != null) {
+              seekSession = seekReceiver.session;
+              seekTransport = seekReceiver.target;
+            }
           }
 
           public void onProgressChanged(SeekBar view, int pos, boolean user) {
@@ -425,8 +365,9 @@ public final class MainActivity extends Activity implements Remote.Listener {
           }
 
           public void onStopTrackingTouch(SeekBar view) {
-            tracking = false;
-            if (online() && remote.cast != null) remote.cast.seek(view.getProgress(), seekSession);
+            if (online() && seekReceiver != null && remote.cast == seekReceiver)
+              seekReceiver.seek(view.getProgress(), seekSession, seekTransport);
+            seekReceiver = null;
           }
         });
     info.addView(timeline, MATCH_PARENT, d(39));
@@ -490,9 +431,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
             if (!online()) return;
             Cast cast = remote.cast;
             if (a == yt && isYouTube(cast)) {
-              Lounge current = cast.screenHandler;
-              if (current != null) current.open();
-              else new Lounge(this, cast).open();
+              youtubePanel(cast).open();
             } else if (a == nf && netflixToggle) press(85);
             else if (a == nf && remote.app.equals("com.netflix.ninja")) return;
             else remote.launch(a == yt ? "https://www.youtube.com" : "netflix://");
@@ -522,7 +461,8 @@ public final class MainActivity extends Activity implements Remote.Listener {
     }
     add(buttons, inline, MATCH_PARENT, WRAP_CONTENT, gap);
     setContentView(root);
-    refresh(remote);
+    seekReceiver = null;
+    render(remote);
   }
 
   String time(int t) {
@@ -547,17 +487,30 @@ public final class MainActivity extends Activity implements Remote.Listener {
     refresh(remote);
   }
 
+  private LoungePanel youtubePanel(Cast cast) {
+    if (panel == null || !panel.attachedTo(cast)) {
+      if (panel != null) panel.close();
+      panel = new LoungePanel(this, cast);
+    }
+    return panel;
+  }
+
+  @Override
   public void refresh(Remote r) {
     if (remote != r || isDestroyed()) return;
-    if (r != null && r.closed && discovery != null) {
-      Remote.TV newer = discovery.found.get(r.tv.key());
-      if (newer != null
-          && !newer.host.equals(r.tv.host)
-          && hasPairing(r.tv)) {
-        connect(newer, false);
-        return;
-      }
+    if (r != null && r.closed && reconnectMoved(r)) return;
+    Cast receiver = online() ? r.cast : null;
+    boolean youtube = isYouTube(receiver);
+    boolean inlinePlayback = youtube && direct() && receiver.playing != null;
+    if (panel != null && (!youtube || !panel.attachedTo(receiver) || (!inlinePlayback && !panel.visible()))) {
+      panel.close();
+      panel = null;
     }
+    if (inlinePlayback) youtubePanel(receiver);
+    render(r);
+  }
+
+  private void render(Remote r) {
     boolean on = online();
     boolean samsung = on && r.tv.samsung;
     samsungPlayback.setVisibility(samsung ? View.VISIBLE : View.GONE);
@@ -570,7 +523,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
       lastApp = on ? r.app : "";
     }
     if (on) pad.timing = volume.timing = r.timing;
-    title.setText((r == null ? "選擇電視" : room(r.tv)) + "  ⌄");
+    title.setText((r == null ? "選擇電視" : library.room(r.tv)) + "  ⌄");
     String state = r == null ? "未連線" : r.status;
     if (on) {
       if (r.pending) state = "正在喚起語音助理";
@@ -584,21 +537,11 @@ public final class MainActivity extends Activity implements Remote.Listener {
         else if (r.app.equals("com.google.android.katniss")) state += " · 語音助理";
       }
     }
-    if (on && discovery != null) r.attachCast(discovery.castIds.get(r.tv.host));
     Cast cast = on ? r.cast : null;
     boolean youtube = isYouTube(cast);
     Boolean playing = cast != null && cast.accepts(r.app) ? cast.playing : null;
     boolean showDirect = youtube && direct() && playing != null;
-    Lounge lounge = cast == null ? null : cast.screenHandler;
-    if (lounge != null && (!youtube || (!showDirect && !lounge.visible()))) {
-      lounge.close();
-      lounge = null;
-    }
-    if (showDirect && lounge == null) {
-      lounge = new Lounge(this, cast);
-      lounge.start();
-    }
-    boolean actions = showDirect && lounge.renderActions();
+    boolean actions = showDirect && panel != null && panel.attachedTo(cast) && panel.renderActions();
     inline.setVisibility(actions ? View.VISIBLE : View.GONE);
     yt.setText(youtube ? "YouTube 設定" : "▶  YouTube");
     boolean netflix = on && r.app.equals("com.netflix.ninja");
@@ -619,12 +562,16 @@ public final class MainActivity extends Activity implements Remote.Listener {
       toggle.invalidate();
       mediaText.setText(cast.title.isEmpty() ? (playing ? "播放中" : "已暫停") : cast.title);
       timeline.setVisibility(cast.duration > 0 ? View.VISIBLE : View.GONE);
-      if (!tracking) {
+      if (seekReceiver != cast || !cast.target.equals(seekTransport) || cast.session != seekSession)
+        seekReceiver = null;
+      if (seekReceiver == null) {
         timeline.setMax(Math.max(cast.duration, 1));
         timeline.setProgress(cast.seconds);
         clock.setText(cast.duration > 0 ? time(cast.seconds) + " / " + time(cast.duration) : "");
       }
-    } else tracking = false;
+    } else {
+      seekReceiver = null;
+    }
     status.setText("●  " + (r != null && r.closed ? "未連線" : state));
     status.setTextColor(on ? accent : sub);
     notice.setText(r == null ? "點此搜尋同一個 Wi-Fi 的電視" : r.closed ? r.status + " · 點此重連" : "");
@@ -663,64 +610,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
   }
 
   void press(int code) {
-    if (!online()) return;
-    String name;
-    switch (code) {
-      case 3:
-        name = "首頁";
-        break;
-      case 4:
-        name = "返回";
-        break;
-      case 19:
-        name = "上";
-        break;
-      case 20:
-        name = "下";
-        break;
-      case 21:
-        name = "左";
-        break;
-      case 22:
-        name = "右";
-        break;
-      case 23:
-        name = "確認";
-        break;
-      case 24:
-        name = "音量＋";
-        break;
-      case 25:
-        name = "音量－";
-        break;
-      case 164:
-        name = "靜音";
-        break;
-      case 26:
-        name = "電源";
-        break;
-      case 178:
-        name = "輸入來源";
-        break;
-      case 126:
-        name = "播放";
-        break;
-      case 127:
-        name = "暫停";
-        break;
-      case 85:
-        name = "播放或暫停";
-        break;
-      case 89:
-        name = "倒轉";
-        break;
-      case 90:
-        name = "快轉";
-        break;
-      default:
-        name = "鍵盤";
-    }
-    remote.press(code, name);
+    if (online()) remote.press(code);
   }
 
   void voice() {
@@ -809,172 +699,6 @@ public final class MainActivity extends Activity implements Remote.Listener {
             });
   }
 
-  void listTVs() {
-    list.removeAllViews();
-    if (remote != null) {
-      Remote.TV tv = discovery.found.getOrDefault(remote.tv.key(), remote.tv);
-      option(
-          "中斷連線",
-          () -> {
-            prefs.edit().remove("last").apply();
-            disconnect();
-          });
-      option(
-          "重新配對",
-          () ->
-              dialog()
-                  .setTitle("重新配對？")
-                  .setMessage("請確認電視是「" + tv.name + "」。成功後才會更新這台電視的配對資料。")
-                  .setNegativeButton("取消", null)
-                  .setPositiveButton("繼續", (s, i) -> connect(tv, true))
-                  .show());
-    }
-    List<Remote.TV> saved = savedTVs();
-    Map<String, Remote.TV> nearby = new LinkedHashMap<>(discovery.found);
-    for (Remote.TV tv : saved) {
-      Remote.TV live = nearby.remove(tv.key());
-      if (live != null) savedRow(live, true);
-    }
-    for (Remote.TV tv : nearby.values()) option(tv.name, () -> connect(tv, false));
-    for (Remote.TV tv : saved) {
-      if (!discovery.found.containsKey(tv.key())) savedRow(tv, false);
-    }
-    option(
-        discovery.failed ? "搜尋失敗 · 重新搜尋" : "重新搜尋",
-        () -> {
-          discover();
-          deviceMenu();
-        });
-    option("手動輸入 IP", () -> manual(false));
-    option("三星電視 · 手動輸入 IP", () -> manual(true));
-    option("回報問題", this::report);
-  }
-
-  void savedRow(Remote.TV tv, boolean nearby) {
-    LinearLayout line = row(false);
-    String title = room(tv);
-    String subline = title.equals(tv.name) ? "" : tv.name;
-    if (!nearby) subline = subline.isEmpty() ? "未搜尋到" : subline + " · 未搜尋到";
-    Button device =
-        menuButton(title + (subline.isEmpty() ? "" : "\n" + subline), () -> connect(tv, false));
-    device.setMaxLines(2);
-    device.setEllipsize(TextUtils.TruncateAt.END);
-    line.addView(device, new LinearLayout.LayoutParams(0, d(64), 1));
-    Button edit = new Button(this, null, android.R.attr.borderlessButtonStyle);
-    edit.setText("⋯");
-    edit.setTextSize(25);
-    edit.setTextColor(ink);
-    edit.setContentDescription("管理" + title);
-    edit.setOnClickListener(
-        v -> {
-          PopupMenu menu = new PopupMenu(this, edit);
-          menu.getMenu().add("重新命名").setOnMenuItemClickListener(item -> {
-            rename(tv);
-            return true;
-          });
-          menu.getMenu().add("忘記此裝置").setOnMenuItemClickListener(item -> {
-            confirmForget(tv);
-            return true;
-          });
-          menu.show();
-        });
-    line.addView(edit, d(56), d(52));
-    // Swiping opens the same choices as the menu. Never pair or delete on a swipe.
-    device.setOnTouchListener(
-        new View.OnTouchListener() {
-          float startX, startY;
-          boolean sliding;
-
-          public boolean onTouch(View v, MotionEvent e) {
-            float dx = startX - e.getX();
-            switch (e.getActionMasked()) {
-              case MotionEvent.ACTION_DOWN:
-                startX = e.getX();
-                startY = e.getY();
-                sliding = false;
-                break;
-              case MotionEvent.ACTION_MOVE:
-                if (Math.abs(dx) > ViewConfiguration.get(v.getContext()).getScaledTouchSlop()) {
-                  sliding = true;
-                  v.setPressed(false);
-                }
-                break;
-              case MotionEvent.ACTION_UP:
-                if (dx > d(44) && dx > Math.abs(startY - e.getY())) {
-                  v.setPressed(false);
-                  edit.performClick();
-                  return true;
-                }
-                return sliding;
-            }
-            return false;
-          }
-        });
-    list.addView(line, MATCH_PARENT, WRAP_CONTENT);
-  }
-
-  void option(String text, Runnable fn) {
-    list.addView(menuButton(text, fn), MATCH_PARENT, d(52));
-  }
-
-  Button menuButton(String text, Runnable fn) {
-    Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
-    b.setText(text);
-    b.setTextColor(ink);
-    b.setAllCaps(false);
-    b.setOnClickListener(
-        v -> {
-          deviceBox.dismiss();
-          fn.run();
-        });
-    return b;
-  }
-
-  void deviceMenu() {
-    main.removeCallbacks(restore);
-    list = row(true);
-    ScrollView scroll = new ScrollView(this);
-    scroll.addView(list);
-    deviceBox =
-        dialog()
-            .setTitle("選擇電視")
-            .setMessage("請與 Google TV 或三星電視連上同一個 Wi-Fi。")
-            .setView(scroll)
-            .setNegativeButton("關閉", null)
-            .show();
-    listTVs();
-  }
-
-  void manual(boolean samsung) {
-    EditText address = input("電視的 IP 位址");
-    address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-    AlertDialog box =
-        dialog()
-            .setTitle(samsung ? "三星電視" : "手動連線")
-            .setMessage(samsung ? "輸入電視的區網 IP，並在電視上允許 TVRemote。" : null)
-            .setView(address)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("連線", null)
-            .show();
-    box.getButton(-1)
-        .setOnClickListener(
-            v -> {
-              String ip = address.getText().toString().trim();
-              if (samsung
-                  ? !Samsung.local(ip)
-                  : !android.util.Patterns.IP_ADDRESS.matcher(ip).matches()) {
-                address.setError(samsung ? "請輸入區網 IPv4 位址" : "請輸入有效的 IP");
-                return;
-              }
-              box.dismiss();
-              connect(
-                  samsung
-                      ? new Remote.TV("Samsung · " + ip, ip, "", null)
-                      : new Remote.TV(ip, ip, 6466),
-                  false);
-            });
-  }
-
   private AlertDialog keyboardBox;
   private String keyboardOwner;
 
@@ -1058,20 +782,6 @@ public final class MainActivity extends Activity implements Remote.Listener {
   }
 
   void report() {
-    Remote r = remote;
-    String version = "";
-    try {
-      android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
-      version = " " + info.versionName + " (" + info.getLongVersionCode() + ")";
-    } catch (PackageManager.NameNotFoundException ignored) {
-    }
-    StringBuilder s = new StringBuilder("TVRemote" + version + " · Android " + Build.VERSION.SDK_INT + "\n");
-    if (r != null && r.online) {
-      s.append("已連線\n");
-      if ((r.features & 64) == 0) s.append("電視未提供音量控制");
-      else s.append(r.muted < 0 ? "尚未收到音量回報" : "最近一次" + r.volume());
-    } else s.append("未連線");
-    s.append("\n\n最近 60 秒（最多 120 筆，由新到舊）\n").append(events.history());
-    new Report(this, s.toString()).show();
+    new Report(this, remote, events).show();
   }
 }

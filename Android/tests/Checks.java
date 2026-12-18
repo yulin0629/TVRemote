@@ -3,6 +3,7 @@ package tw.yician.tvremote;
 import static tw.yician.tvremote.Wire.*;
 
 import java.io.*;
+import java.nio.file.*;
 import java.util.*;
 
 public class Checks {
@@ -26,6 +27,14 @@ public class Checks {
       } catch (IOException correct) {
       }
     }
+    Keyboard keyboard = new Keyboard();
+    List<String> frames = Files.readAllLines(Path.of("../TVRemoteTests/Keyboard.tsv"));
+    assert !frames.isEmpty();
+    for (String line : frames) {
+      String[] pair = line.split("\t");
+      keyboard.receive(new Msg(HexFormat.ofDelimiter(" ").parseHex(pair[0])));
+      assert HexFormat.of().formatHex(keyboard.text("a")).equals(pair[1]) : line;
+    }
     byte[] edit = edit(11, 12, "中文測試🎬");
     Msg batch = new Msg(edit).child(21);
     assert batch.get(1) == 11 && batch.get(2) == 12;
@@ -37,6 +46,11 @@ public class Checks {
     assert voiceAck(new Msg(bytes(31, cat(num(1, 4), bytes(2, new byte[20480]))))) == -1;
     assert voiceAck(new Msg(key(84))) == -1;
     long[] clock = {0};
+    Events pairing = new Events(() -> clock[0]);
+    pairing.add("請在三星電視上允許 TVRemote");
+    assert pairing.history().contains("開始配對") && !pairing.history().contains("錯誤");
+    pairing.add("三星電視連線逾時，請重新配對");
+    assert pairing.history().contains("連線或配對發生錯誤");
     Events log = new Events(() -> clock[0]);
     log.add("語音未確認，請再試一次");
     assert log.history().contains("沒有操作紀錄") : "voice timeout classified as connection error";

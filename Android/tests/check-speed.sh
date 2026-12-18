@@ -1,5 +1,5 @@
 #!/bin/bash
-# Exercise Android's org.json implementation on a dedicated emulator, without installing an APK.
+# Exercise receiver state and Android org.json on a dedicated emulator, without installing an APK.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 serial="${1:?Specify an Android emulator serial}"
@@ -16,17 +16,12 @@ cleanup() {
   rm -rf "$out"
 }
 trap cleanup EXIT
-mkdir -p "$out/classes" "$out/dex"
+mkdir -p "$out/res"
 jar="$sdk/platforms/android-35/android.jar"
 src=app/src/main
-sed 's/<manifest /<manifest package="tw.yician.tvremote" /' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
-"$tools/aapt2" compile --dir "$src/res" -o "$out/res.zip"
-"$tools/aapt2" link -I "$jar" --manifest "$out/AndroidManifest.xml" -o "$out/base.apk" --java "$out/java" --min-sdk-version 28 --target-sdk-version 35 "$out/res.zip"
-find "$src/java" "$out/java" -name '*.java' -print0 | xargs -0 -n 1 printf '"%s"\n' > "$out/sources"
-classpath=$(IFS=:;echo "${deps[*]}")
-javac --release 11 -encoding UTF-8 -cp "$jar:$classpath" -d "$out/classes" @"$out/sources" tests/PlaybackSpeedChecks.java
-jar cf "$out/classes.jar" -C "$out/classes" .
-"$tools/d8" --release --lib "$jar" --min-api 28 --output "$out/dex" "$out/classes.jar" "${deps[@]}"
+cp -R "$src/res/." "$out/res/"
+source ./compile.sh
+compile_android tests/PlaybackSpeedChecks.java
 "$adb" -s "$serial" push "$out/dex/classes.dex" "$remote"
 pushed=yes
 "$adb" -s "$serial" shell chmod 0444 "$remote"

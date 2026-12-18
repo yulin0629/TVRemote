@@ -38,6 +38,7 @@ final class Cast {
   volatile boolean closed;
   volatile String target = "", name = "", title = "";
   volatile int session, seconds, duration;
+  private double mediaLength;
   volatile Boolean playing;
   volatile long last;
   int request;
@@ -145,7 +146,7 @@ final class Cast {
   }
 
   boolean accepts(String app) {
-    if (app.contains("launcher")) return false;
+    if (closed || app.contains("launcher")) return false;
     if (app.equals("com.google.android.youtube.tv")) return "YouTube".equals(name);
     if (app.equals("com.netflix.ninja")) return "Netflix".equals(name);
     return app.isEmpty() || app.equals("com.google.android.apps.mediashell");
@@ -221,27 +222,37 @@ final class Cast {
         session = next;
       }
       JSONObject data = item.optJSONObject("media");
+      double length = mediaLength;
       if (data != null) {
         JSONObject meta = data.optJSONObject("metadata");
         title = meta == null ? "" : meta.optString("title", "");
-        duration = "LIVE".equals(data.optString("streamType")) ? 0 : data.optInt("duration");
+        length = "BUFFERED".equals(data.optString("streamType")) ? data.optDouble("duration") : 0;
       }
+      double position = item.optDouble("currentTime");
       if ((item.optInt("supportedMediaCommands") & 2) == 0
           || session <= 0
-          || !item.has("currentTime")) duration = 0;
-      seconds = Math.max(0, item.optInt("currentTime"));
+          || item.has("breakStatus")
+          || !Double.isFinite(position)
+          || position < 0
+          || !Double.isFinite(length)
+          || position > length
+          || length > 31536000) length = 0;
+      mediaLength = length;
+      duration = (int) length;
+      seconds = Math.max(0, (int) position);
       playing = "PLAYING".equals(state);
       last = System.nanoTime();
       r.notifyUI();
     }
   }
 
-  void seek(int value, int expected) {
+  void seek(int value, int expected, String transport) {
     if (closed) return;
     try {
       queue.execute(
           () -> {
-            if (expected != session
+            if (!target.equals(transport)
+                || expected != session
                 || duration <= 0
                 || playing == null
                 || !accepts(r.app)
@@ -265,16 +276,18 @@ final class Cast {
   void reset() {
     playing = null;
     duration = 0;
+    mediaLength = 0;
     last = 0;
     title = "";
     session = 0;
     r.notifyUI();
   }
 
-  void close() {
+  synchronized void close() {
     if (closed) return;
     closed = true;
     queue.shutdownNow();
+    r.castClosed(this);
     leaveYouTube();
     reset();
     if (socket != null)

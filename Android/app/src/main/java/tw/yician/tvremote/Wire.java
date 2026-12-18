@@ -61,6 +61,36 @@ final class Wire {
     return bytes(10, cat(num(1, code), num(2, 3)));
   }
 
+  // A fresh focus supersedes both batch counters. A supplied zero is still authoritative.
+  static final class Keyboard {
+    private Integer focusedIme, focusedField;
+    private int batchIme, batchField;
+
+    synchronized void receive(Msg m) throws IOException {
+      if (m.has(20)) {
+        Msg focus = m.child(20);
+        focusedIme = counter(focus.child(1));
+        focusedField = counter(focus.child(2));
+        batchIme = batchField = 0;
+      }
+      if (m.has(22) && m.child(22).has(2)) focusedField = m.child(22).child(2).get(1);
+      if (m.has(21)) {
+        Msg batch = m.child(21);
+        batchIme = batch.get(1);
+        batchField = batch.get(2);
+      }
+    }
+
+    private static Integer counter(Msg msg) {
+      return msg.numbers.containsKey(1) ? msg.get(1) : null;
+    }
+
+    synchronized byte[] text(String input) {
+      return edit(focusedIme == null ? batchIme : focusedIme,
+          focusedField == null ? batchField : focusedField, input);
+    }
+  }
+
   static byte[] edit(int ime, int target, String input) {
     byte[] content = cat(num(1, input.length()), num(2, input.length()), text(3, input));
     return bytes(21, cat(num(1, ime), num(2, target), bytes(3, cat(num(1, 1), bytes(2, content)))));

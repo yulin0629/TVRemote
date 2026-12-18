@@ -13,7 +13,7 @@ java -ea -cp "$out" tw.yician.tvremote.Checks
 if [[ ${1:-} == --apk ]]; then
   # Exercise the full build without touching the release APK, key or report endpoint.
   mkdir -p "$out/check/app"
-  cp build.sh dependencies.sh "$out/check/"
+  cp build.sh compile.sh dependencies.sh "$out/check/"
   cp -R app/src "$out/check/app/"
   REPORT_HOST= TVREMOTE_SIGNING_DIR="$out/keys" "$out/check/build.sh"
   unzip -tq "$out/check/build/TVRemote.apk" classes.dex

@@ -83,6 +83,10 @@ def check(platform, cases):
             shutil.copy(ROOT / "Config/Signing.xcconfig", work / "Config")
             source, suffix = work / "TVRemote", ".swift"
         else:
+            (work / "TVRemoteTests").mkdir()
+            shutil.copy(ROOT / "TVRemoteTests/Keyboard.tsv", work / "TVRemoteTests")
+            work /= "Android"
+            work.mkdir()
             shutil.copy(ROOT / "Android/test.sh", work)
             for name in ("tests", "app/src"):
                 shutil.copytree(ROOT / "Android" / name, work / name)

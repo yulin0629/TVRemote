@@ -15,9 +15,25 @@ final class Report {
   final String snapshot;
   final String[] issues = {"操作異常", "音量或靜音沒反應", "搜尋或配對失敗", "連線中斷", "按鍵或滑動異常", "播放或進度異常", "其他問題"};
 
-  Report(MainActivity owner, String snapshot) {
+  Report(MainActivity owner, Remote r, Events events) {
     this.owner = owner;
-    this.snapshot = snapshot;
+    String version = "";
+    try {
+      android.content.pm.PackageInfo info = owner.getPackageManager().getPackageInfo(owner.getPackageName(), 0);
+      version = " " + info.versionName + " (" + info.getLongVersionCode() + ")";
+    } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+    }
+    StringBuilder s = new StringBuilder("TVRemote" + version + " · Android " + android.os.Build.VERSION.SDK_INT + "\n");
+    if (r != null && r.online) {
+      s.append("已連線\n");
+      if ((r.features & 64) == 0) s.append("電視未提供音量控制");
+      else s.append(r.muted < 0 ? "尚未收到音量回報" : "最近一次" + r.volume());
+    } else if (r == null || r.closed) s.append("未連線");
+    else if (r.asking) s.append("等待配對碼");
+    else if (r.tv.samsung && Events.SAMSUNG_APPROVAL.equals(r.status)) s.append(Events.SAMSUNG_APPROVAL);
+    else s.append("連線中");
+    s.append("\n\n最近 60 秒（最多 120 筆，由新到舊）\n").append(events.history());
+    snapshot = s.toString();
   }
 
   void show() {
