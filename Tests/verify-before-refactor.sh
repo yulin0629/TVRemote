@@ -35,5 +35,6 @@ run_stage ios_ipad_tests xcodebuild -project TVRemote.xcodeproj -scheme TVRemote
   -destination 'platform=iOS Simulator,name=iPad (A16),OS=latest' \
   -parallel-testing-enabled NO test
 run_stage virtual_tv_faults env PYTHONDONTWRITEBYTECODE=1 python3 Tests/VirtualTV/run.py --verify-faults
+run_stage mutation_checks env PYTHONDONTWRITEBYTECODE=1 python3 Tests/mutation.py
 
 printf '\nRefactor gate PASS. No production source was changed by this script.\n'
