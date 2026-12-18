@@ -32,6 +32,9 @@ final class Lounge {
   private int rid = 1;
   String video = "", captions, lastLanguage = "", quality = "";
   double speed;
+  private String pendingSpeedVideo = "";
+  private double pendingSpeed;
+  private boolean pendingSpeedSet;
   Boolean auto;
   String[] playlist = {};
 
@@ -83,6 +86,9 @@ final class Lounge {
             }
           });
     commands.shutdown();
+    pendingSpeedVideo = "";
+    pendingSpeed = 0;
+    pendingSpeedSet = false;
     HttpsURLConnection connection = stream;
     if (connection != null) new Thread(connection::disconnect).start();
     main.post(listener::closed);
@@ -267,7 +273,20 @@ final class Lounge {
   }
 
   static double playbackSpeed(JSONObject data) {
-    double speed = data.optDouble("playbackSpeed", 0);
+    Object rawSpeed = data.opt("playbackSpeed");
+    if (rawSpeed instanceof Boolean) return 0;
+    double speed;
+    if (rawSpeed instanceof Number) {
+      speed = ((Number) rawSpeed).doubleValue();
+    } else if (rawSpeed instanceof String) {
+      try {
+        speed = Double.parseDouble((String) rawSpeed);
+      } catch (NumberFormatException invalid) {
+        return 0;
+      }
+    } else {
+      return 0;
+    }
     if (!Double.isFinite(speed) || speed < 0.25 || speed > 4) return 0;
     Object raw = data.opt("playbackSpeedInfo");
     if (raw == null || raw == JSONObject.NULL || "".equals(raw)) return speed;
@@ -295,24 +314,49 @@ final class Lounge {
         String next = valid(id) ? id : "";
         String raw = data.optString("mdxExpandedReceiverVideoIdList", "");
         boolean changed = !video.equals(next);
+        boolean queuedSpeed = pendingSpeedSet && pendingSpeedVideo.equals(next);
+        double nextSpeed = pendingSpeed;
+        if (queuedSpeed || next.isEmpty()) {
+          pendingSpeedVideo = "";
+          pendingSpeed = 0;
+          pendingSpeedSet = false;
+        }
         String[] items = changed ? new String[0] : playlist;
         if (!next.isEmpty() && raw.length() < 6000) {
           String[] list = raw.split(",");
           if (Arrays.asList(list).contains(next)) items = list;
         }
-        if (!changed && Arrays.equals(playlist, items)) return;
+        if (!changed && Arrays.equals(playlist, items)) {
+          if (queuedSpeed && speed != nextSpeed) {
+            speed = nextSpeed;
+            listener.updated();
+          }
+          return;
+        }
         if (changed) {
           captions = null;
           lastLanguage = "";
-          speed = 0;
+          speed = queuedSpeed ? nextSpeed : 0;
           quality = "";
+        } else if (queuedSpeed) {
+          speed = nextSpeed;
         }
         video = next;
         playlist = items;
         break;
       case "onPlaybackSpeedChanged":
-        if (video.isEmpty() || (data.has("videoId") && !video.equals(id))) return;
+        if (data.has("videoId") && !valid(id)) return;
         double rate = playbackSpeed(data);
+        if (data.has("videoId")) {
+          if (!video.equals(id)) {
+            pendingSpeedVideo = id;
+            pendingSpeed = rate;
+            pendingSpeedSet = true;
+            return;
+          }
+        } else if (video.isEmpty()) {
+          return;
+        }
         if (rate == speed) return;
         speed = rate;
         break;

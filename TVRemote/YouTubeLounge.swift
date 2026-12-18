@@ -188,6 +188,7 @@ final class YouTubeLounge: Identifiable {
     private(set) var notice: String?
     private var pendingCaptions: (id: String, language: String)?
     private var pendingQuality: (id: String, height: Int)?
+    private var pendingSpeed: (id: String, rate: Double?)?
     private let requestScreen: () -> Void
     private var channel: LoungeChannel?
     @ObservationIgnored private var stream: Task<Void, Never>?
@@ -257,6 +258,7 @@ final class YouTubeLounge: Identifiable {
         quality = nil
         pendingCaptions = nil
         pendingQuality = nil
+        pendingSpeed = nil
     }
 
     nonisolated static func validID(_ value: String) -> Bool {
@@ -288,7 +290,9 @@ final class YouTubeLounge: Identifiable {
 
     private static func playbackSpeed(_ data: [String: Any]) -> Double? {
         let raw = data["playbackSpeed"]
-        guard let rate = (raw as? Double) ?? (raw as? String).flatMap(Double.init),
+        guard !(raw is Bool) else { return nil }
+        let rate = (raw as? Double) ?? (raw as? NSNumber)?.doubleValue ?? (raw as? String).flatMap(Double.init)
+        guard let rate,
               (0.25...4).contains(rate) else { return nil }
         guard let info = data["playbackSpeedInfo"], !(info is NSNull) else { return rate }
         // Receivers can send a nested object or its JSON representation.
@@ -314,9 +318,11 @@ final class YouTubeLounge: Identifiable {
         case "nowPlaying":
             deadline?.cancel()
             deadline = nil
+            let queuedSpeed = pendingSpeed?.id == id ? pendingSpeed : nil
+            if queuedSpeed != nil || id == nil { pendingSpeed = nil }
             if id != video {
                 video = id
-                speed = nil
+                speed = queuedSpeed?.id == id ? queuedSpeed?.rate ?? nil : nil
                 captions = nil
                 quality = nil
                 queue = nil
@@ -327,6 +333,8 @@ final class YouTubeLounge: Identifiable {
                 if let id, pendingQuality?.id == id { quality = pendingQuality?.height }
                 pendingCaptions = nil
                 pendingQuality = nil
+            } else if let id, queuedSpeed?.id == id {
+                speed = queuedSpeed?.rate ?? nil
             }
             if let raw = fields["mdxExpandedReceiverVideoIdList"], let id {
                 let ids = raw.split(separator: ",").map(String.init)
@@ -334,8 +342,17 @@ final class YouTubeLounge: Identifiable {
             }
             phase = .ready
         case "onPlaybackSpeedChanged":
-            guard video != nil, data["videoId"] == nil || id == video else { return }
-            speed = Self.playbackSpeed(data)
+            let rate = Self.playbackSpeed(data)
+            if data["videoId"] != nil, id == nil { return }
+            if let id {
+                if id == video {
+                    speed = rate
+                } else {
+                    pendingSpeed = (id, rate)
+                }
+            } else if video != nil {
+                speed = rate
+            }
         case "onAutoplayModeChanged":
             switch fields["autoplayMode"] {
             case "ENABLED": autoplay = true

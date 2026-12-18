@@ -422,6 +422,31 @@ final class ProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testYouTubeSpeedBeforeSnapshotIsAppliedToMatchingVideo() {
+        let lounge = YouTubeLounge {}
+        let first = "testvideo01", next = "testvideo02"
+        lounge.receive("onPlaybackSpeedChanged", ["videoId": first, "playbackSpeed": "1.5"])
+        lounge.receive("nowPlaying", ["videoId": first])
+        XCTAssertEqual(lounge.speed, 1.5)
+        lounge.receive("onPlaybackSpeedChanged", ["videoId": next, "playbackSpeed": "1.25"])
+        XCTAssertEqual(lounge.speed, 1.5)
+        lounge.receive("nowPlaying", ["videoId": first])
+        XCTAssertEqual(lounge.speed, 1.5)
+        lounge.receive("nowPlaying", ["videoId": next])
+        XCTAssertEqual(lounge.speed, 1.25)
+        lounge.receive("onPlaybackSpeedChanged", ["videoId": first, "playbackSpeed": "2"])
+        XCTAssertEqual(lounge.speed, 1.25)
+    }
+
+    @MainActor
+    func testYouTubeBooleanPlaybackSpeedIsRejected() {
+        let lounge = YouTubeLounge {}
+        lounge.receive("nowPlaying", ["videoId": "testvideo01"])
+        lounge.receive("onPlaybackSpeedChanged", ["playbackSpeed": true])
+        XCTAssertNil(lounge.speed)
+    }
+
+    @MainActor
     func testLateTrackCannotReplaceLanguageOfCurrentVideo() {
         let lounge = YouTubeLounge {}
         let first = "A2345678901", next = "B2345678901"

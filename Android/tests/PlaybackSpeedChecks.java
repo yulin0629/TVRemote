@@ -65,6 +65,27 @@ public class PlaybackSpeedChecks {
       require(lounge.speed == 0, "video switched");
       lounge.update("onPlaybackSpeedChanged", a);
       require(lounge.speed == 0, "stale rate");
+
+      Lounge ordered = new Lounge(first, new Lounge.Listener() {
+        public void updated() {}
+        public void failed() { throw new AssertionError("unexpected network"); }
+        public void closed() {}
+      });
+      ordered.update("onPlaybackSpeedChanged", a);
+      ordered.update("nowPlaying", new JSONObject().put("videoId", "testvideo01"));
+      require(ordered.speed == 1.5, "early rate applied");
+      JSONObject future = new JSONObject().put("videoId", "testvideo02").put("playbackSpeed", "1.25");
+      ordered.update("onPlaybackSpeedChanged", future);
+      require(ordered.speed == 1.5, "future rate pending");
+      ordered.update("nowPlaying", new JSONObject().put("videoId", "testvideo01"));
+      require(ordered.speed == 1.5, "future rate survives snapshot");
+      ordered.update("nowPlaying", new JSONObject().put("videoId", "testvideo02"));
+      require(ordered.speed == 1.25, "pending rate applied");
+      ordered.update("onPlaybackSpeedChanged", new JSONObject().put("videoId", "testvideo01").put("playbackSpeed", "2"));
+      require(ordered.speed == 1.25, "stale rate ignored");
+      ordered.update("onPlaybackSpeedChanged", new JSONObject().put("playbackSpeed", true));
+      require(ordered.speed == 0, "boolean rate rejected");
+      ordered.close();
       lounge.close();
 
       first.close();
@@ -95,6 +116,7 @@ public class PlaybackSpeedChecks {
     check("{}", 1.5);
     check("invalid", 0);
     check(new String(new char[8193]), 0);
+    require(Lounge.playbackSpeed(new JSONObject().put("playbackSpeed", true)) == 0, "boolean speed");
     sessions();
     System.out.println("Passed " + count + " playbackSpeed checks and receiver lifecycle");
   }
