@@ -2,6 +2,7 @@
 """Run the iPhone switching contract without touching a real television."""
 import argparse
 import json
+import re
 import hashlib
 from pathlib import Path
 import shutil
@@ -27,9 +28,13 @@ GESTURE_FAULTS = {
 
 
 def replace_once(text, old, new):
-    if text.count(old) != 1:
-        raise RuntimeError(f"Update the virtual TV fixture for {old!r}")
-    return text.replace(old, new)
+    # Tolerate formatting changes, but don't inject a fault into an ambiguous location.
+    tokens = re.findall(r"\w+|[^\w\s]", old)
+    pattern = r"\s*".join(map(re.escape, tokens))
+    result, count = re.subn(pattern, lambda _: new, text)
+    if count != 1:
+        raise RuntimeError(f"Expected one virtual TV injection site for {old!r}, found {count}")
+    return result
 
 
 def prepare(work):

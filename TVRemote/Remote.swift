@@ -71,59 +71,37 @@ final class Remote {
 
     @ObservationIgnored private(set) var diagnostics = Diagnostics()
     let discovery = Discovery()
-    private(set) var quickID: String?
-    var quickEnabled: Bool { quickID != nil && selected?.id == quickID }
+    private let devices = PairedDevices()
+    var library: TVLibrary { devices.library }
+    var quickEnabled: Bool { devices.quickID != nil && selected?.id == devices.quickID }
 
     func toggleQuick() {
         do {
-            if quickID != nil {
-                try QuickAccess.stop()
-                quickID = nil
+            if devices.quickID != nil {
+                try devices.stopQuick()
             } else if online, let tv = selected, !tv.samsung {
-                try QuickAccess.enable(tv, name: library.name(tv), volume: control.features.contains(.volume))
-                quickID = tv.id
+                try devices.enableQuick(tv, volume: control.features.contains(.volume))
             }
         } catch { self.error = error.localizedDescription }
     }
-    private(set) var library = TVLibrary.load()
-    @ObservationIgnored private var restore: Task<Void, Never>?
 
     func rename(_ tv: Television, to name: String) {
-        library.rename(tv, to: name)
-        saveLibrary()
+        do { try devices.rename(tv, to: name) }
+        catch { self.error = error.localizedDescription }
     }
 
     func forget(_ tv: Television) {
         guard library.known.contains(where: { $0.id == tv.id }) else { return }
-        // A delayed foreground restore may still hold this TV as its fallback.
-        restore?.cancel()
-        restore = nil
         if selected?.id == tv.id {
             disconnect()
             selected = nil
         }
-        var remaining = library
-        remaining.forget(tv)
         do {
-            if !tv.samsung {
-                try QuickAccess.stopIfPaired(with: tv)
-                if quickID == tv.id { quickID = nil }
-            }
-            try LocalCredential.remove(service: tv.samsung ? SamsungGrant.service : RemoteIdentity.service, id: tv.id)
-            if !tv.samsung { try remaining.share() }
-            library = remaining
-            library.save()
+            try devices.forget(tv)
             error = nil
         } catch {
-            // Keep the row for a retry even if one of the Keychain updates already succeeded.
             self.error = "未能清除所有配對資料。請解鎖後再試一次。"
         }
-    }
-
-    private func saveLibrary() {
-        library.save()
-        do { try library.share() }
-        catch { self.error = "無法更新分享選單。請解鎖後重新連線。" }
     }
 
     let playback = CastPlayback()
@@ -198,7 +176,7 @@ final class Remote {
     @ObservationIgnored private var pairingTask: Task<Void, Never>?
     private var timeout: DispatchWorkItem?
     private var identity: RemoteIdentity?
-    private var expectedReply = 0
+    private var handshake = PairingHandshake()
     private var reconnectWhenActive = false
 
     var online: Bool { state == .online }
@@ -215,29 +193,19 @@ final class Remote {
     }
 
     func resume() {
-        quickID = QuickAccess.currentTV()
+        devices.refreshQuick()
         discovery.start()
-        guard state == .offline else { return }
-        guard reconnectWhenActive || selected == nil, let last = library.known.first else { return }
+        guard state == .offline, reconnectWhenActive || selected == nil else { return }
         reconnectWhenActive = false
-        restore?.cancel()
-        restore = Task { [weak self] in
-            // Give Bonjour a chance to resolve saved TVs after a network change.
-            if last.host.hasSuffix(".local.") || (self?.library.known.count ?? 0) > 1 {
-                for _ in 0..<12 {
-                    if self?.discovery.devices.contains(where: { $0.host.lowercased() == last.host.lowercased() }) == true { break }
-                    do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
-                }
-            }
-            guard let self, !Task.isCancelled, self.state == .offline else { return }
-            let target = self.library.preferred(nearby: self.discovery.devices) ?? last
-            self.connect(target, savedOnly: true)
+        devices.restoreAfterDiscovery(discovery) { [weak self] tv in
+            guard let self, self.state == .offline else { return }
+            self.connect(tv, savedOnly: true)
         }
     }
 
     func suspend() {
         discovery.stop()
-        let retry = reconnectWhenActive || online || state == .connecting || restore != nil
+        let retry = reconnectWhenActive || online || state == .connecting || devices.restoring
         disconnect()
         reconnectWhenActive = retry
     }
@@ -250,8 +218,7 @@ final class Remote {
         if reason != nil { diagnostics.record(.connectionError) }
         stopDrift()
         timing = RemoteTiming()
-        restore?.cancel()
-        restore = nil
+        devices.cancelRestore()
         pairingTask?.cancel()
         pairingTask = nil
         timeout?.cancel()
@@ -282,8 +249,8 @@ final class Remote {
 
     func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
         disconnect()
-        if let quickID, quickID != tv.id || pairAgain {
-            do { try QuickAccess.stop(); self.quickID = nil }
+        if let quickID = devices.quickID, quickID != tv.id || pairAgain {
+            do { try devices.stopQuick() }
             catch { self.error = error.localizedDescription; return }
         }
         selected = tv
@@ -298,12 +265,9 @@ final class Remote {
             }
             client.connected = { [weak self] target in
                 guard let self else { return }
-                self.timeout?.cancel()
                 self.selected = target
                 self.control = .samsung
-                self.state = .online
-                self.library.remember(target)
-                self.saveLibrary()
+                self.connected(target)
             }
             client.failure = { [weak self] in self?.disconnect($0) }
             client.sent = { [weak self] key, success in
@@ -341,7 +305,7 @@ final class Remote {
             identity = credentials
             connection.onReady = { [weak self] peer in
                 self?.identity?.pinnedServer = peer
-                self?.expectedReply = 11
+                self?.handshake = PairingHandshake()
                 self?.channel?.send(Pairing.request)
             }
             connection.onMessage = { [weak self] in try self?.pair($0, tv: tv) }
@@ -371,20 +335,20 @@ final class Remote {
                     self.playback.foregroundChanged(self.control.appPackage)
                 }
                 if self.control.started && !self.online {
-                    self.timeout?.cancel()
-                    self.state = .online
-                    self.updateCast()
-                    if self.quickID == tv.id, !self.library.known.contains(tv) {
-                        do { try QuickAccess.refreshEndpoint(tv) }
-                        catch { self.error = "鎖定畫面遙控位址未更新，請重新啟用。" }
-                    }
-                    self.library.remember(tv)
-                    self.saveLibrary()
+                    self.connected(tv)
                 }
             }
         }
         deadline()
         connection.start()
+    }
+
+    private func connected(_ tv: Television) {
+        timeout?.cancel()
+        state = .online
+        if !tv.samsung { updateCast() }
+        do { try devices.remember(tv) }
+        catch { self.error = error.localizedDescription }
     }
 
     private func deadline(_ seconds: Double = 15) {
@@ -398,28 +362,18 @@ final class Remote {
     }
 
     private func pair(_ message: Message, tv: Television) throws {
-        guard message.numbers[2] == 200 else { throw RemoteError.pairingRejected }
-        guard message.numbers[1] == 2, message.fields[expectedReply] != nil else {
-            throw RemoteError.invalidPacket
-        }
-        switch expectedReply {
-        case 11:
-            expectedReply = 20
-            channel?.send(Pairing.options)
-        case 20:
-            expectedReply = 31
-            channel?.send(Pairing.configuration)
-        case 31:
-            expectedReply = 0
+        switch try handshake.receive(message) {
+        case .send(let packet):
+            channel?.send(packet)
+        case .askForCode:
             state = .code
             deadline(120)
-        case 41:
+        case .accepted:
             guard state == .verifying, let identity else { throw RemoteError.invalidPacket }
             try identity.save(tv.id)
             disconnect()
             state = .connecting
             try open(tv, identity, pairing: false)
-        default: throw RemoteError.invalidPacket
         }
     }
 
@@ -429,7 +383,7 @@ final class Remote {
             let packet = try Pairing.proof(code: code, client: RemoteIdentity.publicNumbers(identity.certificate),
                                            server: RemoteIdentity.publicNumbers(peer))
             error = nil
-            expectedReply = 41
+            try handshake.submittedProof()
             state = .verifying
             deadline()
             channel?.send(packet)

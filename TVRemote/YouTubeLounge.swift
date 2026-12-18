@@ -82,7 +82,7 @@ private final class LoungeChannel {
         return data
     }
 
-    func connect(screen: String, event: (String, [String: String]) -> Void) async throws {
+    func connect(screen: String, event: (String, [String: Any]) -> Void) async throws {
         let auth = try await fetch(request("pairing/get_lounge_token_batch", form: ["screen_ids": screen]))
         let json = try JSONSerialization.jsonObject(with: auth) as? [String: Any]
         guard let screens = json?["screens"] as? [[String: Any]], screens.count == 1,
@@ -108,7 +108,7 @@ private final class LoungeChannel {
         bound = true
     }
 
-    private func consume(_ events: [[Any]], event: (String, [String: String]) -> Void) throws {
+    private func consume(_ events: [[Any]], event: (String, [String: Any]) -> Void) throws {
         for row in events {
             guard row.count == 2, let index = row[0] as? Int, index > lastEvent,
                   let body = row[1] as? [Any], let type = body.first as? String else { continue }
@@ -120,7 +120,7 @@ private final class LoungeChannel {
             } else if type == "loungeScreenDisconnected" || type == "stop" {
                 throw URLError(.networkConnectionLost)
             } else if body.count > 1, let fields = body[1] as? [String: Any] {
-                event(type, fields.compactMapValues { $0 as? String })
+                event(type, fields)
             }
         }
     }
@@ -131,7 +131,7 @@ private final class LoungeChannel {
         return fields
     }
 
-    func listen(event: (String, [String: String]) -> Void) async throws {
+    func listen(event: (String, [String: Any]) -> Void) async throws {
         while !Task.isCancelled {
             var stream = query
             stream["RID"] = "rpc"
@@ -217,7 +217,7 @@ final class YouTubeLounge: Identifiable {
         let link = LoungeChannel()
         channel = link
         stream = Task { [weak self] in
-            let update: (String, [String: String]) -> Void = { [weak self] type, fields in
+            let update: (String, [String: Any]) -> Void = { [weak self] type, fields in
                 guard let self, self.channel === link else { return }
                 self.receive(type, fields)
             }
@@ -286,7 +286,29 @@ final class YouTubeLounge: Identifiable {
         return id
     }
 
-    func receive(_ type: String, _ fields: [String: String]) {
+    private static func playbackSpeed(_ data: [String: Any]) -> Double? {
+        let raw = data["playbackSpeed"]
+        guard let rate = (raw as? Double) ?? (raw as? String).flatMap(Double.init),
+              (0.25...4).contains(rate) else { return nil }
+        guard let info = data["playbackSpeedInfo"], !(info is NSNull) else { return rate }
+        // Receivers can send a nested object or its JSON representation.
+        let object: [String: Any]
+        if let json = info as? [String: Any] {
+            object = json
+        } else if let string = info as? String {
+            if string.isEmpty { return rate }
+            guard string.utf8.count <= 8192,
+                  let json = try? JSONSerialization.jsonObject(with: Data(string.utf8)) as? [String: Any]
+            else { return nil }
+            object = json
+        } else { return nil }
+        let supported = object["isContentSupportVSP"]
+        if supported as? Bool == false || (supported as? String)?.lowercased() == "false" { return nil }
+        return rate
+    }
+
+    func receive(_ type: String, _ data: [String: Any]) {
+        let fields = data.compactMapValues { $0 as? String }
         let id = fields["videoId"].flatMap { Self.validID($0) ? $0 : nil }
         switch type {
         case "nowPlaying":
@@ -294,6 +316,7 @@ final class YouTubeLounge: Identifiable {
             deadline = nil
             if id != video {
                 video = id
+                speed = nil
                 captions = nil
                 quality = nil
                 queue = nil
@@ -311,10 +334,8 @@ final class YouTubeLounge: Identifiable {
             }
             phase = .ready
         case "onPlaybackSpeedChanged":
-            if let info = fields["playbackSpeedInfo"]?.data(using: .utf8),
-               let json = try? JSONSerialization.jsonObject(with: info) as? [String: Any],
-               json["isContentSupportVSP"] as? Bool == false { speed = nil; return }
-            if let rate = fields["playbackSpeed"].flatMap(Double.init), (0.25...4).contains(rate) { speed = rate }
+            guard video != nil, data["videoId"] == nil || id == video else { return }
+            speed = Self.playbackSpeed(data)
         case "onAutoplayModeChanged":
             switch fields["autoplayMode"] {
             case "ENABLED": autoplay = true

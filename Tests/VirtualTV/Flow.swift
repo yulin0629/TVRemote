@@ -1,20 +1,36 @@
 import XCTest
 
 final class Routing: XCTestCase {
+    @MainActor private lazy var app = XCUIApplication()
+
+    @MainActor private func item(_ id: String, line: UInt = #line) -> XCUIElement {
+        let element = app.descendants(matching: .any)[id].firstMatch
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 8), id, line: line)
+        return element
+    }
+
+    @MainActor private func ready(_ name: String = "Google Test") async {
+        let ok = item("dpad-23")
+        if !ok.isEnabled {
+            let enabled = NSPredicate(format: "enabled == true")
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: enabled, object: ok)], timeout: 10)
+        }
+        XCTAssertTrue(item("devices").label.contains(name))
+    }
+
+    @MainActor private func events() async throws -> [String] {
+        let data = try await read("events")
+        return try JSONDecoder().decode([String].self, from: data)
+    }
+
     @MainActor func testLifecycle() async throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        func item(_ id: String, line: UInt = #line) -> XCUIElement {
-            let element = app.descendants(matching: .any)[id].firstMatch
-            XCTAssertTrue(element.exists || element.waitForExistence(timeout: 8), id, line: line)
-            return element
-        }
         func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
             let sessions = try await read("sessions")
-            let events = try await read("events")
+            let actual = try await events()
             XCTAssertEqual(try JSONDecoder().decode([String: Int].self, from: sessions),
                            ["challenges": challenges, "controls": controls])
-            XCTAssertEqual(try JSONDecoder().decode([String].self, from: events), keys)
+            XCTAssertEqual(actual, keys)
         }
         func foreground() {
             XCUIDevice.shared.press(.home)
@@ -30,13 +46,6 @@ final class Routing: XCTestCase {
             let (data, _) = try await URLSession.shared.data(for: request)
             XCTAssertEqual(String(decoding: data, as: UTF8.self), name)
         }
-        func ready() async {
-            let enabled = NSPredicate(format: "enabled == true")
-            await fulfillment(of: [XCTNSPredicateExpectation(predicate: enabled, object: item("dpad-23"))],
-                              timeout: 10)
-            XCTAssertTrue(item("devices").label.contains("Google Test"))
-        }
-
         app.launch()
         XCTAssertFalse(item("dpad-23").isEnabled)
         item("devices").tap()
@@ -153,29 +162,11 @@ final class Routing: XCTestCase {
 
     @MainActor func testPadAfterSwitch() async throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        func element(_ id: String) -> XCUIElement {
-            let item = app.descendants(matching: .any)[id].firstMatch
-            XCTAssertTrue(item.exists || item.waitForExistence(timeout: 10), id)
-            return item
-        }
         func select(_ name: String) {
-            element("devices").tap()
-            element("tv-" + name).tap()
-        }
-        func ready(_ name: String) async {
-            let ok = element("dpad-23")
-            if !ok.isEnabled {
-                let enabled = NSPredicate(format: "enabled == true")
-                await fulfillment(of: [XCTNSPredicateExpectation(predicate: enabled, object: ok)], timeout: 10)
-            }
-            XCTAssertTrue(element("devices").label.contains(name))
+            item("devices").tap()
+            item("tv-" + name).tap()
         }
         var expected = [String]()
-        func events() async throws -> [String] {
-            let data = try await read("events")
-            return try JSONDecoder().decode([String].self, from: data)
-        }
         func check() async throws {
             let actual = try await events()
             XCTAssertEqual(actual, expected, "DELIVERY expected=\(expected) received=\(actual)")
@@ -193,21 +184,21 @@ final class Routing: XCTestCase {
             expected = all
         }
         func drag(_ dx: CGFloat, _ dy: CGFloat, hold: TimeInterval = 0) {
-            let ok = element("dpad-23")
+            let ok = item("dpad-23")
             let center = ok.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let radius = element("dpad-22").frame.midX - ok.frame.midX
+            let radius = item("dpad-22").frame.midX - ok.frame.midX
             let end = center.withOffset(CGVector(dx: dx * radius, dy: dy * radius))
             center.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: hold)
         }
 
         app.launch()
         select("Google Test")
-        let input = element("code")
+        let input = item("code")
         let code = String(decoding: try await read("challenge"), as: UTF8.self)
         XCTAssertEqual(code.count, 6)
         input.tap()
         input.typeText(code)
-        element("確認配對").tap()
+        item("確認配對").tap()
         XCTAssertTrue(input.waitForNonExistence(timeout: 8))
         await ready("Google Test")
 
@@ -223,7 +214,7 @@ final class Routing: XCTestCase {
                 try await movement("SWITCH", tap: index == 1 ? "Samsung Click KEY_RIGHT" : "Google 22 3")
             }
             try await check()
-            element("dpad-23").tap()
+            item("dpad-23").tap()
             expected.append(key)
             try await Task.sleep(for: .seconds(1))
             try await check()
@@ -231,8 +222,8 @@ final class Routing: XCTestCase {
                 for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
                                       ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("播放", "PLAY"),
                                       ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {
-                    if code == "SOURCE" { element("more").tap() }
-                    element(label).tap()
+                    if code == "SOURCE" { item("more").tap() }
+                    item(label).tap()
                     expected.append("Samsung Click KEY_" + code)
                     try await check()
                 }
@@ -245,11 +236,11 @@ final class Routing: XCTestCase {
                 index == 0 ? "Samsung Click KEY_\(direction)" : "Google \(id) 3"
             }
             for (id, direction) in directions {
-                element("dpad-\(id)").tap()
+                item("dpad-\(id)").tap()
                 expected.append(tap(id, direction))
                 try await check()
             }
-            element("dpad-21").press(forDuration: 0.95)
+            item("dpad-21").press(forDuration: 0.95)
             try await movement("REPEAT", tap: tap(21, "LEFT"), minimum: 2)
 
             drag(0, -0.9)

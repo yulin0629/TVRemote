@@ -19,6 +19,22 @@ final class ProtocolTests: XCTestCase {
         XCTAssertTrue(recent.allSatisfy { $0.contains("音量－") })
     }
 
+    func testPairingRefusesEarlyOrReplayedApproval() throws {
+        var session = PairingHandshake()
+        func reply(_ tag: Int) throws -> Message { try Message(Pairing.envelope(tag, Data())) }
+        XCTAssertThrowsError(try session.submittedProof())
+        XCTAssertThrowsError(try session.receive(reply(41)))
+        XCTAssertEqual(try session.receive(reply(11)), .send(Pairing.options))
+        XCTAssertThrowsError(try session.receive(reply(11)))
+        XCTAssertEqual(try session.receive(reply(20)), .send(Pairing.configuration))
+        XCTAssertEqual(try session.receive(reply(31)), .askForCode)
+        XCTAssertThrowsError(try session.receive(reply(41)))
+        try session.submittedProof()
+        XCTAssertEqual(try session.receive(reply(41)), .accepted)
+        XCTAssertThrowsError(try session.receive(reply(41)))
+        XCTAssertThrowsError(try session.submittedProof())
+    }
+
     // Expected wire bytes generated independently with androidtvremote2 0.3.3.
     func testPairingAndDirections() throws {
         XCTAssertEqual(Pairing.request.hex, "080210c80152150a0961747672656d6f74651208545652656d6f7465")
@@ -251,17 +267,16 @@ final class ProtocolTests: XCTestCase {
 
     func testKeyboardUsesLatestBatchUntilFocusProvidesCounters() throws {
         var session = ControlSession()
-        let first = try Message(Data([0xaa, 1, 4, 8, 1, 16, 2]))
-        let next = try Message(Data([0xaa, 1, 4, 8, 3, 16, 4]))
-        _ = try session.receive(first)
-        _ = try session.receive(next)
-        XCTAssertEqual(session.text("a").hex, "aa0111080310041a0b08011207080110011a0161")
-
-        _ = try session.receive(Message(Data([0xa2, 1, 9, 10, 3, 8, 0xc1, 2, 18, 2, 8, 19])))
-        _ = try session.receive(first)
-        XCTAssertEqual(session.text("a").hex, "aa011208c10210131a0b08011207080110011a0161")
-        _ = try session.receive(Message(Data([0xa2, 1, 0])))
-        XCTAssertEqual(try Message(session.text("a")).child(21)?.numbers[1] ?? 0, 0)
+        // One conversation shared with Android. Each reply inserts "a" at the current focus.
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Keyboard", withExtension: "tsv"))
+        let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
+        XCTAssertFalse(lines.isEmpty)
+        for (index, line) in lines.enumerated() {
+            let pair = line.split(separator: "\t")
+            let bytes = try pair[0].split(separator: " ").map { try XCTUnwrap(UInt8($0, radix: 16)) }
+            _ = try session.receive(Message(Data(bytes)))
+            XCTAssertEqual(session.text("a").hex, String(try XCTUnwrap(pair.last)), "Keyboard row \(index + 1)")
+        }
     }
 
     func testDirectionalHoldAndMediaKeys() {
@@ -381,6 +396,29 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(lounge.captions, "")
         XCTAssertEqual(lounge.lastLanguage, "zh-TW")
         XCTAssertNil(YouTubeLounge {}.lastLanguage)
+    }
+
+    @MainActor
+    func testYouTubeSpeedBelongsToCurrentVideo() {
+        let lounge = YouTubeLounge {}
+        let first = "testvideo01", next = "testvideo02"
+        lounge.receive("nowPlaying", ["videoId": first])
+        lounge.receive("onPlaybackSpeedChanged", ["playbackSpeed": "1.5"])
+        lounge.receive("nowPlaying", ["videoId": first])
+        XCTAssertEqual(lounge.speed, 1.5)
+        lounge.receive("nowPlaying", ["videoId": next])
+        XCTAssertNil(lounge.speed)
+        lounge.receive("onPlaybackSpeedChanged", ["videoId": first, "playbackSpeed": "2"])
+        XCTAssertNil(lounge.speed)
+        lounge.receive("onPlaybackSpeedChanged", ["playbackSpeed": 1.5, "playbackSpeedInfo": ["isContentSupportVSP": true]])
+        XCTAssertEqual(lounge.speed, 1.5)
+        let unsupported: [Any] = [#"{"isContentSupportVSP":false}"#, ["isContentSupportVSP": false], "invalid", "[]"]
+        for info in unsupported {
+            lounge.receive("onPlaybackSpeedChanged", ["videoId": next, "playbackSpeed": "1.25"])
+            XCTAssertEqual(lounge.speed, 1.25)
+            lounge.receive("onPlaybackSpeedChanged", ["playbackSpeedInfo": info, "playbackSpeed": "1.5"])
+            XCTAssertNil(lounge.speed)
+        }
     }
 
     @MainActor
