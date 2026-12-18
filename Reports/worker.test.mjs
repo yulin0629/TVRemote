@@ -39,3 +39,10 @@ test('Android diagnostics use the same restricted fields',()=>{
   assert.equal(valid(android.replace('Android 35','Android Private TV')),false)
   assert.equal(valid(android+'\nWiFi'),false)
 })
+
+test('Samsung approval accepts only the fixed iOS status, without a device name',()=>{
+  const pending = ['TVRemote 問題回報 · 搜尋或配對失敗','TVRemote 1.0 (29) · iOS 27.3',
+    '請在三星電視上允許 TVRemote','','最近 60 秒（最多 120 筆，由新到舊）','0.2 秒前  開始配對'].join('\n')
+  assert.equal(valid(pending),true)
+  assert.equal(valid(pending.replace('三星電視','客廳三星電視')),false)
+})
