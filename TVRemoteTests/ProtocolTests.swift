@@ -35,6 +35,60 @@ final class ProtocolTests: XCTestCase {
         }
     }
 
+    // Reusing the TV's numeric session ID must not revive an old microphone callback.
+    @MainActor
+    func testVoiceRetryIgnoresCancelledCapture() throws {
+        let mic = TestVoiceInput()
+        let voice = VoiceSearch(microphone: mic)
+        defer { voice.stop() }
+        let begin = try Message(Wire.bytes(30, Wire.number(1, 7)))
+        var packets = [Data]()
+        voice.request { packets.append($0) }
+        try voice.receive(begin)
+        let previous = try XCTUnwrap(mic.deliver)
+        voice.stop()
+        packets.removeAll()
+        voice.request { packets.append($0) }
+        try voice.receive(begin)
+        let current = try XCTUnwrap(mic.deliver)
+        let before = packets.count
+        previous(Data(repeating: 1, count: 20480))
+        previous(nil)
+        XCTAssertEqual(packets.count, before, "STALE_AUDIO")
+        XCTAssertEqual(voice.state, .listening(7))
+        let samples = Data(repeating: 2, count: 20480)
+        current(samples)
+        XCTAssertEqual(packets.count, before + 1)
+        XCTAssertEqual(try Message(XCTUnwrap(packets.last)).child(31)?.fields[2], samples)
+        current(nil)
+        XCTAssertEqual(voice.state, .idle)
+    }
+
+    // Reorder or replay control frames. A start observed before negotiation cannot
+    // be reused as the start for a later configuration.
+    func testControlOrdering() throws {
+        let events: [Data] = [Data([10, 2, 8, 2]), Data([194, 2, 0]), Data([66, 2, 8, 7])]
+        for sequence in 0..<243 {
+            var session = ControlSession()
+            var trace = [Int]()
+            var rest = sequence
+            for _ in 0..<5 {
+                let event = rest % 3
+                rest /= 3
+                trace.append(event)
+                _ = try session.receive(Message(events[event]))
+                let started = trace.drop(while: { $0 != 0 }).contains(1)
+                XCTAssertEqual(session.started, started, "CONTROL_ORDER \(trace)")
+            }
+        }
+        var unsupported = ControlSession()
+        XCTAssertThrowsError(try unsupported.receive(Message(Data([10, 2, 8, 1])))) {
+            guard case RemoteError.unsupported = $0 else { return XCTFail("Unexpected negotiation error") }
+        }
+        _ = try unsupported.receive(Message(events[1]))
+        XCTAssertFalse(unsupported.started)
+    }
+
     func testStreamBoundaries() throws {
         let first = Data(repeating: 5, count: 260)
         let bytes = Wire.frame(first) + Wire.frame(TVKey.ok.packet)
@@ -45,6 +99,8 @@ final class ProtocolTests: XCTestCase {
             XCTAssertEqual(head + tail, [first, TVKey.ok.packet])
         }
         var reader = FrameReader()
+        var oversized = FrameReader()
+        XCTAssertThrowsError(try oversized.append(Wire.varint(1_048_577)), "FRAME_LIMIT")
         XCTAssertThrowsError(try reader.append(Data(repeating: 255, count: 10)))
         XCTAssertThrowsError(try Message(Data([10, 11, 12])))
     }

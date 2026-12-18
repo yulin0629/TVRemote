@@ -129,13 +129,15 @@ def run_case(work, device, case):
                     raise RuntimeError("Receivers failed to start")
                 time.sleep(0.1)
             bundle = work / f"{case}.xcresult"
+            test = "testLifecycle" if case == "lifecycle" else "testPadAfterSwitch"
             with (work / "test.log").open("w") as log:
                 result = sp.run([
                     "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "VirtualTV",
                     "-resultBundlePath", bundle, "-destination", f"id={device}",
                     "-derivedDataPath", "DerivedData", "-parallel-testing-enabled", "NO",
                     "-collect-test-diagnostics", "never", "-test-timeouts-enabled", "YES",
-                    f"TVREMOTE_BUNDLE_ID=org.example.TVRemote.Lab.{case}", "test"
+                    f"TVREMOTE_BUNDLE_ID=org.example.TVRemote.Lab.{case}",
+                    f"-only-testing:VirtualTests/Routing/{test}", "test"
                 ], cwd=work, stdout=log, stderr=sp.STDOUT, timeout=300)
             summary = {}
             if bundle.exists():
@@ -151,7 +153,7 @@ def run_case(work, device, case):
                 ok = (result.returncode == 65 and len(failures) == 1
                       and all(part in marker for part in parts))
             else:
-                marker = "one passing routing test"
+                marker = "one passing UI test"
                 ok = result.returncode == 0 and summary.get("passedTests") == 1
             if not ok or server.poll() is not None:
                 lines = (work / "test.log").read_text().splitlines()
@@ -176,6 +178,7 @@ def main():
         try:
             sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=150)
             run_case(work, device, "baseline")
+            run_case(work, device, "lifecycle")
             if args.verify_faults:
                 for case in [*FAULTS, "queued", *GESTURE_FAULTS, "restored"]:
                     run_case(work, device, case)

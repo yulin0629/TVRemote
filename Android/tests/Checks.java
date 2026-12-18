@@ -18,7 +18,7 @@ public class Checks {
       "520508b2011003"
     };
     for (int i = 0; i < keys.length; i++)
-      assert Arrays.equals(HexFormat.of().parseHex(expected[i]), key(keys[i]));
+      assert Arrays.equals(HexFormat.of().parseHex(expected[i]), key(keys[i])) : "KEY_ACTION";
     for (byte[] bad : new byte[][] {{0}, {3, 1}, {-1, -1, -1, 127}, {2, 10, 127}}) {
       try {
         frame(new DataInputStream(new ByteArrayInputStream(bad)));
@@ -61,7 +61,7 @@ public class Checks {
     for (int x : new int[] {0, 144}) {
       Motion fast = new Motion(0, 0, 333, 0), slow = new Motion(0, 0, 333, 0);
       assert fast.move(x, 144 - x, 90) > slow.move(x, 144 - x, 800);
-      assert fast.coast(94) == 2 && fast.coast(200) == 0 && slow.coast(802) == 0;
+      assert fast.coast(94) == 2 && fast.coast(200) == 0 && slow.coast(802) == 0 : "COAST";
     }
     Motion.Timing timing = new Motion.Timing();
     long original = timing.interval(true, 0);

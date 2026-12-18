@@ -1,6 +1,79 @@
 import XCTest
 
 final class Routing: XCTestCase {
+    @MainActor func testLifecycle() async throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        func item(_ id: String) -> XCUIElement {
+            let element = app.descendants(matching: .any)[id].firstMatch
+            XCTAssertTrue(element.waitForExistence(timeout: 8), id)
+            return element
+        }
+        func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
+            let sessions = try await read("sessions")
+            let events = try await read("events")
+            XCTAssertEqual(try JSONDecoder().decode([String: Int].self, from: sessions),
+                           ["challenges": challenges, "controls": controls])
+            XCTAssertEqual(try JSONDecoder().decode([String].self, from: events), keys)
+        }
+        func foreground() {
+            XCUIDevice.shared.press(.home)
+            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+            app.activate()
+        }
+        func ready() async {
+            let enabled = NSPredicate(format: "enabled == true")
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: enabled, object: item("dpad-23"))],
+                              timeout: 10)
+            XCTAssertTrue(item("devices").label.contains("Google Test"))
+        }
+
+        app.launch()
+        XCTAssertFalse(item("dpad-23").isEnabled)
+        item("devices").tap()
+        item("tv-Google Test").tap()
+        let input = item("code")
+        let code = String(decoding: try await read("challenge"), as: UTF8.self)
+        XCTAssertEqual(code.count, 6)
+        input.tap()
+        input.typeText((code.first == "0" ? "1" : "0") + String(code.dropFirst()))
+        item("確認配對").tap()
+        XCTAssertTrue(item("配對碼不符，請核對電視上的 6 碼。").exists)
+        try await check(1, 0)
+        item("取消連線").tap()
+        item("關閉").tap()
+        foreground()
+        XCTAssertFalse(item("dpad-23").isEnabled)
+        try await check(1, 0)
+
+        item("devices").tap()
+        item("tv-Google Test").tap()
+        let retry = item("code")
+        let fresh = String(decoding: try await read("challenge"), as: UTF8.self)
+        XCTAssertEqual(fresh.count, 6)
+        retry.tap()
+        retry.typeText(fresh)
+        item("確認配對").tap()
+        await ready()
+        try await check(2, 1)
+        foreground()
+        await ready()
+        try await check(2, 2)
+        app.terminate()
+        app.launch()
+        await ready()
+        try await check(2, 3)
+        item("dpad-23").tap()
+        item("devices").tap()
+        item("管理Google Test").tap()
+        item("中斷連線").tap()
+        item("關閉").tap()
+        foreground()
+        try await Task.sleep(for: .milliseconds(1500))
+        XCTAssertFalse(item("dpad-23").isEnabled)
+        try await check(2, 3, keys: ["Google 23 3"])
+    }
+
     @MainActor func testPadAfterSwitch() async throws {
         continueAfterFailure = false
         let app = XCUIApplication()

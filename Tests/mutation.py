@@ -1,191 +1,113 @@
 #!/usr/bin/env python3
-"""Run a small, deterministic mutation check against the critical wire and gesture paths."""
-
-from __future__ import annotations
+"""Require an observed failure in the intended test, never just a nonzero exit."""
 
 import argparse
-from dataclasses import dataclass
+import json
 from pathlib import Path
 import shutil
-import subprocess
+import subprocess as sp
 import tempfile
 
-
 ROOT = Path(__file__).resolve().parents[1]
+# Name, source, original, replacement, test identifier, expected diagnostic.
+SWIFT = [
+    ("proof", "Wire", "hash.first == UInt8(value >> 16)", "code.utf8.count == 6",
+     "ProtocolTests/testPairingAndDirections", "XCTAssertThrowsError failed"),
+    ("action", "Wire", "Wire.number(2, action.rawValue)", "Wire.number(2, 1)",
+     "ProtocolTests/testDirectionalHoldAndMediaKeys", "520408131002"),
+    ("length", "Wire", "1...1_048_576", "1...1_048_577",
+     "ProtocolTests/testStreamBoundaries", "FRAME_LIMIT"),
+    ("deadZone", "Motion", "max(abs(dx), abs(dy)) < 12", "max(abs(dx), abs(dy)) < 0",
+     "ContextTests/testSwipeTurnsAndStopsWithoutExtraSelection", 'XCTAssertEqual failed: ("1") is not equal to ("0")'),
+    ("oldCapture", "VoiceSearch", "self.generation == token, self.state", "self.state",
+     "ProtocolTests/testVoiceRetryIgnoresCancelledCapture", "STALE_AUDIO"),
+    ("earlyStart", "Wire", "message.fields[40] != nil && features.contains(.keys)",
+     "message.fields[40] != nil", "ProtocolTests/testControlOrdering", "CONTROL_ORDER"),
+]
+ANDROID = [
+    ("action", "Wire", "num(1, code), num(2, 3)", "num(1, code), num(2, 1)", "KEY_ACTION"),
+    ("coast", "Motion", "speed < 650", "speed < 0", "COAST"),
+]
 
 
-@dataclass(frozen=True)
-class Mutant:
-    name: str
-    project: str
-    path: str
-    old: str
-    new: str
-    command: tuple[str, ...]
+def run(work, args):
+    return sp.run(args, cwd=work, stdout=sp.PIPE, stderr=sp.STDOUT, text=True, timeout=240)
 
 
-SWIFT_DESTINATION = "platform=iOS Simulator,name=iPhone 17,OS=latest"
-SWIFT_MUTANTS = (
-    Mutant(
-        "swift-pairing-proof-check",
-        "iOS",
-        "TVRemote/Wire.swift",
-        "guard hash.first == UInt8(value >> 16) else { throw RemoteError.invalidCode }",
-        "guard hash.first != UInt8(value >> 16) else { throw RemoteError.invalidCode }",
-        (
-            "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "TVRemote",
-            "-destination", SWIFT_DESTINATION, "-parallel-testing-enabled", "NO",
-            "-only-testing:TVRemoteTests/ProtocolTests/testPairingAndDirections", "test",
-        ),
-    ),
-    Mutant(
-        "swift-key-action-wire",
-        "iOS",
-        "TVRemote/Wire.swift",
-        "Wire.number(2, action.rawValue)",
-        "Wire.number(2, 1)",
-        (
-            "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "TVRemote",
-            "-destination", SWIFT_DESTINATION, "-parallel-testing-enabled", "NO",
-            "-only-testing:TVRemoteTests/ProtocolTests/testPairingAndDirections",
-            "-only-testing:TVRemoteTests/ProtocolTests/testDirectionalHoldAndMediaKeys", "test",
-        ),
-    ),
-    Mutant(
-        "swift-frame-size-limit",
-        "iOS",
-        "TVRemote/Wire.swift",
-        "guard (1...1_048_576).contains(length) else { throw RemoteError.invalidPacket }",
-        "guard (1...1).contains(length) else { throw RemoteError.invalidPacket }",
-        (
-            "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "TVRemote",
-            "-destination", SWIFT_DESTINATION, "-parallel-testing-enabled", "NO",
-            "-only-testing:TVRemoteTests/ProtocolTests/testStreamBoundaries", "test",
-        ),
-    ),
-    Mutant(
-        "swift-pad-dead-zone",
-        "iOS",
-        "TVRemote/Motion.swift",
-        "if key == nil && max(abs(dx), abs(dy)) < 12 { return 0 }",
-        "if key == nil && max(abs(dx), abs(dy)) < 0 { return 0 }",
-        (
-            "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "TVRemote",
-            "-destination", SWIFT_DESTINATION, "-parallel-testing-enabled", "NO",
-            "-only-testing:TVRemoteTests/ContextTests/testSwipeTurnsAndStopsWithoutExtraSelection", "test",
-        ),
-    ),
-)
-
-ANDROID_MUTANTS = (
-    Mutant(
-        "android-key-action-wire",
-        "Android",
-        "app/src/main/java/tw/yician/tvremote/Wire.java",
-        "return bytes(10, cat(num(1, code), num(2, 3)));",
-        "return bytes(10, cat(num(1, code), num(2, 1)));",
-        ("./test.sh",),
-    ),
-    Mutant(
-        "android-coast-threshold",
-        "Android",
-        "app/src/main/java/tw/yician/tvremote/Motion.java",
-        "if (time - last >= 75 || travel < 2 * stride || speed < 650) return 0;",
-        "if (time - last >= 75 || travel < 2 * stride || speed < 0) return 0;",
-        ("./test.sh",),
-    ),
-)
+def swift(work, case):
+    tests = [case[4]] if case else [m[4] for m in SWIFT]
+    bundle = work / ((case[0] if case else "baseline") + ".xcresult")
+    result = run(work, [
+        "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "TVRemote",
+        "-destination", "platform=iOS Simulator,name=iPhone 17,OS=latest",
+        "-parallel-testing-enabled", "NO", "-derivedDataPath", "DerivedData",
+        "-resultBundlePath", bundle, "-collect-test-diagnostics", "never",
+        "TVREMOTE_BUNDLE_ID=org.example.TVRemote.Mutation",
+        *["-only-testing:TVRemoteTests/" + name for name in tests], "test",
+    ])
+    report = run(work, ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", bundle])
+    summary = json.loads(report.stdout) if report.returncode == 0 else {}
+    if case is None:
+        if result.returncode == 0 and summary.get("passedTests") == len(tests):
+            return
+    elif result.returncode == 0 and summary.get("passedTests") == 1:
+        raise RuntimeError(f"{case[0]} survived")
+    elif result.returncode == 65 and summary.get("failedTests") == 1:
+        failures = summary.get("testFailures", [])
+        if (failures and all(f["testIdentifierString"].removesuffix("()") == case[4] for f in failures)
+                and any(case[5] in f["failureText"] for f in failures)):
+            return
+    raise RuntimeError(f"Unexpected Xcode result: {result.stdout[-1500:]} {report.stdout[:1200]}")
 
 
-def mutate(source: Path, mutant: Mutant, work: Path) -> None:
-    target = work / ("Android" if mutant.project == "Android" else "") / mutant.path
-    text = target.read_text()
-    if text.count(mutant.old) != 1:
-        raise RuntimeError(f"{mutant.name}: expected one mutation site in {mutant.path}")
-    target.write_text(text.replace(mutant.old, mutant.new))
+def android(work, case):
+    result = run(work, ["./test.sh"])
+    if case is None:
+        if result.returncode == 0 and "PASS: key bytes" in result.stdout:
+            return
+    elif result.returncode == 0:
+        raise RuntimeError(f"{case[0]} survived")
+    elif (result.returncode == 1 and f"java.lang.AssertionError: {case[4]}\n" in result.stdout
+          and "tw.yician.tvremote.Checks.main(Checks.java:" in result.stdout):
+        return
+    raise RuntimeError(f"Unexpected Android result: {result.stdout[-1500:]}")
 
 
-def run(command: tuple[str, ...], cwd: Path, log: Path) -> int:
-    with log.open("w") as stream:
-        return subprocess.run(command, cwd=cwd, stdout=stream, stderr=subprocess.STDOUT).returncode
-
-
-def run_group(mutants: tuple[Mutant, ...], root: Path, label: str) -> tuple[int, int]:
-    killed = 0
-    for mutant in mutants:
-        with tempfile.TemporaryDirectory(prefix=f"tvremote-mutant-{mutant.name}-") as folder:
-            work = Path(folder)
-            if mutant.project == "iOS":
-                (work / "TVRemote.xcodeproj").mkdir()
-                shutil.copytree(root / "TVRemote", work / "TVRemote")
-                shutil.copytree(root / "TVRemoteTests", work / "TVRemoteTests")
-                shutil.copytree(root / "Share", work / "Share")
-                shutil.copytree(root / "QuickRemote", work / "QuickRemote")
-                shutil.copytree(root / "Config", work / "Config")
-                shutil.copy(root / "project.yml", work / "project.yml")
-                shutil.copy(root / "TVRemote.xcodeproj/project.pbxproj", work / "TVRemote.xcodeproj/project.pbxproj")
-            else:
-                shutil.copytree(root / "Android", work / "Android")
-            mutate(work, mutant, work)
-            log = work / "mutation.log"
-            code = run(mutant.command, work / "Android" if mutant.project == "Android" else work, log)
-            if code != 0:
-                killed += 1
-                print(f"{label}/{mutant.name}: killed")
-            else:
-                print(f"{label}/{mutant.name}: SURVIVED")
-                print(log.read_text()[-4000:])
-    return killed, len(mutants)
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--swift-only", action="store_true")
-    parser.add_argument("--android-only", action="store_true")
-    args = parser.parse_args()
-    if args.swift_only and args.android_only:
-        parser.error("choose at most one platform")
-
-    # Baselines prove that a killed mutant is caused by the mutation, not a broken test setup.
-    if not args.android_only:
-        print("iOS baseline: running")
-        with tempfile.TemporaryDirectory(prefix="tvremote-mutation-baseline-") as folder:
-            work = Path(folder)
-            (work / "TVRemote.xcodeproj").mkdir()
-            shutil.copytree(ROOT / "TVRemote", work / "TVRemote")
-            shutil.copytree(ROOT / "TVRemoteTests", work / "TVRemoteTests")
-            shutil.copytree(ROOT / "Share", work / "Share")
-            shutil.copytree(ROOT / "QuickRemote", work / "QuickRemote")
-            shutil.copytree(ROOT / "Config", work / "Config")
-            shutil.copy(ROOT / "project.yml", work / "project.yml")
-            shutil.copy(ROOT / "TVRemote.xcodeproj/project.pbxproj", work / "TVRemote.xcodeproj/project.pbxproj")
-            command = ("xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "TVRemote",
-                       "-destination", SWIFT_DESTINATION, "-parallel-testing-enabled", "NO", "test")
-            log = work / "baseline.log"
-            if run(command, work, log) != 0:
-                print(log.read_text())
-                return 1
-        print("iOS baseline: passed")
-    if not args.swift_only:
-        print("Android baseline: running")
-        with tempfile.NamedTemporaryFile(prefix="tvremote-android-baseline-") as stream:
-            if run(("./test.sh",), ROOT / "Android", Path(stream.name)) != 0:
-                print("Android baseline: FAILED")
-                return 1
-        print("Android baseline: passed")
-
-    total_killed = total = 0
-    if not args.android_only:
-        killed, count = run_group(SWIFT_MUTANTS, ROOT, "iOS")
-        total_killed += killed
-        total += count
-    if not args.swift_only:
-        killed, count = run_group(ANDROID_MUTANTS, ROOT, "Android")
-        total_killed += killed
-        total += count
-    print(f"Mutation score: {total_killed}/{total} killed")
-    return 0 if total_killed == total else 1
+def check(platform, cases):
+    with tempfile.TemporaryDirectory(prefix="tvremote-mutation-") as folder:
+        work = Path(folder)
+        if platform is swift:
+            for name in ("TVRemote", "TVRemoteTests", "Share", "QuickRemote", "TVRemote.xcodeproj"):
+                shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("xcuserdata"))
+            (work / "Config").mkdir()
+            shutil.copy(ROOT / "Config/Signing.xcconfig", work / "Config")
+            source, suffix = work / "TVRemote", ".swift"
+        else:
+            shutil.copy(ROOT / "Android/test.sh", work)
+            for name in ("tests", "app/src"):
+                shutil.copytree(ROOT / "Android" / name, work / name)
+            source, suffix = work / "app/src/main/java/tw/yician/tvremote", ".java"
+        platform(work, None)
+        print(platform.__name__, "baseline passed", flush=True)
+        for case in cases:
+            name, file, old, new = case[:4]
+            path = source / (file + suffix)
+            original = path.read_text()
+            if original.count(old) != 1:
+                raise RuntimeError(f"{name}: expected one mutation site in {file}")
+            path.write_text(original.replace(old, new))
+            platform(work, case)
+            path.write_text(original)
+            print(platform.__name__, name, "detected by", case[4], flush=True)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--swift-only", action="store_true")
+    choice.add_argument("--android-only", action="store_true")
+    args = parser.parse_args()
+    if not args.swift_only:
+        check(android, ANDROID)
+    if not args.android_only:
+        check(swift, SWIFT)

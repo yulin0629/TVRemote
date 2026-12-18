@@ -10,6 +10,7 @@ const credentials = { key: readFileSync('key.pem'), cert: readFileSync('cert.pem
 const events = []
 let challenge = ''
 let pairedPeer
+const sessions = { challenges: 0, controls: 0 }
 
 // Remote v2 uses length-delimited frames. Only wire types 0 and 2 occur here.
 const concat = (...parts) => Buffer.concat(parts)
@@ -66,12 +67,14 @@ function google(pairing) {
     let step = 0, proof, buffer = Buffer.alloc(0)
     if (!pairing) {
       assert.equal(peer.fingerprint256, pairedPeer, 'unpaired Google client')
+      sessions.controls++
       send(field(1, number(1, 623)))
     }
     function handle(message) {
       if (pairing) {
         assert(message[1] === 2 && message[2] === 200 && message[[10, 20, 30, 40][step]])
         if (step === 2) {
+          sessions.challenges++
           const nonce = randomBytes(2)
           proof = createHash('sha256').update(rsaBytes(peer.raw))
             .update(rsaBytes(credentials.cert)).update(nonce).digest()
@@ -136,6 +139,7 @@ ws.on('connection', (client, req) => {
 const journal = http.createServer((req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   if (req.url === '/challenge') res.end(challenge)
+  else if (req.url === '/sessions') res.end(JSON.stringify(sessions))
   else if (req.url === '/events') res.end(JSON.stringify(events))
   else res.writeHead(404).end()
 })
