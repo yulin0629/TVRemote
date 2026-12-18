@@ -28,7 +28,7 @@ run_stage() {
 run_stage git_diff_check git diff --check HEAD
 run_stage python_compile python3 -X "pycache_prefix=$tmp/cache" -m compileall -q Tests
 run_stage reports node --test Reports/worker.test.mjs
-run_stage android_host_tests ./Android/test.sh
+run_stage android_build ./Android/test.sh --apk
 run_stage ios_iphone_tests xcodebuild -project TVRemote.xcodeproj -scheme TVRemote \
   -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
   -parallel-testing-enabled NO test

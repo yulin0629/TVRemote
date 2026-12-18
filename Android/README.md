@@ -38,6 +38,8 @@
 ./build.sh
 ```
 
+日常可單跑 `./test.sh`。要一起檢查完整 APK，執行 `./test.sh --apk`。它在暫存目錄使用一次性測試金鑰，關閉回報端點，驗證簽章與 classes.dex 後清除產物。原本的 APK 與簽章不會被覆蓋。
+
 要驗證 YouTube 倍速解析，請啟動 Android 15 測試模擬器，執行 `./tests/check-speed.sh emulator-5554`，將序號換成模擬器實際的序號。腳本只在模擬器執行暫存測試，不會安裝 APK。播放速度回報不支援或設定格式錯誤時，App 會隱藏倍速控制。
 
 產物位於 `build/TVRemote.apk`。建置腳本預設在 `~/.android/tvremote` 建立專用簽章，或用 `TVREMOTE_SIGNING_DIR` 指定自己的私人目錄。保持同一簽章才可覆蓋更新。請妥善備份金鑰，不要提交到 Git。Android Studio 可開啟此目錄的 Gradle 專案，命令列腳本不依賴 Gradle。

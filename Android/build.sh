@@ -9,7 +9,7 @@ src=app/src/main
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 mkdir -p build "$out/classes" "$out/res/values" "$out/dex"
-cp -R "$src/res/" "$out/res/"
+cp -R "$src/res/." "$out/res/"
 if [[ -n "${REPORT_HOST:-}" && ! "$REPORT_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]; then exit 2; fi
 if [[ -n "${REPORT_HOST:-}" ]];then
   printf '<resources><string name="report_endpoint" translatable="false">https://%s/v1/reports</string></resources>\n' "$REPORT_HOST" > "$out/res/values/config.xml"
