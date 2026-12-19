@@ -6,7 +6,7 @@ Apple Watch needs frequent TV controls while the existing iPhone `Remote` remain
 
 ## Usage (caller's view)
 
-The Watch app shows the selected TV name, phone reachability, TV online/offline state and a last command result. The first surface has direction keys, OK, Back, Home, Play/Pause, volume and mute. Power and input remain visible with an unavailable reason when the phone snapshot says the current TV does not support them.
+The Watch app shows the selected TV name, phone reachability, TV online/offline state and a last command result. The first surface has direction keys, OK, Back, Home, Play/Pause, volume and mute. Power and input appear only when the phone snapshot advertises support for them.
 
 ```swift
 @State private var session = WatchSessionModel()
