@@ -8,7 +8,9 @@ fetch() {
   if [[ ! -f "$file" ]]; then
     local tmp
     tmp=$(mktemp "$cache/download.XXXXXXXX")
-    curl --fail --silent --show-error --location --proto '=https' --max-time 60 "https://repo.maven.apache.org/maven2/$resource.jar" -o "$tmp"
+    curl --fail --silent --show-error --location --proto '=https' --max-time 60 \
+      --retry 4 --retry-all-errors --retry-delay 5 \
+      "https://repo.maven.apache.org/maven2/$resource.jar" -o "$tmp"
     echo "$hash  $tmp" | shasum -a 256 --check --status
     mv "$tmp" "$file"
   fi
