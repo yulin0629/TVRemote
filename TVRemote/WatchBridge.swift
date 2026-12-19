@@ -21,16 +21,16 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
     func stop() { session = nil }
 
     func publishSnapshot() {
-        guard let session, WCSession.isSupported(), session.activationState == .activated else { return }
-        let selectedID = remote.selected?.id
-        if selectedID != publishedSelectionID {
-            publishedSelectionID = selectedID
-            selectionGeneration = UUID()
-        }
+        guard let session, session.activationState == .activated, session.isWatchAppInstalled else { return }
+        try? session.updateApplicationContext(Self.encode(snapshot()))
+    }
+
+    private func snapshot() -> WatchSnapshot {
+        let generation = currentSelectionGeneration()
         let features = remote.control.features
-        var capabilities: Set<WatchCapability> = [.navigation, .playback]
-        if features.contains(.volume) { capabilities.insert(.volume) }
-        if features.contains(.volume) { capabilities.insert(.mute) }
+        var capabilities: Set<WatchCapability> = [.navigation]
+        if !remote.isSamsung { capabilities.insert(.playback) }
+        if features.contains(.volume) { capabilities.formUnion([.volume, .mute]) }
         if features.contains(.power) { capabilities.insert(.power) }
         if features.contains(.keys) { capabilities.insert(.input) }
         let tv = remote.selected.map {
@@ -38,15 +38,10 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
                 name: remote.library.name($0),
                 status: remote.online ? .online : .offline,
                 capabilities: WatchCapabilities(values: capabilities),
-                selectionGeneration: selectionGeneration
+                selectionGeneration: generation
             )
         }
-        let snapshot = WatchSnapshot(
-            phoneStatus: session.isReachable ? .reachable : .unreachable,
-            tv: tv
-        )
-        guard let data = try? JSONEncoder().encode(snapshot) else { return }
-        try? session.updateApplicationContext(["payload": data])
+        return WatchSnapshot(tv: tv)
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState,
@@ -57,11 +52,19 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     nonisolated func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+    nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in self.publishSnapshot() }
+    }
 
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
         let data = message["payload"] as? Data
+        let wantsSnapshot = message["snapshot"] as? Bool == true
         Task { @MainActor in
+            if wantsSnapshot {
+                replyHandler(Self.encode(self.snapshot()))
+                return
+            }
             let delivery = self.handle(data)
             replyHandler(Self.encode(delivery))
         }
@@ -71,11 +74,9 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         guard let data, let envelope = try? JSONDecoder().decode(WatchCommandEnvelope.self, from: data)
         else { return .rejected(.malformed) }
         guard remote.online, remote.selected != nil else { return .rejected(.tvSessionUnavailable) }
-        if let generation = envelope.selectionGeneration,
-           generation != currentSelectionGeneration() { return .rejected(.staleSelection) }
+        guard envelope.selectionGeneration == currentSelectionGeneration() else { return .rejected(.staleSelection) }
         guard let key = map(envelope.command) else { return .rejected(.unsupported) }
         remote.send(key)
-        publishSnapshot()
         return .indeterminate
     }
 
@@ -97,17 +98,17 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         case .ok: return .ok
         case .back: return .back
         case .home: return .home
-        case .playPause: return .playPause
-        case .volumeUp: return .louder
-        case .volumeDown: return .quieter
-        case .mute: return .mute
+        case .playPause: return remote.isSamsung ? nil : .playPause
+        case .volumeUp: return remote.control.features.contains(.volume) ? .louder : nil
+        case .volumeDown: return remote.control.features.contains(.volume) ? .quieter : nil
+        case .mute: return remote.control.features.contains(.volume) ? .mute : nil
         case .power: return remote.control.features.contains(.power) ? .power : nil
         case .input: return remote.control.features.contains(.keys) ? .input : nil
         }
     }
 
-    private static func encode(_ delivery: WatchDelivery) -> [String: Any] {
-        let data = (try? JSONEncoder().encode(delivery)) ?? Data()
+    private static func encode(_ value: some Encodable) -> [String: Any] {
+        let data = (try? JSONEncoder().encode(value)) ?? Data()
         return ["payload": data]
     }
 }

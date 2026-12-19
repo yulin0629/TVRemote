@@ -11,12 +11,16 @@ struct WatchRemoteView: View {
                 HStack {
                     action(.back, "arrow.uturn.left", "返回")
                     action(.home, "house.fill", "首頁")
-                    action(.playPause, "playpause.fill", "播放／暫停")
+                    if session.snapshot.tv?.capabilities.values.contains(.playback) == true {
+                        action(.playPause, "playpause.fill", "播放／暫停")
+                    }
                 }
-                HStack {
-                    action(.volumeDown, "minus", "音量－")
-                    action(.mute, "speaker.slash.fill", "靜音")
-                    action(.volumeUp, "plus", "音量＋")
+                if session.snapshot.tv?.capabilities.values.contains(.volume) == true {
+                    HStack {
+                        action(.volumeDown, "minus", "音量－")
+                        action(.mute, "speaker.slash.fill", "靜音")
+                        action(.volumeUp, "plus", "音量＋")
+                    }
                 }
                 if session.snapshot.tv?.capabilities.inputAvailable == true {
                     action(.input, "rectangle.inset.filled.and.person.filled", "輸入來源")
@@ -31,19 +35,23 @@ struct WatchRemoteView: View {
     private var status: some View {
         VStack(spacing: 2) {
             Text(session.snapshot.tv?.name ?? "請先在 iPhone 連線").font(.headline).lineLimit(1)
-            Text(statusLabel)
-                .font(.caption).foregroundStyle(isOnline ? .green : .secondary)
-            if let delivery = session.delivery { Text(label(delivery)).font(.caption2).foregroundStyle(.secondary) }
+            if isOnline {
+                Text(session.delivery.map(label) ?? "已連線")
+                    .font(.caption).foregroundStyle(session.delivery == nil ? .green : .secondary)
+            } else {
+                Button(statusLabel) { session.start() }
+                    .buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
+                    .accessibilityHint("重新檢查連線")
+            }
         }
     }
 
     private var statusLabel: String {
-        guard session.snapshot.phoneStatus == .reachable else { return "iPhone 不可達" }
-        return session.snapshot.tv?.status == .online ? "已連線" : "電視未連線"
+        session.phoneReachable ? "電視未連線 · 重試" : "iPhone 未連線 · 重試"
     }
 
     private var isOnline: Bool {
-        session.snapshot.phoneStatus == .reachable && session.snapshot.tv?.status == .online
+        session.phoneReachable && session.snapshot.tv?.status == .online
     }
 
     private var dpad: some View {
@@ -67,8 +75,8 @@ struct WatchRemoteView: View {
     private func label(_ delivery: WatchDelivery) -> String {
         switch delivery {
         case .delivered: return "已送達"
-        case .offline: return "iPhone 不可達"
-        case .indeterminate: return "已送出，電視回報未確認"
+        case .offline: return "無法連接 iPhone"
+        case .indeterminate: return "請看電視確認"
         case .rejected(.tvSessionUnavailable): return "iPhone 尚未連上電視"
         case .rejected: return "目前無法執行"
         }

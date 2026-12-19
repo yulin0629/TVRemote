@@ -29,11 +29,40 @@ final class WatchProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testReachablePhoneWithoutASelectedTVDoesNotReceiveCommands() async {
+        let transport = MockWatchTransport(reachable: true)
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        let result = await model.send(.ok)
+        XCTAssertEqual(result, .rejected(.tvSessionUnavailable))
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
+    @MainActor
+    func testRetryRefreshesTVWithoutReplayingAStaleCommand() async {
+        let generation = UUID()
+        let transport = MockWatchTransport(reachable: true, reply: .rejected(.staleSelection))
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        transport.storedSnapshot = WatchSnapshot(tv: WatchTVSnapshot(
+            name: "電視", status: .online, capabilities: WatchCapabilities(values: [.navigation]),
+            selectionGeneration: generation
+        ))
+        model.start()
+        XCTAssertEqual(model.snapshot.tv?.selectionGeneration, generation)
+        transport.storedSnapshot = WatchSnapshot(tv: nil)
+        let result = await model.send(.ok)
+        XCTAssertEqual(result, .rejected(.staleSelection))
+        XCTAssertNil(model.snapshot.tv)
+        XCTAssertEqual(transport.requests.count, 1)
+    }
+
+    @MainActor
     func testWatchSessionSendsOnlyTheSelectedGeneration() async {
         let generation = UUID()
         let transport = MockWatchTransport(
             reachable: true,
-            snapshot: WatchSnapshot(phoneStatus: .reachable, tv: WatchTVSnapshot(
+            snapshot: WatchSnapshot(tv: WatchTVSnapshot(
                 name: "測試電視",
                 status: .online,
                 capabilities: WatchCapabilities(values: [.navigation, .playback]),
@@ -43,6 +72,7 @@ final class WatchProtocolTests: XCTestCase {
         )
         let model = WatchSessionModel(transport: transport)
         model.start()
+        XCTAssertTrue(model.phoneReachable)
         _ = await model.send(.direction(.right))
         XCTAssertEqual(transport.requests.count, 1)
         XCTAssertEqual(transport.requests.first?.selectionGeneration, generation)
@@ -53,7 +83,7 @@ final class WatchProtocolTests: XCTestCase {
 @MainActor
 private final class MockWatchTransport: WatchSessionTransport {
     let isReachable: Bool
-    let storedSnapshot: WatchSnapshot?
+    var storedSnapshot: WatchSnapshot?
     let reply: WatchDelivery
     private(set) var requests = [WatchCommandEnvelope]()
     private var observer: ((WatchSnapshot) -> Void)?
@@ -65,6 +95,7 @@ private final class MockWatchTransport: WatchSessionTransport {
     }
 
     func activate() {}
+    func refresh() { observer?(storedSnapshot ?? WatchSnapshot(tv: nil)) }
     func snapshot() -> WatchSnapshot? { storedSnapshot }
     func observe(_ handler: @escaping (WatchSnapshot) -> Void) { observer = handler }
     func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void) {

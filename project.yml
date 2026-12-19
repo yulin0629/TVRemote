@@ -114,6 +114,7 @@ targets:
     sources:
       - TVRemoteWatch
       - TVRemote/WatchProtocol.swift
+      - TVRemote/Assets.xcassets
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: "$(TVREMOTE_BUNDLE_ID).watchkitapp"
       TARGETED_DEVICE_FAMILY: "4"

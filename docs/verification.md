@@ -214,6 +214,10 @@ Android 15 ARM64 模擬器以手機和橫向平板尺寸檢查控制項，區域
 
 ## Apple Watch 第一版
 
-Watch 目標使用 watchOS 10 單一 App，隨 iOS App 內嵌。iPhone 保留配對、鑰匙圈、電視連線及選台，Watch 只透過 WatchConnectivity 傳送方向、OK、返回、首頁、播放／暫停、音量、靜音、輸入來源和電源指令。Watch 不會讀取主機位址、憑證或私鑰。控制請求使用 `sendMessage`，最新電視快照使用 `updateApplicationContext`，不把按鍵排入延遲佇列。切換電視會換選擇世代，舊 Watch 指令會被拒絕。
+手錶版支援 watchOS 10 以上，隨 iPhone 版安裝。iPhone 保留配對、鑰匙圈、電視連線及選台。手錶接收 `receivedApplicationContext`，在啟動、恢復連線和重試時透過 `sendMessage` 查詢目前電視。手錶以本機狀態判斷是否能連到手機。每個按鍵都必須附上本次選台的識別碼，iPhone 會拒絕過期或缺少識別碼的指令。三星不顯示合併的播放／暫停鍵。
 
-在 Apple Watch Series 12（46mm）watchOS 27.3 模擬器執行 4 項測試，確認協定往返不含電視憑證欄位、送出離線結果、保存選擇世代及傳送方向指令。iPhone 17 模擬器建置確認 `TVRemote.app/Watch/TVRemoteWatch.app` 內嵌成功，既有 iPhone 42 項測試與 iPad（A16）42 項測試均通過。尚未在實體 Apple Watch、實體 iPhone 或實體電視驗證 WatchConnectivity 的配對與實際按鍵效果。若 iPhone 已進入背景並關閉電視連線，Watch 會顯示不可用，不會自行喚醒或重連電視。
+第 30 版在 Apple Watch Series 12（42 mm）與 iPhone 16 配對模擬器上，手錶 6 項、iPhone 42 項測試通過，iPad（A16）另通過 42 項。Release 封存內的 `TVRemote.app/Watch/TVRemoteWatch.app` 有獨立的 watchOS 圖示和正確的伴隨 App 識別碼。
+
+兩項額外的本機 XCUITest 使用隔離副本、真實 WatchConnectivity 及虛擬 Google TV。先讓手機配對並連線，再啟動手錶，點右、OK、音量減及音量加。接收端依序收到 22、23、25、24，均為單次按鍵。手機版在背景時開啟手錶，方向鍵停用。手機版回到前景後點「重試」，方向鍵恢復，接收端未收到額外按鍵。
+
+此測試使用暫存的配對模擬器，需先確認系統配對服務有啟動。這次 iPhone 模擬器未正確回報手錶 App 的安裝狀態，驗證的是主動查詢路徑。尚未證實被動狀態推送、實體手錶、實體手機與實體電視的整體行為。手機版進入背景會關閉電視連線，手錶不會自行喚醒或重連電視。

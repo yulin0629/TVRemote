@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0090D1FEF237C12A1FE43B3B /* QuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A2C3BE5F6116AA997AFBD96 /* QuickActions.swift */; };
+		042608C79850DDE7D7D8D339 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7710BFB4F02645288E5B22EE /* Assets.xcassets */; };
 		09FBD103F434D07BF8F8F954 /* PairingHandshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EFCB95F99EC4F773608F7E0 /* PairingHandshake.swift */; };
 		0F012CF368E67FA7B53533BD /* QuickAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0EB993914738C86B226161F /* QuickAccess.swift */; };
 		108E04AB7D05069D352E97E1 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D81D9300445997999E3EF5 /* ShareViewController.swift */; };
@@ -303,6 +304,7 @@
 			buildConfigurationList = 32815DCFE53E43149247CDD4 /* Build configuration list for PBXNativeTarget "TVRemoteWatch" */;
 			buildPhases = (
 				02B462273C39D707FC2991C9 /* Sources */,
+				3CAAE34493A215CF0D4E1C53 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -463,6 +465,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		3CAAE34493A215CF0D4E1C53 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				042608C79850DDE7D7D8D339 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B081CCFC3F4E925E6FD6D754 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;

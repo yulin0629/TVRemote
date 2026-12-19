@@ -10,10 +10,13 @@ The Watch app shows the selected TV name, phone reachability, TV online/offline 
 
 ```swift
 @State private var session = WatchSessionModel()
+@Environment(\.scenePhase) private var phase
 
 var body: some View {
     WatchRemoteView(session: session)
-        .onAppear { session.start() }
+        .onChange(of: phase, initial: true) { _, phase in
+            if phase == .active { session.start() }
+        }
 }
 ```
 
@@ -30,7 +33,7 @@ Use Candidate B's typed result and capability model as the base, with Candidate 
 
 1. `WatchProtocol.swift` is framework-free and compiled by the iOS and watch targets. It contains typed `WatchCommand`, `WatchCommandEnvelope`, `WatchDelivery`, `WatchSnapshot`, `WatchCapabilities`, and typed rejection reasons. It does not contain `TVKey`, raw host, port, certificate, private key, pairing code, or Keychain data. Direction is a dedicated four-case `WatchDirection` enum.
 2. `WatchBridge.swift` is iOS-only and owns `WCSession`. It validates a command against the current selected TV and calls the existing `Remote` action. The existing fire-and-forget send maps to `.indeterminate` because TV receipt is not proven. No TV protocol code is imported by the Watch target.
-3. `WatchSessionModel.swift` is watch-only and owns local reachability, pending command and last result. `WatchSessionTransport` is injectable for tests. `WatchSnapshot` owns only phone-published TV selection, capabilities and reachability data. The watch never writes phone state into the snapshot.
+3. `WatchSessionModel.swift` owns local reachability, pending command and last result. `WatchSessionTransport` is injectable for tests. The phone publishes TV selection, capabilities and TV status. The watch measures phone reachability locally.
 4. `WatchRemoteView.swift` is status-first and maps only the typed model. It never sees dictionaries or `WCSession`.
 
 Use `WCSession.sendMessage` for control requests because it gives an immediate reply or an explicit unreachable state. Use `updateApplicationContext` only for the latest `WatchSnapshot`. Do not use `transferUserInfo` for controls. The bridge includes a `selectionGeneration` in the phone snapshot and envelope. The phone rejects a command if the watch sent an older generation after the user switched TVs.
@@ -50,6 +53,7 @@ final class WatchSessionModel {
 protocol WatchSessionTransport {
     var isReachable: Bool { get }
     func activate()
+    func refresh()
     func snapshot() -> WatchSnapshot?
     func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void)
     func observe(_ handler: @escaping (WatchSnapshot) -> Void)
@@ -91,8 +95,7 @@ Base: Candidate B, because both independent judges scored it higher for typed bo
 
 - A future release may need an explicit iPhone background reconnect mode if Watch control while the phone is locked is required.
 - Current `Remote` send methods do not expose per-key TV acknowledgements, so `.indeterminate` will be common until that protocol is extended.
-- The exact minimum watchOS and supported Watch sizes should be chosen from the installed Xcode SDK before release metadata is finalized.
 
 ## Implemented first slice
 
-The iOS target embeds a watchOS 10 single-target app. The phone publishes the selected TV through `updateApplicationContext`, and the Watch sends interactive commands through `sendMessage`. Commands are rejected when the phone is unreachable, the TV session is offline, the selected-TV generation is stale, or a capability is absent. No command is queued for later delivery.
+The iOS target embeds a watchOS 10 single-target app. The phone publishes the selected TV through `updateApplicationContext`. The watch reads `receivedApplicationContext` after activation and asks for a fresh snapshot via `sendMessage` when active, when reachability returns, or on retry. A newer context supersedes an outstanding reply. The app also refreshes after a stale selection or a disconnected TV. Only a user action sends a control command. The phone rejects commands with a missing or stale selection, an offline TV, or an unsupported capability. The combined play/pause key is hidden on Samsung. No command is queued for later delivery.

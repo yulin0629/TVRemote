@@ -20,7 +20,6 @@ struct WatchCapabilities: Codable, Equatable, Sendable {
     var inputAvailable: Bool { values.contains(.input) }
 }
 
-enum WatchPhoneStatus: String, Codable, Sendable { case reachable, unreachable }
 enum WatchTVStatus: String, Codable, Sendable { case none, offline, online }
 
 enum WatchDelivery: Codable, Equatable, Sendable {
@@ -42,18 +41,12 @@ struct WatchTVSnapshot: Codable, Equatable, Sendable {
 }
 
 struct WatchSnapshot: Codable, Equatable, Sendable {
-    let phoneStatus: WatchPhoneStatus
     let tv: WatchTVSnapshot?
-
-    init(phoneStatus: WatchPhoneStatus = .unreachable, tv: WatchTVSnapshot? = nil) {
-        self.phoneStatus = phoneStatus
-        self.tv = tv
-    }
 }
 
 struct WatchCommandEnvelope: Codable, Equatable, Sendable {
     let id: WatchCommandID
-    let selectionGeneration: UUID?
+    let selectionGeneration: UUID
     let command: WatchCommand
 }
 
@@ -61,6 +54,7 @@ struct WatchCommandEnvelope: Codable, Equatable, Sendable {
 protocol WatchSessionTransport: AnyObject {
     var isReachable: Bool { get }
     func activate()
+    func refresh()
     func snapshot() -> WatchSnapshot?
     func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void)
     func observe(_ handler: @escaping (WatchSnapshot) -> Void)

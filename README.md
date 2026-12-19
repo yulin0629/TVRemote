@@ -8,6 +8,12 @@ TVRemote is an open-source native iOS and Android remote for Google TV and compa
 
 以下操作以 iPhone 和 iPad 為例。電視支援哪些功能，會影響畫面上的按鈕。
 
+## Apple Watch
+
+手錶版隨 iPhone 版提供，需要 watchOS 10 以上。使用 TestFlight 時，先在配對的 iPhone 安裝新版，再從 TestFlight 的 TVRemote 詳細資訊安裝手錶版。
+
+在 iPhone 開啟 TVRemote 並連上電視，操作時讓手機版留在前景。手錶顯示電視名稱後可點方向和 OK，往上滑可使用返回、首頁及其他支援的按鍵。電視沒有回報按鍵結果時，請以電視畫面為準。若手機鎖定或切到其他 App，請回到手機版確認已連線，再點手錶上的「重試」。重試僅更新連線狀態，不會重送按鍵。
+
 ## 第一次連線
 
 只需在手機或平板安裝 TVRemote。電視不必安裝額外程式或開啟偵錯。手機和電視要在能互通的區域網路，並允許 App 存取區域網路。
