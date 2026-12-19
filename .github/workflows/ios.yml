@@ -40,7 +40,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone 17, iPad (A16)]
+        include:
+          - device: iPhone 17
+            os: "26.5"
+          - device: iPad Air 11-inch (M4)
+            os: "26.5"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +55,7 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -project TVRemote.xcodeproj -scheme TVRemote \
-            -destination "platform=iOS Simulator,name=$DEVICE,OS=latest" \
+            -destination "platform=iOS Simulator,name=$DEVICE,OS=${{ matrix.os }}" \
             -parallel-testing-enabled NO test
   watch:
     name: Test Apple Watch target
@@ -65,5 +69,5 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -project TVRemote.xcodeproj -scheme TVRemoteWatch \
-            -destination "platform=watchOS Simulator,name=Apple Watch Series 12 (46mm),OS=latest" \
+            -destination "platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=26.5" \
             -parallel-testing-enabled NO test
