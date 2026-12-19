@@ -77,7 +77,7 @@ def check(platform, cases):
     with tempfile.TemporaryDirectory(prefix="tvremote-mutation-") as folder:
         work = Path(folder)
         if platform is swift:
-            for name in ("TVRemote", "TVRemoteTests", "Share", "QuickRemote", "TVRemote.xcodeproj"):
+            for name in ("TVRemote", "TVRemoteTests", "TVRemoteWatch", "TVRemoteWatchTests", "Share", "QuickRemote", "TVRemote.xcodeproj"):
                 shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("xcuserdata"))
             (work / "Config").mkdir()
             shutil.copy(ROOT / "Config/Signing.xcconfig", work / "Config")

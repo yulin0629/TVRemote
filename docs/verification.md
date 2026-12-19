@@ -211,3 +211,9 @@ iPhone 14 和 iPad Pro 11 吋模擬器各跑一輪隔離的 XCUITest。四向各
 Android 15 ARM64 模擬器以手機和橫向平板尺寸檢查控制項，區域網路搜尋找到兩台實體裝置。測試用 TLS 接收端驗證配對、憑證重連、重新配對、四向鍵、確認、按鍵與滑動音量、靜音、鍵盤文字、捷徑和語音開始／音訊／結束。錄音使用模擬器，未驗證真人語音辨識。Cast 測試另指定本機測試接收端，確認播放和暫停、雙向跳轉、切換到 Netflix 後收起時間軸。正式 APK 從區網探索接收端。以一筆合成資料確認收件匣解密後與 Android 預覽相同。尚未驗證 Android 實機或實際 YouTube Lounge 控制。
 
 另以已配對的 iPad 模擬器測試程式連接一台 Sony BRAVIA。接收端要求開始語音工作階段後，前景變為 Google 語音助理。兩次合成語音未觀察到開啟 YouTube。後續重連曾收到 TLS 憑證遭對端拒絕。另一台機上盒可被搜尋到，配對未完成。這些結果不能推論所有型號或語言都能直接點播。
+
+## Apple Watch 第一版
+
+Watch 目標使用 watchOS 10 單一 App，隨 iOS App 內嵌。iPhone 保留配對、鑰匙圈、電視連線及選台，Watch 只透過 WatchConnectivity 傳送方向、OK、返回、首頁、播放／暫停、音量、靜音、輸入來源和電源指令。Watch 不會讀取主機位址、憑證或私鑰。控制請求使用 `sendMessage`，最新電視快照使用 `updateApplicationContext`，不把按鍵排入延遲佇列。切換電視會換選擇世代，舊 Watch 指令會被拒絕。
+
+在 Apple Watch Series 12（46mm）watchOS 27.3 模擬器執行 4 項測試，確認協定往返不含電視憑證欄位、送出離線結果、保存選擇世代及傳送方向指令。iPhone 17 模擬器建置確認 `TVRemote.app/Watch/TVRemoteWatch.app` 內嵌成功，既有 iPhone 42 項測試與 iPad（A16）42 項測試均通過。尚未在實體 Apple Watch、實體 iPhone 或實體電視驗證 WatchConnectivity 的配對與實際按鍵效果。若 iPhone 已進入背景並關閉電視連線，Watch 會顯示不可用，不會自行喚醒或重連電視。

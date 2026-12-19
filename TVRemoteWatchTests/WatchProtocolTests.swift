@@ -1,0 +1,74 @@
+import XCTest
+@testable import TVRemoteWatch
+
+final class WatchProtocolTests: XCTestCase {
+    func testCommandRoundTripDoesNotContainTVCredentialFields() throws {
+        let envelope = WatchCommandEnvelope(id: WatchCommandID(), selectionGeneration: UUID(), command: .direction(.up))
+        let data = try JSONEncoder().encode(envelope)
+        let text = String(decoding: data, as: UTF8.self)
+        XCTAssertFalse(text.contains("host"))
+        XCTAssertFalse(text.contains("privateKey"))
+        XCTAssertEqual(try JSONDecoder().decode(WatchCommandEnvelope.self, from: data), envelope)
+    }
+
+    func testDeliveryStatesRoundTrip() throws {
+        for result in [WatchDelivery.delivered, .offline, .indeterminate, .rejected(.staleSelection)] {
+            XCTAssertEqual(try JSONDecoder().decode(WatchDelivery.self, from: JSONEncoder().encode(result)), result)
+        }
+    }
+
+    @MainActor
+    func testWatchSessionReportsOfflineWithoutSendingACommand() async {
+        let transport = MockWatchTransport(reachable: false)
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        let result = await model.send(.ok)
+        XCTAssertEqual(result, .offline)
+        XCTAssertEqual(model.delivery, .offline)
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
+    @MainActor
+    func testWatchSessionSendsOnlyTheSelectedGeneration() async {
+        let generation = UUID()
+        let transport = MockWatchTransport(
+            reachable: true,
+            snapshot: WatchSnapshot(phoneStatus: .reachable, tv: WatchTVSnapshot(
+                name: "測試電視",
+                status: .online,
+                capabilities: WatchCapabilities(values: [.navigation, .playback]),
+                selectionGeneration: generation
+            )),
+            reply: .indeterminate
+        )
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        _ = await model.send(.direction(.right))
+        XCTAssertEqual(transport.requests.count, 1)
+        XCTAssertEqual(transport.requests.first?.selectionGeneration, generation)
+        XCTAssertEqual(transport.requests.first?.command, .direction(.right))
+    }
+}
+
+@MainActor
+private final class MockWatchTransport: WatchSessionTransport {
+    let isReachable: Bool
+    let storedSnapshot: WatchSnapshot?
+    let reply: WatchDelivery
+    private(set) var requests = [WatchCommandEnvelope]()
+    private var observer: ((WatchSnapshot) -> Void)?
+
+    init(reachable: Bool, snapshot: WatchSnapshot? = nil, reply: WatchDelivery = .delivered) {
+        isReachable = reachable
+        storedSnapshot = snapshot
+        self.reply = reply
+    }
+
+    func activate() {}
+    func snapshot() -> WatchSnapshot? { storedSnapshot }
+    func observe(_ handler: @escaping (WatchSnapshot) -> Void) { observer = handler }
+    func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void) {
+        requests.append(envelope)
+        completion(reply)
+    }
+}

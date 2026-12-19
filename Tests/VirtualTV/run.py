@@ -38,7 +38,7 @@ def replace_once(text, old, new):
 
 
 def prepare(work):
-    for folder in ["TVRemote", "TVRemoteTests", "Share", "QuickRemote"]:
+    for folder in ["TVRemote", "TVRemoteTests", "TVRemoteWatch", "TVRemoteWatchTests", "Share", "QuickRemote"]:
         shutil.copytree(ROOT / folder, work / folder)
     (work / "Config").mkdir()
     (work / "VirtualTests").mkdir()

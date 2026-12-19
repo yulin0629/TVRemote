@@ -4,9 +4,23 @@ import SwiftUI
 struct TVRemoteApp: App {
     @Environment(\.scenePhase) private var phase
     @State private var remote = Remote()
+    @State private var watchBridge: PhoneWatchBridge?
 
     var body: some Scene {
-        WindowGroup { RemoteView(remote: remote) }
+        WindowGroup {
+            RemoteView(remote: remote)
+                .onAppear {
+                    if watchBridge == nil {
+                        let bridge = PhoneWatchBridge(remote: remote)
+                        watchBridge = bridge
+                        bridge.start()
+                    }
+                    watchBridge?.publishSnapshot()
+                }
+                .onChange(of: remote.state) { _, _ in watchBridge?.publishSnapshot() }
+                .onChange(of: remote.selected?.id) { _, _ in watchBridge?.publishSnapshot() }
+                .onChange(of: remote.control.features.rawValue) { _, _ in watchBridge?.publishSnapshot() }
+        }
             .onChange(of: phase, initial: true) { _, newPhase in
                 if newPhase == .active { remote.resume() }
                 if newPhase != .active && remote.voice.state != .idle { remote.voice.stop() }

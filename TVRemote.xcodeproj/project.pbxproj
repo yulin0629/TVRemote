@@ -12,10 +12,13 @@
 		0F012CF368E67FA7B53533BD /* QuickAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0EB993914738C86B226161F /* QuickAccess.swift */; };
 		108E04AB7D05069D352E97E1 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D81D9300445997999E3EF5 /* ShareViewController.swift */; };
 		1196CF4EE3574495BCF05AC3 /* Wire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D6D89EE08D3833F9BCCEE6 /* Wire.swift */; };
+		1476B0B906BA3F6DE3B57F59 /* WatchProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BEC7CD9A44F55CEF2EA700B /* WatchProtocolTests.swift */; };
 		17ADD86DB7188A6FDB3089DF /* ProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82ADD07FCFD0762340947580 /* ProtocolTests.swift */; };
 		181B1C3F46113229151D58DC /* YouTubeLounge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624F2EFA70B514D78501D4AA /* YouTubeLounge.swift */; };
 		1ADB8D9D167689A2FF365850 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AA5878466EE299DCA2ED75 /* Identity.swift */; };
+		1C7B0EF2401FB078B16A16E6 /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1030CF08F1BA819CD9C23FEB /* WatchProtocol.swift */; };
 		236C24061D50423BCA415B9C /* Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27214AE42E9EB8A1163B834 /* Discovery.swift */; };
+		29882B04D496C82FBF18B7CA /* WatchProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1030CF08F1BA819CD9C23FEB /* WatchProtocol.swift */; };
 		2AEC1B0C58320FFF9A884878 /* Remote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 768417EB477745E03423E5E7 /* Remote.swift */; };
 		2F2EC5E0AE894F34C135BFBA /* Channel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09C89C893BA43D46E9A461E5 /* Channel.swift */; };
 		3280238309342D8B5746304E /* SharedVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */; };
@@ -23,6 +26,7 @@
 		363A2281D3176DA2530FF5B8 /* Wire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D6D89EE08D3833F9BCCEE6 /* Wire.swift */; };
 		37E8F11265F0AB9C943E76F7 /* VoiceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93715146256EAC0C76F407D /* VoiceSearch.swift */; };
 		380A5B34D99A7ECF304026BC /* YouTubeLounge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624F2EFA70B514D78501D4AA /* YouTubeLounge.swift */; };
+		3AAEA73361A6233B35106696 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D696F1D7A10CE4BADEA6FB26 /* WatchBridge.swift */; };
 		3BD845E4BE013DA0FA3FF6A0 /* YouTubeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67F250B082D7235D4B15634 /* YouTubeSheet.swift */; };
 		44C37826D751916813FF8BDC /* Samsung.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC70BF3B2B41A3FA4ACC5653 /* Samsung.swift */; };
 		4A7BB144AC919F90E8FD11BE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 56E0A9BFB7367858DD0AB3E5 /* PrivacyInfo.xcprivacy */; };
@@ -32,23 +36,27 @@
 		5BDEF40F0E47F3214B24A7FB /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2239F65CB70BEE9F6C2FE2F /* Diagnostics.swift */; };
 		68A366767008C07D7F0E394D /* Events.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A167AF3413E149BD76751F /* Events.swift */; };
 		6D4B569A49328EB516F0AC06 /* ContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C83918BC90C6F340EBAA48 /* ContextTests.swift */; };
+		7625D941EA9004AADEE4FF60 /* WatchSessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E2486A8FE240EF9B624733 /* WatchSessionModel.swift */; };
 		7C0B16A58732E45AA992486C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7710BFB4F02645288E5B22EE /* Assets.xcassets */; };
 		7DC782F5F7189BAFBD30B21E /* SamsungSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09491CAB249AAEFB59C142A6 /* SamsungSearch.swift */; };
 		85CCE8D9169BDCE643977124 /* QuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A2C3BE5F6116AA997AFBD96 /* QuickActions.swift */; };
 		8845F55D6168A37BC660154D /* YouTubeActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE481915C3AE2346B58D206D /* YouTubeActions.swift */; };
 		8B7A1D1A28BA6E0B8C94890C /* PairedCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */; };
 		941B07A2C3B9BBDBB41311ED /* RemoteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D9111551C81AC8F12E0D6E /* RemoteWidget.swift */; };
+		A0E910A3D4519E86E8D59A32 /* WatchRemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC1E3F93411EC7B132145D4C /* WatchRemoteView.swift */; };
 		A40D84FEE360AB3271E507DB /* CastPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */; };
 		A677E828FA68524315B80BE8 /* Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27214AE42E9EB8A1163B834 /* Discovery.swift */; };
 		A98CE30303FA988E7A07CE64 /* QuickRemote.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9FCA31D6255B0B0F3220387 /* QuickRemote.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAC1F7D17C75089EB747CAE6 /* Events.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A167AF3413E149BD76751F /* Events.swift */; };
 		B943B42204641CB65DAE2AD0 /* TVLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41725602B80D562AE51F5AAD /* TVLibrary.swift */; };
+		BF9154E24E7896A2CEC9658D /* TVRemoteWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 7C5760824B37D1E17BF6FFCC /* TVRemoteWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C3FF045C84BDF08B05FC6147 /* PairedDevices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A7302A99AFCC34D1F96CC0 /* PairedDevices.swift */; };
 		C8A929C97E1BD5ABF8081281 /* CastPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */; };
 		CDBA342707CF54EAD50E50B9 /* SharedVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */; };
 		D8813F03C3E071976228EF5D /* PairedCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */; };
 		EB2B655D5C6A7CE1E0E5ADC1 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AA5878466EE299DCA2ED75 /* Identity.swift */; };
 		F1AEFEA6D720F6EB5A06302D /* Keyboard.tsv in Resources */ = {isa = PBXBuildFile; fileRef = AF21220191DB040D8452EA40 /* Keyboard.tsv */; };
+		F419F07D2AAC775EF0965D59 /* TVRemoteWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694E9AB0BC40B0246E8E91DE /* TVRemoteWatchApp.swift */; };
 		F503EA355FA14715C6C82F7A /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F8E21A290A84DE2791A6AF /* Sheets.swift */; };
 		F779D8363D2860B99F5ADB69 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC67274C1384E8FAF3F84A6C /* Motion.swift */; };
 /* End PBXBuildFile section */
@@ -61,12 +69,26 @@
 			remoteGlobalIDString = B9D82533B0D58AF2828CB81D;
 			remoteInfo = QuickRemote;
 		};
+		45789A2AC2D67649A386CD4B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C6A84324EF563986EB3FF478 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 24A0B2651CBC2CA986E23E65;
+			remoteInfo = TVRemoteWatch;
+		};
 		5D5C69533C8C23553305B332 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C6A84324EF563986EB3FF478 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = DF2298BCB804C391FDE7EFAD;
 			remoteInfo = SendVideo;
+		};
+		BED8D98D6EAAA385ED75798A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C6A84324EF563986EB3FF478 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 24A0B2651CBC2CA986E23E65;
+			remoteInfo = TVRemoteWatch;
 		};
 		FD5699B29B287D0BE79A3AAC /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -90,6 +112,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		ABD31981A8DFB5874C5BA4BE /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				BF9154E24E7896A2CEC9658D /* TVRemoteWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -97,10 +130,12 @@
 		09491CAB249AAEFB59C142A6 /* SamsungSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamsungSearch.swift; sourceTree = "<group>"; };
 		09C89C893BA43D46E9A461E5 /* Channel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Channel.swift; sourceTree = "<group>"; };
 		0EFCB95F99EC4F773608F7E0 /* PairingHandshake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingHandshake.swift; sourceTree = "<group>"; };
+		1030CF08F1BA819CD9C23FEB /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
 		2ABF9279ED1D1F2B66317888 /* TVRemoteTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TVRemoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2D68D94189E4A54F5F1F4732 /* SendVideo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SendVideo.entitlements; sourceTree = "<group>"; };
 		35A7302A99AFCC34D1F96CC0 /* PairedDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairedDevices.swift; sourceTree = "<group>"; };
 		38D6D89EE08D3833F9BCCEE6 /* Wire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wire.swift; sourceTree = "<group>"; };
+		3BEC7CD9A44F55CEF2EA700B /* WatchProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocolTests.swift; sourceTree = "<group>"; };
 		3E4CCEBF17BDFA1BC98A4E95 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		41725602B80D562AE51F5AAD /* TVLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLibrary.swift; sourceTree = "<group>"; };
 		4A925A32C00EA5E0EA005803 /* TVRemote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TVRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -108,8 +143,10 @@
 		56E0A9BFB7367858DD0AB3E5 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5A2C3BE5F6116AA997AFBD96 /* QuickActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActions.swift; sourceTree = "<group>"; };
 		624F2EFA70B514D78501D4AA /* YouTubeLounge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeLounge.swift; sourceTree = "<group>"; };
+		694E9AB0BC40B0246E8E91DE /* TVRemoteWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteWatchApp.swift; sourceTree = "<group>"; };
 		768417EB477745E03423E5E7 /* Remote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Remote.swift; sourceTree = "<group>"; };
 		7710BFB4F02645288E5B22EE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7C5760824B37D1E17BF6FFCC /* TVRemoteWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TVRemoteWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		82ADD07FCFD0762340947580 /* ProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolTests.swift; sourceTree = "<group>"; };
 		8CF4D8FA034004E8E4D0525D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		94A46E339FC62F654E112631 /* TVRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteApp.swift; sourceTree = "<group>"; };
@@ -121,15 +158,19 @@
 		B27214AE42E9EB8A1163B834 /* Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Discovery.swift; sourceTree = "<group>"; };
 		B5D81D9300445997999E3EF5 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		BF8188B45C432EDBDEA0E813 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		C10D17122B94CB585D1D9F24 /* TVRemoteWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TVRemoteWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C312E9C7FC9B612C7292F1D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C8E2486A8FE240EF9B624733 /* WatchSessionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSessionModel.swift; sourceTree = "<group>"; };
 		C9FCA31D6255B0B0F3220387 /* QuickRemote.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = QuickRemote.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC70BF3B2B41A3FA4ACC5653 /* Samsung.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Samsung.swift; sourceTree = "<group>"; };
 		D0EB993914738C86B226161F /* QuickAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAccess.swift; sourceTree = "<group>"; };
 		D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastPlayback.swift; sourceTree = "<group>"; };
 		D67F250B082D7235D4B15634 /* YouTubeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeSheet.swift; sourceTree = "<group>"; };
+		D696F1D7A10CE4BADEA6FB26 /* WatchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBridge.swift; sourceTree = "<group>"; };
 		D8F8E21A290A84DE2791A6AF /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheets.swift; sourceTree = "<group>"; };
 		D93715146256EAC0C76F407D /* VoiceSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceSearch.swift; sourceTree = "<group>"; };
 		D9D9111551C81AC8F12E0D6E /* RemoteWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWidget.swift; sourceTree = "<group>"; };
+		DC1E3F93411EC7B132145D4C /* WatchRemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRemoteView.swift; sourceTree = "<group>"; };
 		EC67274C1384E8FAF3F84A6C /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		F2A137C4B3C676BF2C0459FC /* SendVideo.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SendVideo.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairedCommand.swift; sourceTree = "<group>"; };
@@ -162,6 +203,8 @@
 				41725602B80D562AE51F5AAD /* TVLibrary.swift */,
 				94A46E339FC62F654E112631 /* TVRemoteApp.swift */,
 				D93715146256EAC0C76F407D /* VoiceSearch.swift */,
+				D696F1D7A10CE4BADEA6FB26 /* WatchBridge.swift */,
+				1030CF08F1BA819CD9C23FEB /* WatchProtocol.swift */,
 				38D6D89EE08D3833F9BCCEE6 /* Wire.swift */,
 				AE481915C3AE2346B58D206D /* YouTubeActions.swift */,
 				624F2EFA70B514D78501D4AA /* YouTubeLounge.swift */,
@@ -188,6 +231,14 @@
 			path = Share;
 			sourceTree = "<group>";
 		};
+		71EBCB3B92DDE72A67CE4A7F /* TVRemoteWatchTests */ = {
+			isa = PBXGroup;
+			children = (
+				3BEC7CD9A44F55CEF2EA700B /* WatchProtocolTests.swift */,
+			);
+			path = TVRemoteWatchTests;
+			sourceTree = "<group>";
+		};
 		809CE646BA20C16430D38ACF /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -195,6 +246,8 @@
 				F2A137C4B3C676BF2C0459FC /* SendVideo.appex */,
 				4A925A32C00EA5E0EA005803 /* TVRemote.app */,
 				2ABF9279ED1D1F2B66317888 /* TVRemoteTests.xctest */,
+				7C5760824B37D1E17BF6FFCC /* TVRemoteWatch.app */,
+				C10D17122B94CB585D1D9F24 /* TVRemoteWatchTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -207,8 +260,20 @@
 				4FEBC3F669B8107CAF731AA9 /* Share */,
 				094975E68A6DDA2334570010 /* TVRemote */,
 				F68E74B972A614CF6021A248 /* TVRemoteTests */,
+				A5DE1B38BB45641EACCDFC8A /* TVRemoteWatch */,
+				71EBCB3B92DDE72A67CE4A7F /* TVRemoteWatchTests */,
 				809CE646BA20C16430D38ACF /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		A5DE1B38BB45641EACCDFC8A /* TVRemoteWatch */ = {
+			isa = PBXGroup;
+			children = (
+				694E9AB0BC40B0246E8E91DE /* TVRemoteWatchApp.swift */,
+				DC1E3F93411EC7B132145D4C /* WatchRemoteView.swift */,
+				C8E2486A8FE240EF9B624733 /* WatchSessionModel.swift */,
+			);
+			path = TVRemoteWatch;
 			sourceTree = "<group>";
 		};
 		C7A871757053406E543E392F /* QuickRemote */ = {
@@ -233,6 +298,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		24A0B2651CBC2CA986E23E65 /* TVRemoteWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 32815DCFE53E43149247CDD4 /* Build configuration list for PBXNativeTarget "TVRemoteWatch" */;
+			buildPhases = (
+				02B462273C39D707FC2991C9 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TVRemoteWatch;
+			packageProductDependencies = (
+			);
+			productName = TVRemoteWatch;
+			productReference = 7C5760824B37D1E17BF6FFCC /* TVRemoteWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
 		2638FDB09626567EDDCA16BD /* TVRemoteTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 3D822561BF40DB68F792CF8D /* Build configuration list for PBXNativeTarget "TVRemoteTests" */;
@@ -276,12 +358,14 @@
 				418807493ADF74E17B20D9AC /* Sources */,
 				DC9C11B86D20C9CDE7658E29 /* Resources */,
 				0BF1B3B86AACD6773DCF7228 /* Embed Foundation Extensions */,
+				ABD31981A8DFB5874C5BA4BE /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				16B0F97173747F4C481C9411 /* PBXTargetDependency */,
 				6224D38D9F187FA85FB0EF75 /* PBXTargetDependency */,
+				A69EE05FD8C4856581BFDE6F /* PBXTargetDependency */,
 			);
 			name = TVRemote;
 			packageProductDependencies = (
@@ -289,6 +373,24 @@
 			productName = TVRemote;
 			productReference = 4A925A32C00EA5E0EA005803 /* TVRemote.app */;
 			productType = "com.apple.product-type.application";
+		};
+		DC9EC190E82294E72995C769 /* TVRemoteWatchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 63E745984AB75D16F876BF06 /* Build configuration list for PBXNativeTarget "TVRemoteWatchTests" */;
+			buildPhases = (
+				66A70B6834AC0347C971B80B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9DA33847FC64FE3BDB5D18B9 /* PBXTargetDependency */,
+			);
+			name = TVRemoteWatchTests;
+			packageProductDependencies = (
+			);
+			productName = TVRemoteWatchTests;
+			productReference = C10D17122B94CB585D1D9F24 /* TVRemoteWatchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		DF2298BCB804C391FDE7EFAD /* SendVideo */ = {
 			isa = PBXNativeTarget;
@@ -316,6 +418,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					24A0B2651CBC2CA986E23E65 = {
+						ProvisioningStyle = Automatic;
+					};
 					2638FDB09626567EDDCA16BD = {
 						ProvisioningStyle = Automatic;
 					};
@@ -323,6 +428,9 @@
 						ProvisioningStyle = Automatic;
 					};
 					CEB2E52F8C745D1CCEDABF57 = {
+						ProvisioningStyle = Automatic;
+					};
+					DC9EC190E82294E72995C769 = {
 						ProvisioningStyle = Automatic;
 					};
 					DF2298BCB804C391FDE7EFAD = {
@@ -348,6 +456,8 @@
 				B9D82533B0D58AF2828CB81D /* QuickRemote */,
 				DF2298BCB804C391FDE7EFAD /* SendVideo */,
 				2638FDB09626567EDDCA16BD /* TVRemoteTests */,
+				24A0B2651CBC2CA986E23E65 /* TVRemoteWatch */,
+				DC9EC190E82294E72995C769 /* TVRemoteWatchTests */,
 			);
 		};
 /* End PBXProject section */
@@ -373,6 +483,17 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		02B462273C39D707FC2991C9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F419F07D2AAC775EF0965D59 /* TVRemoteWatchApp.swift in Sources */,
+				1C7B0EF2401FB078B16A16E6 /* WatchProtocol.swift in Sources */,
+				A0E910A3D4519E86E8D59A32 /* WatchRemoteView.swift in Sources */,
+				7625D941EA9004AADEE4FF60 /* WatchSessionModel.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		418807493ADF74E17B20D9AC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -397,10 +518,20 @@
 				B943B42204641CB65DAE2AD0 /* TVLibrary.swift in Sources */,
 				4F6F27EB18FD9B0FF713D7AB /* TVRemoteApp.swift in Sources */,
 				37E8F11265F0AB9C943E76F7 /* VoiceSearch.swift in Sources */,
+				3AAEA73361A6233B35106696 /* WatchBridge.swift in Sources */,
+				29882B04D496C82FBF18B7CA /* WatchProtocol.swift in Sources */,
 				1196CF4EE3574495BCF05AC3 /* Wire.swift in Sources */,
 				8845F55D6168A37BC660154D /* YouTubeActions.swift in Sources */,
 				380A5B34D99A7ECF304026BC /* YouTubeLounge.swift in Sources */,
 				3BD845E4BE013DA0FA3FF6A0 /* YouTubeSheet.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		66A70B6834AC0347C971B80B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1476B0B906BA3F6DE3B57F59 /* WatchProtocolTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -457,6 +588,16 @@
 			isa = PBXTargetDependency;
 			target = CEB2E52F8C745D1CCEDABF57 /* TVRemote */;
 			targetProxy = FD5699B29B287D0BE79A3AAC /* PBXContainerItemProxy */;
+		};
+		9DA33847FC64FE3BDB5D18B9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 24A0B2651CBC2CA986E23E65 /* TVRemoteWatch */;
+			targetProxy = 45789A2AC2D67649A386CD4B /* PBXContainerItemProxy */;
+		};
+		A69EE05FD8C4856581BFDE6F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 24A0B2651CBC2CA986E23E65 /* TVRemoteWatch */;
+			targetProxy = BED8D98D6EAAA385ED75798A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -537,11 +678,11 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -598,6 +739,21 @@
 			};
 			name = Release;
 		};
+		490018AB768F7AC2A29DC3D1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TVRemote;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(TVREMOTE_BUNDLE_ID)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TVREMOTE_BUNDLE_ID).watchkitapp";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		59AD13747DCEE77BA910F8FC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -613,6 +769,59 @@
 				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET";
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6F5A7A9B6409873197C933CD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TVREMOTE_BUNDLE_ID).watchTests";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TVRemoteWatch.app/TVRemoteWatch";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		AAC184C75E4BB2AF115A8058 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TVREMOTE_BUNDLE_ID).watchTests";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TVRemoteWatch.app/TVRemoteWatch";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		CAD655A1255B504F3F7DEEC6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = TVRemote;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(TVREMOTE_BUNDLE_ID)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TVREMOTE_BUNDLE_ID).watchkitapp";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -704,11 +913,11 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -740,11 +949,29 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		32815DCFE53E43149247CDD4 /* Build configuration list for PBXNativeTarget "TVRemoteWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CAD655A1255B504F3F7DEEC6 /* Debug */,
+				490018AB768F7AC2A29DC3D1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		3D822561BF40DB68F792CF8D /* Build configuration list for PBXNativeTarget "TVRemoteTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				3C6E62C5E03CE7D0F89AC8C3 /* Debug */,
 				D9912C9857B7B35A967A9B60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		63E745984AB75D16F876BF06 /* Build configuration list for PBXNativeTarget "TVRemoteWatchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAC184C75E4BB2AF115A8058 /* Debug */,
+				6F5A7A9B6409873197C933CD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
