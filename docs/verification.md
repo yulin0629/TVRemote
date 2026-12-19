@@ -29,7 +29,7 @@ Tests/VirtualTV/run.py
 | 切回 Google TV，按一次 OK | 沿用原憑證，只新增一筆 `Google 23 3` |
 | 再切到 Samsung，按一次 OK | 帶回原權杖，只新增一筆 `Samsung Click KEY_ENTER` |
 | Samsung 音量加減和靜音切換 | 模擬電視只在收到相符的按鍵後更新音量。畫面讀回 11 → 12 → 11、靜音、取消靜音。切回 Google TV 時只顯示其 12／25。 |
-| Samsung 開啟 YouTube 設定 | 點擊前沒有連向 Lounge。首次連線被拒時出現說明，手動重試後顯示倍速及自動播放。按首頁離開 YouTube 時收起入口。 |
+| Samsung 開啟 YouTube 設定 | 點擊前沒有連向 Lounge。兒童模式下不顯示倍速或待播清單。面板送出暫停、播放、音量減和音量加，確認接收順序與音量 11 → 10 → 11。關閉再開啟時，只有拒絕訊息則顯示一般說明。手動重試後顯示倍速及自動播放。按首頁離開 YouTube 時收起入口。 |
 
 每次等到目標名稱正確且 OK 可用，檢查兩台累計收到的按鍵，再點一下 OK。一秒後及 App 結束後核對紀錄。首次連上 Samsung 及切回 Google TV 時，各做以下操作，再切到另一台。
 
@@ -82,7 +82,8 @@ iOS 第 29 版以實際連線決定第一列和勾號。重新搜尋會清空附
 - 搜尋不會傳送授權資料或按鍵。關閉清單、切到背景或開始連線就取消搜尋。Android 仍以 SSDP 多點傳送搜尋。兩平台皆可手動輸入區網 IPv4。
 - 使用 HTTPS 的 8002 連接埠讀取裝置識別碼和遙控能力。首次授權須在電視上允許。只在收到有效的連線回覆後儲存權杖與憑證，日後先比對裝置識別碼和憑證再送出權杖。iOS 存於本機鑰匙圈，Android 使用 Android Keystore 保護的 AES-GCM 金鑰加密。權杖不放進診斷、分享或 Google TV 配對資料。
 - [三星狀態讀取](../TVRemote/SamsungStatus.swift)只在加密遙控完成授權後啟動。對同一私人 IPv4 位址的 9197 連接埠讀取 UPnP RenderingControl 範圍、音量與靜音，對 8080 讀取 DIAL 的 YouTube 狀態。這些區網 HTTP 查詢不含遙控權杖，不接受重新導向，不改動電視。音量操作仍使用已授權的 WebSocket。每份 XML 上限 64 KiB，超出範圍的數值和不完整的回覆不作為有效狀態。斷線或切換電視時取消查詢。
-- 在一台 Samsung 7 Series 55 吋實機上，iPhone 第 29 版已連線。Mac 以新版的 Swift 讀取程式取得音量上限 100、目前音量及靜音狀態。另在同一台電視用 DIAL 提供的識別資訊連到 YouTube，曾讀到倍速、字幕、自動播放與待播清單，後續另一次收到 `loungeScreenDisconnected`，原因為 `crayolaUnsupported`。此時顯示進階控制不可用，保留一般遙控。未驗證該電視能否接受設定變更，也未驗證所有三星機型。
+- 在一台 Samsung 7 Series 55 吋實機上，iPhone 第 29 版已連線。Mac 以新版的 Swift 讀取程式取得音量上限 100、目前音量及靜音狀態。另在同一台電視用 DIAL 提供的識別資訊連到 YouTube，曾讀到倍速、字幕、自動播放與待播清單，另一次在 YouTube Kids 收到拒絕。第 32 版的 Swift 程式在 Mac 上連到同一台電視，辨識出兒童模式。未變更帳戶或播放內容，未驗證該機型能否接受所有控制指令。
+- iOS 只在同一連線的唯一 `LOUNGE_SCREEN` 回報 `TVHTML5_FOR_KIDS`，且 `loungeScreenDisconnected` 原因為 `crayolaUnsupported` 時顯示兒童模式。其他遙控器的標記、多個螢幕或只有拒絕原因，都不能用來判定。重新偵測時清除上次的狀態。
 - iOS 第 25 版與 Android 第 4 版。iPhone 14 Pro、iPad Pro 11 吋和 Android 15 模擬器各用隔離的 TLS 接收端完成手動配對、15 種按鍵及重啟重連。iPhone 和 Android 換成相同識別碼、不同憑證的接收端後，均在 WebSocket 交握前停止。iPhone 另測拒絕授權，重啟未自行配對。iPhone 與 iPad 各通過 30 項專案測試。
 - 實體 QB65C 在個人熱點曾回覆 Mac 的 MediaRenderer 查詢，另一次連續 5 輪查詢 MediaRenderer、DIAL 和 RenderingControl 都只收到 DIAL。即使 Mac 收到 DIAL，同一網路的 iPhone 模擬器也可能收不到單播回覆。此時直接查詢三星 HTTPS 服務仍可讀取型號與遙控能力。
 - 第 27 版使用與專案相同的搜尋和連線程式碼，iPhone 14 Pro 與 iPad Pro 11 吋模擬器從空白清單開始，不預填 IP，也不模擬 Bonjour 廣播。兩者都自動找到一台實體 QB65C，重新搜尋仍只有一筆。點選後電視顯示授權提示。這次未在期限內完成電視授權，無法確認實機按鍵效果。提供熱點的實體 iPhone 曾在第 25 版手動連線成功，尚未驗證第 27 版的熱點主機端自動搜尋。

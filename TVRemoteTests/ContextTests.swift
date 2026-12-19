@@ -261,6 +261,21 @@ extension ContextTests {
         XCTAssertNil(screen(xml.replacingOccurrences(of: "</service>", with: "<state>running</state></service>")))
     }
 
+    func testYouTubeKidsRequiresOneMatchingScreen() throws {
+        func list(_ clients: [(String, String)]) throws -> String {
+            let rows = clients.map { ["type": $0.0, "deviceInfo": $0.1] }
+            return String(decoding: try JSONSerialization.data(withJSONObject: rows), as: UTF8.self)
+        }
+        let kids = #"{"clientName":"TVHTML5_FOR_KIDS"}"#
+        let regular = #"{"clientName":"TVHTML5"}"#
+        let screen = "LOUNGE_SCREEN"
+        XCTAssertTrue(YouTubeLounge.isKidsScreen(try list([(screen, kids), ("REMOTE_CONTROL", regular)])))
+        XCTAssertFalse(YouTubeLounge.isKidsScreen(try list([(screen, regular), ("REMOTE_CONTROL", kids)])))
+        XCTAssertFalse(YouTubeLounge.isKidsScreen(try list([(screen, kids), (screen, regular)])))
+        XCTAssertFalse(YouTubeLounge.isKidsScreen(try list([(screen, "{")])))
+        XCTAssertFalse(YouTubeLounge.isKidsScreen(nil))
+    }
+
     func testSamsungDirectionalPressAndRelease() throws {
         for (action, cmd) in [(TVKey.Action.longStart, "Press"), (.longEnd, "Release"), (.tap, "Click")] {
             let wire = try XCTUnwrap(SamsungProtocol.key(.right, action: action))

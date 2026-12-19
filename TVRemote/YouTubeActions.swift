@@ -47,7 +47,8 @@ struct YouTubeActions: View {
                 Button(action: open) {
                     HStack {
                         if lounge.phase == .connecting { ProgressView() }
-                        Text(lounge.phase == .failed ? "YouTube 未連線 · 重試" : "YouTube 設定")
+                        Text(lounge.phase == .kids ? "YouTube Kids" :
+                            lounge.phase == .failed ? "YouTube 未連線 · 重試" : "YouTube 設定")
                     }.pill(face)
                 }
                 .accessibilityIdentifier("youtube-settings")

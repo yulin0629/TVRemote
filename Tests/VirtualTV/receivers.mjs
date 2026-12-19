@@ -204,13 +204,18 @@ async function lounge(req, res, url) {
   assert.equal(url.pathname, '/api/lounge/bc/bind')
   if (form.get('device') === 'REMOTE_CONTROL') {
     assert.equal(form.get('loungeIdToken'), 'fixture')
-    assert(loungeOpens < 2, 'Lounge should only open on tap and manual retry')
+    assert(loungeOpens < 3, 'Lounge should only open after explicit interaction')
     loungeOpens++
-    return frame([0, ['c', 'session']], [1, ['S', 'test']])
+    const sessions = [[0, ['c', 'session']], [1, ['S', 'test']]]
+    if (loungeOpens === 1) {
+      const devices = [{ type: 'LOUNGE_SCREEN', deviceInfo: JSON.stringify({ clientName: 'TVHTML5_FOR_KIDS' }) }]
+      sessions.push([2, ['loungeStatus', { devices: JSON.stringify(devices) }]])
+    }
+    return frame(...sessions)
   }
   assert.equal(url.searchParams.get('SID'), 'session')
   if (req.method === 'GET') {
-    if (loungeOpens === 1) return frame([2, ['loungeScreenDisconnected', { reason: 'crayolaUnsupported' }]])
+    if (loungeOpens <= 2) return frame([3, ['loungeScreenDisconnected', { reason: 'crayolaUnsupported' }]])
     return frame([2, ['nowPlaying', { videoId: 'abcdefghijk' }]],
                  [3, ['onPlaybackSpeedChanged', { playbackSpeed: '1' }]],
                  [4, ['onAutoplayModeChanged', { autoplayMode: 'ENABLED' }]])

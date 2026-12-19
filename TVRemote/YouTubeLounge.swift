@@ -37,7 +37,7 @@ private final class LoungeDelegate: NSObject, URLSessionTaskDelegate {
     }
 }
 
-private enum LoungeError: Error { case unavailable }
+private enum LoungeError: Error { case unavailable, kids }
 
 @MainActor
 private final class LoungeChannel {
@@ -46,6 +46,7 @@ private final class LoungeChannel {
     private var rid = 1
     private var lastEvent = -1
     private var bound = false
+    private var kidsScreen = false
 
     init() {
         let config = URLSessionConfiguration.ephemeral
@@ -122,10 +123,13 @@ private final class LoungeChannel {
             } else if type == "loungeScreenDisconnected" || type == "stop" {
                 if type == "loungeScreenDisconnected", body.count > 1,
                    let fields = body[1] as? [String: Any], fields["reason"] as? String == "crayolaUnsupported" {
-                    throw LoungeError.unavailable
+                    throw kidsScreen ? LoungeError.kids : LoungeError.unavailable
                 }
                 throw URLError(.networkConnectionLost)
             } else if body.count > 1, let fields = body[1] as? [String: Any] {
+                if type == "loungeStatus" {
+                    kidsScreen = YouTubeLounge.isKidsScreen(fields["devices"] as? String)
+                }
                 event(type, fields)
             }
         }
@@ -181,7 +185,21 @@ private final class LoungeChannel {
 
 @MainActor @Observable
 final class YouTubeLounge: Identifiable {
-    enum Phase { case connecting, ready, failed }
+    enum Phase { case connecting, ready, kids, failed }
+
+    // Only the receiver identifies the TV experience. Other remotes and the
+    // disconnect reason on its own are not evidence that Kids is running.
+    nonisolated static func isKidsScreen(_ devices: String?) -> Bool {
+        guard let devices, devices.utf8.count <= 65536,
+              let list = try? JSONSerialization.jsonObject(with: Data(devices.utf8)) as? [[String: Any]]
+        else { return false }
+        let screens = list.filter { $0["type"] as? String == "LOUNGE_SCREEN" }
+        guard screens.count == 1, let info = screens[0]["deviceInfo"] as? String,
+              let app = try? JSONSerialization.jsonObject(with: Data(info.utf8)) as? [String: Any]
+        else { return false }
+        return app["clientName"] as? String == "TVHTML5_FOR_KIDS"
+    }
+
     private(set) var phase = Phase.connecting
     private(set) var video: String?
     private(set) var speed: Double?
@@ -237,6 +255,10 @@ final class YouTubeLounge: Identifiable {
                 try await link.send("getNowPlaying")
                 try Task.checkCancellation()
                 try await link.listen(event: update)
+            } catch LoungeError.kids {
+                guard let self, self.channel === link else { return }
+                self.close()
+                self.phase = .kids
             } catch LoungeError.unavailable {
                 if self?.channel === link {
                     self?.fail()

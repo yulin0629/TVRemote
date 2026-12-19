@@ -94,6 +94,7 @@ struct RemoteView: View {
             startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .foregroundStyle(ink)
         .buttonStyle(RemotePress())
+        .accessibilityHidden(youtubeSheet != nil)
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
         .onChange(of: devices || keyboard || youtubeSheet != nil || report != nil) { _, visible in
             if visible { remote.stopDrift(); remote.voice.stop() }
@@ -121,7 +122,12 @@ struct RemoteView: View {
         }
         .sheet(item: $youtubeSheet, onDismiss: {
             if !youtubeInline || !hasPlayer { remote.youtube?.close() }
-        }) { YouTubeSheet(lounge: $0) }
+        }) { lounge in
+            YouTubeSheet(lounge: lounge, remote: remote) { key in
+                guard remote.youtube === lounge, lounge.phase == .kids else { return }
+                press(key)
+            }
+        }
         .onChange(of: hasPlayer) { _, playing in
             if !playing && youtubeSheet == nil { remote.playback.youtube?.close() }
         }
@@ -472,7 +478,7 @@ struct VolumeDrag {
     }
 }
 
-private struct VolumePanel: View {
+struct VolumePanel: View {
     let remote: Remote
     @State private var pending = 0
     @State private var repeating: Task<Void, Never>?

@@ -228,6 +228,21 @@ final class Routing: XCTestCase {
                 let initialOpens = try await read("lounge-opens")
                 XCTAssertEqual(String(decoding: initialOpens, as: UTF8.self), "0")
                 item("youtube-settings").tap()
+                XCTAssertTrue(item("YouTube Kids").exists)
+                XCTAssertFalse(app.buttons["rate-1.0"].exists)
+                XCTAssertFalse(app.textFields["queue-link"].exists)
+                item("kids-pause").tap()
+                item("kids-play").tap()
+                item("降低音量").tap()
+                await volume("音量 10，最高 100")
+                item("提高音量").tap()
+                await volume("音量 11，最高 100")
+                expected += ["PAUSE", "PLAY", "VOLDOWN", "VOLUP"].map { "Samsung Click KEY_" + $0 }
+                try await check()
+                item("youtube-done").tap()
+                XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
+                XCTAssertTrue(item("dpad-23").isEnabled)
+                item("youtube-settings").tap()
                 XCTAssertTrue(item("這次 YouTube 未開放進階控制").exists)
                 item("重新連線").tap()
                 XCTAssertTrue(item("rate-1.0").isHittable)
@@ -235,7 +250,7 @@ final class Routing: XCTestCase {
                 item("youtube-done").tap()
                 XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
                 let opens = try await read("lounge-opens")
-                XCTAssertEqual(String(decoding: opens, as: UTF8.self), "2")
+                XCTAssertEqual(String(decoding: opens, as: UTF8.self), "3")
                 for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
                                       ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("取消靜音", "MUTE"), ("播放", "PLAY"),
                                       ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {

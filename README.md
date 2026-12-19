@@ -24,7 +24,7 @@ TVRemote is an open-source native iOS and Android remote for Google TV and compa
 2. 初次連線時，若電視要求授權，請在電視上允許這次的 TVRemote 請求。成功後 App 會記住電視。若熱點重新分配 IP，請在清單按「重新搜尋」。仍找不到時，點清單底部的「找不到電視？」或「手動輸入 IP」，選 Samsung，輸入電視「網路狀態」顯示的區網 IPv4 位址。
 3. 等左上角顯示綠點和「已連線」。使用圓盤點按、滑動或長按。「播放」和「暫停」分開送出。「更多」可以切換輸入來源。實際效果取決於機型、商用管理設定與播放器。
 4. 在 App 的電視音量區點加減、左右滑動或點喇叭靜音。iPhone 側鍵仍調整系統音量。電視有回報音量範圍和目前音量時，滑桿會顯示刻度和數字。沒有回報時仍可相對調整，以電視顯示為準。
-5. 在電視開啟 YouTube。電視提供有效的連線資訊後，首頁鍵和「⋯」之間會出現「YouTube」。點一下開啟設定，面板只顯示 YouTube 有回報的功能。若進階控制暫時無法使用，關閉面板仍能操作三星遙控按鍵。
+5. 在電視開啟 YouTube。電視提供有效的連線資訊後，首頁鍵和「⋯」之間會出現「YouTube」。點一下開啟設定，面板只顯示 YouTube 有回報的功能。若電視回報 [YouTube Kids](https://support.google.com/youtubekids/answer/9618031?hl=zh-Hant) 且拒絕進階控制，面板會保留播放、暫停與電視音量。電視切回一般 YouTube 後，點「重新偵測 YouTube 模式」即可再檢查。TVRemote 不會切換設定檔或更動家長監護設定。
 
 目前只支援有加密遙控、權杖授權和四向按鍵的 Tizen 機型。三星模式沒有電源、語音、文字輸入、App 捷徑、播放狀態、分享點播或鎖定畫面控制。Android 操作方式見 [Android 說明](Android/README.md)。
 

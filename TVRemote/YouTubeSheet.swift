@@ -2,6 +2,8 @@ import SwiftUI
 
 struct YouTubeSheet: View {
     let lounge: YouTubeLounge
+    let remote: Remote
+    let press: (TVKey) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var url = ""
     @State private var titles: [String: String] = [:]
@@ -16,9 +18,11 @@ struct YouTubeSheet: View {
                 switch lounge.phase {
                 case .connecting:
                     ProgressView("正在連線到 YouTube…")
+                case .kids:
+                    kidsControls
                 case .failed:
                     if let notice = lounge.notice {
-                        unavailable(notice, "關閉面板仍可用遙控器操作。換一部影片後，點「重新連線」再試一次。")
+                        unavailable(notice, "目前仍可使用電視遙控按鍵。回到 YouTube 播放畫面後，可再試一次。")
                     } else {
                         unavailable("無法連線到 YouTube", "請確認電視已開啟 YouTube，且手機能連上網際網路。")
                     }
@@ -60,7 +64,7 @@ struct YouTubeSheet: View {
                     }
                 }
             }
-            .navigationTitle("YouTube 設定")
+            .navigationTitle(lounge.phase == .kids ? "YouTube Kids" : "YouTube 設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -71,11 +75,40 @@ struct YouTubeSheet: View {
                 }
             }
         }
+        .presentationDetents(lounge.phase == .kids ? [.height(392), .large] : [.large])
         .tint(tint)
         .onAppear { lounge.startIfNeeded() }
         .onChange(of: lounge.queue) { _, queue in
             if let id = YouTubeLounge.videoID(url), queue?.contains(id) == true { url = "" }
         }
+    }
+
+    private var kidsControls: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Text("兒童模式下，TVRemote 只能使用電視按鍵，無法設定倍速、字幕或待播清單。")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 12) {
+                    Button { press(.play) } label: {
+                        Label("播放", systemImage: "play.fill").frame(maxWidth: .infinity, minHeight: 36)
+                    }.accessibilityIdentifier("kids-play")
+                    Button { press(.pause) } label: {
+                        Label("暫停", systemImage: "pause.fill").frame(maxWidth: .infinity, minHeight: 36)
+                    }.accessibilityIdentifier("kids-pause")
+                }
+                .font(.headline).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                if remote.control.features.contains(.volume) {
+                    VolumePanel(remote: remote, control: remote.control, accent: tint, press: press)
+                        .buttonStyle(.plain)
+                }
+                Button("重新偵測 YouTube 模式") { lounge.start() }
+                    .font(.subheadline.weight(.medium)).frame(minHeight: 44)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 10)
+            .disabled(!remote.online || remote.youtube !== lounge)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func unavailable(_ title: String, _ detail: String) -> some View {
