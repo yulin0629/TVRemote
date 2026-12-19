@@ -221,7 +221,7 @@ struct DeviceSheet: View {
                     if connected {
                         Button("中斷連線", systemImage: "link.badge.minus") {
                             if remote.quickEnabled { remote.toggleQuick() }
-                            remote.disconnect()
+                            remote.disconnectManually()
                         }
                     } else {
                         Button("重新連線", systemImage: "arrow.clockwise") { remote.reconnect(tv) }

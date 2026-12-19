@@ -39,6 +39,47 @@ final class WatchProtocolTests: XCTestCase {
     }
 
     @MainActor
+    func testOnlyExplicitStandbyAllowsVolumeAfterPhoneSuspends() async {
+        var tv = WatchTVSnapshot(name: "電視", status: .offline,
+            capabilities: WatchCapabilities(values: [.volume]), selectionGeneration: UUID())
+        let transport = MockWatchTransport(reachable: true, snapshot: WatchSnapshot(tv: tv))
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        _ = await model.send(.volumeDown)
+        XCTAssertTrue(transport.requests.isEmpty)
+        tv.onDemand = true
+        transport.storedSnapshot = WatchSnapshot(tv: tv)
+        model.start()
+        _ = await model.send(.volumeDown)
+        XCTAssertEqual(transport.requests.map(\.command), [.volumeDown])
+        tv.onDemand = nil
+        transport.storedSnapshot = WatchSnapshot(tv: tv)
+        model.start()
+        _ = await model.send(.volumeUp)
+        XCTAssertEqual(transport.requests.count, 1)
+    }
+
+    @MainActor
+    func testVolumeDoesNotWaitForAPreviousReply() async {
+        let tv = WatchTVSnapshot(name: "電視", status: .online, capabilities: WatchCapabilities(values: [.navigation, .volume]),
+                                 selectionGeneration: UUID())
+        let transport = MockWatchTransport(reachable: true, snapshot: WatchSnapshot(tv: tv))
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        transport.holdFirst = true
+        let first = Task { await model.send(.ok) }
+        let timeout = ContinuousClock.now + .seconds(2)
+        while transport.requests.isEmpty && .now < timeout { await Task.yield() }
+        guard transport.held != nil else { return XCTFail("Missing initial request") }
+        _ = await model.send(.volumeDown)
+        XCTAssertEqual(transport.requests.map(\.command), [.ok, .volumeDown])
+        transport.held?(.rejected(.staleSelection))
+        _ = await first.value
+        XCTAssertEqual(model.delivery, .delivered)
+        XCTAssertFalse(model.busy)
+    }
+
+    @MainActor
     func testRetryRefreshesTVWithoutReplayingAStaleCommand() async {
         let generation = UUID()
         let transport = MockWatchTransport(reachable: true, reply: .rejected(.staleSelection))
@@ -86,6 +127,8 @@ private final class MockWatchTransport: WatchSessionTransport {
     var storedSnapshot: WatchSnapshot?
     let reply: WatchDelivery
     private(set) var requests = [WatchCommandEnvelope]()
+    var holdFirst = false
+    var held: ((WatchDelivery) -> Void)?
     private var observer: ((WatchSnapshot) -> Void)?
 
     init(reachable: Bool, snapshot: WatchSnapshot? = nil, reply: WatchDelivery = .delivered) {
@@ -100,6 +143,6 @@ private final class MockWatchTransport: WatchSessionTransport {
     func observe(_ handler: @escaping (WatchSnapshot) -> Void) { observer = handler }
     func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void) {
         requests.append(envelope)
-        completion(reply)
+        if holdFirst && requests.count == 1 { held = completion } else { completion(reply) }
     }
 }

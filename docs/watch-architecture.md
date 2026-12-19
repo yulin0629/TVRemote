@@ -1,101 +1,25 @@
-# Apple Watch TVRemote architecture synthesis
+# Apple Watch remote
 
-## Problem
+## Decision
 
-Apple Watch needs frequent TV controls while the existing iPhone `Remote` remains the only owner of pairing, Keychain identities, reconnect, TV selection and TV protocols. WatchConnectivity can be intermittent, and iOS currently calls `remote.suspend()` outside the active scene. The design must show honest reachability and delivery without copying credentials or silently queuing stale TV actions.
+Keep TV selection, credentials and both TV protocols on the paired iPhone. The watch has one fixed control surface. The Digital Crown controls TV volume when available. The device name opens a separate detail view for less frequent actions. Samsung exposes separate Play and Pause commands. Only a phone-advertised power capability enables Power.
 
-## Usage (caller's view)
+The watch uses [WatchConnectivity](https://developer.apple.com/documentation/watchconnectivity/transferring-data-with-watch-connectivity) for interactive requests. A standalone TV socket would duplicate pairing and require access to low-level networking that [watchOS restricts](https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos). The tradeoff is that the iPhone must be reachable and on the TV network.
 
-The Watch app shows the selected TV name, phone reachability, TV online/offline state and a last command result. The first surface has direction keys, OK, Back, Home, Play/Pause, volume and mute. Power and input appear only when the phone snapshot advertises support for them.
+## Authorization and lifecycle
 
-```swift
-@State private var session = WatchSessionModel()
-@Environment(\.scenePhase) private var phase
+- The default path requires the iPhone app's active TV session. Suspending the UI still closes the connection and stops discovery.
+- The optional Watch grant covers one TV. It stores a copy of its pinned pairing in the iPhone's local Keychain with [AfterFirstUnlockThisDeviceOnly](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly). The ordinary pairing keeps its original protection. The grant survives a relaunch and remains available after the first unlock following a restart. A manual disconnect, explicit switch, re-pair, forget or opt-out removes it. Restoration favors this TV even if another paired TV advertises first.
+- Live Activities and Control Center have a separate limited lifetime and smaller command set. Neither feature grants permission to the other.
+- The iPhone activates the bridge at application launch, including launches without a window. With a valid grant, a background key opens a connection to the last selected TV, checks its identity, writes at most one command and closes. This path does not pair, poll in the background or try a different TV.
 
-var body: some View {
-    WatchRemoteView(session: session)
-        .onChange(of: phase, initial: true) { _, phase in
-            if phase == .active { session.start() }
-        }
-}
-```
+## Request and response
 
-```swift
-Task { lastResult = await session.send(.direction(.up)) }
-Task { lastResult = await session.send(.playPause) }
-```
+The shared types in [WatchProtocol.swift](../TVRemote/WatchProtocol.swift) carry the display name, capabilities, status, optional audio feedback, an opaque selection generation and typed requests. No pairing secrets or connection parameters are required on the watch. The watch measures phone reachability locally. A green dot indicates an active TV session. An orange dot indicates permission to attempt a connection when tapped.
 
-The iPhone bridge validates every command against the current selected TV and current capabilities. It returns `.delivered`, `.rejected`, `.offline`, or `.indeterminate`. A queued WatchConnectivity transfer is never reported as delivered.
+- Application context holds the latest snapshot. Activation, recovery and manual retry request a fresh snapshot. Retry never sends a key.
+- Only interactive messages carry keys. The phone checks the selection, capability and age. Missing timestamps, commands older than five seconds and clock leads greater than two seconds fail closed. Update both apps together. The watch does not use deferred transfers.
+- The watch allows four outstanding replies so a volume tap need not wait for the previous reading. The phone serializes overlapping background operations in arrival order. A following operation can wait at most two seconds before its write, including connection time. A failed predecessor cancels waiting operations. Power cannot wait behind another key. Authorization and freshness are checked again after the handshake.
+- Newer state supersedes older replies. A successful socket write does not prove that the TV acted. Volume and mute indicators use receiver feedback. Keys without confirmation remain indeterminate.
 
-## Shape
-
-Use Candidate B's typed result and capability model as the base, with Candidate A's injected Watch transport and a deeper single phone adapter. The implementation has four concentrated boundaries.
-
-1. `WatchProtocol.swift` is framework-free and compiled by the iOS and watch targets. It contains typed `WatchCommand`, `WatchCommandEnvelope`, `WatchDelivery`, `WatchSnapshot`, `WatchCapabilities`, and typed rejection reasons. It does not contain `TVKey`, raw host, port, certificate, private key, pairing code, or Keychain data. Direction is a dedicated four-case `WatchDirection` enum.
-2. `WatchBridge.swift` is iOS-only and owns `WCSession`. It validates a command against the current selected TV and calls the existing `Remote` action. The existing fire-and-forget send maps to `.indeterminate` because TV receipt is not proven. No TV protocol code is imported by the Watch target.
-3. `WatchSessionModel.swift` owns local reachability, pending command and last result. `WatchSessionTransport` is injectable for tests. The phone publishes TV selection, capabilities and TV status. The watch measures phone reachability locally.
-4. `WatchRemoteView.swift` is status-first and maps only the typed model. It never sees dictionaries or `WCSession`.
-
-Use `WCSession.sendMessage` for control requests because it gives an immediate reply or an explicit unreachable state. Use `updateApplicationContext` only for the latest `WatchSnapshot`. Do not use `transferUserInfo` for controls. The bridge includes a `selectionGeneration` in the phone snapshot and envelope. The phone rejects a command if the watch sent an older generation after the user switched TVs.
-
-The phone's background policy is explicit. The first slice accepts commands only while `Remote.online` is true. If the iPhone scene has suspended the TV connection, the bridge returns `.rejected(.tvSessionUnavailable)` and the Watch shows that the iPhone app must reconnect. We do not silently change the existing lifecycle or wake a TV session from a background Watch request in this slice.
-
-Public Watch API:
-
-```swift
-@MainActor
-final class WatchSessionModel {
-    init(transport: WatchSessionTransport? = nil)
-    func start()
-    func send(_ command: WatchCommand) async -> WatchDelivery
-}
-
-protocol WatchSessionTransport {
-    var isReachable: Bool { get }
-    func activate()
-    func refresh()
-    func snapshot() -> WatchSnapshot?
-    func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void)
-    func observe(_ handler: @escaping (WatchSnapshot) -> Void)
-}
-```
-
-Phone-only surface:
-
-```swift
-@MainActor
-final class PhoneWatchBridge {
-    init(remote: Remote)
-    func start()
-    func stop()
-    func publishSnapshot()
-}
-```
-
-The bridge validates the current `Remote` directly. A command maps directly to one existing `Remote` action. `WatchDelivery` owns every externally visible failure. No extra `RemoteOperation` enum mirrors the public command list.
-
-## Synthesis decision
-
-Base: Candidate B, because both independent judges scored it higher for typed boundaries, capability gating and honest uncertain delivery. Grafted from Candidate A: injectable `WatchSessionTransport`, no silent command queue, and a single cohesive phone adapter. Rejected B's hand-synced `RemoteOperation`, duplicate `lastResult` ownership, public raw `WatchInputID` initializer and overlapping reply-loss reasons. Added a selection generation and an explicit foreground/background policy because both judges identified those gaps.
-
-## Tradeoffs accepted
-
-- We accept that the first slice works only while the iPhone has an online TV session. This preserves the existing iOS lifecycle and avoids inventing a background reconnect policy.
-- We accept that the current `Remote.send` cannot prove TV receipt for every key. The Watch reports `indeterminate` where the channel is fire-and-forget instead of claiming delivery.
-- We accept one opaque selected-TV generation rather than Watch-side TV selection. This keeps identity and pairing on iOS and prevents stale commands after a TV switch.
-- We accept a small framework-free protocol copy in the two targets because it keeps WatchConnectivity and iOS implementation details out of the Watch UI.
-
-## Alternatives considered
-
-- Copying `RemoteIdentity` and opening TLS from the Watch was rejected because it duplicates pairing, exposes private credentials and fails when the Watch is off the TV LAN.
-- Using `transferUserInfo` as a command queue was rejected because delayed direction, power or volume actions are unsafe and cannot truthfully indicate TV delivery.
-- Reusing `QuickAccess` was rejected because it only supports a short-lived subset of playback and volume and has a different lifecycle from an interactive Watch session.
-
-## Open questions and risks
-
-- A future release may need an explicit iPhone background reconnect mode if Watch control while the phone is locked is required.
-- Current `Remote` send methods do not expose per-key TV acknowledgements, so `.indeterminate` will be common until that protocol is extended.
-
-## Implemented first slice
-
-The iOS target embeds a watchOS 10 single-target app. The phone publishes the selected TV through `updateApplicationContext`. The watch reads `receivedApplicationContext` after activation and asks for a fresh snapshot via `sendMessage` when active, when reachability returns, or on retry. A newer context supersedes an outstanding reply. The app also refreshes after a stale selection or a disconnected TV. Only a user action sends a control command. The phone rejects commands with a missing or stale selection, an offline TV, or an unsupported capability. The combined play/pause key is hidden on Samsung. No command is queued for later delivery.
+[Verification and physical-device limits](verification.md#apple-watch)

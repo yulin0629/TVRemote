@@ -16,7 +16,7 @@ final class PairedDevices {
         restore = nil
     }
 
-    func restoreAfterDiscovery(_ discovery: Discovery, connect: @escaping (Television) -> Void) {
+    func restoreAfterDiscovery(_ discovery: Discovery, watchID: String?, connect: @escaping (Television) -> Void) {
         cancelRestore()
         guard let last = library.known.first else { return }
         let wait = last.host.hasSuffix(".local.") || library.known.count > 1
@@ -30,7 +30,13 @@ final class PairedDevices {
             }
             guard let self, !Task.isCancelled else { return }
             self.restore = nil
-            connect(self.library.preferred(nearby: discovery.devices) ?? last)
+            // A different TV may advertise first. Only an explicit switch should
+            // redirect the Watch and revoke the current background grant.
+            if last.id == watchID {
+                connect(self.library.replacement(for: last, nearby: discovery.devices) ?? last)
+            } else {
+                connect(self.library.preferred(nearby: discovery.devices) ?? last)
+            }
         }
     }
 

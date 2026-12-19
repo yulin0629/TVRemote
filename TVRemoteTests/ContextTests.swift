@@ -339,3 +339,22 @@ extension ContextTests {
         XCTAssertTrue(discovery.devices.isEmpty)
     }
 }
+
+extension ContextTests {
+    @MainActor
+    func testLateWatchCommandExpiresBeforeLookingUpTheTV() async throws {
+        let bridge = PhoneWatchBridge(remote: Remote())
+        let request = WatchCommandEnvelope(id: WatchCommandID(), selectionGeneration: UUID(), command: .mute)
+        let data = try JSONEncoder().encode(request)
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        for offset in [-69, 60, nil] as [Int?] {
+            fields["sentAt"] = offset.map { Date.now.timeIntervalSinceReferenceDate + Double($0) }
+            let late = try JSONSerialization.data(withJSONObject: fields)
+            let (result, _) = await bridge.handle(late)
+            XCTAssertEqual(result, .rejected(.expired))
+        }
+        // A current command is checked against the actual selection.
+        let (result, _) = await bridge.handle(data)
+        XCTAssertTrue(result == .rejected(.tvSessionUnavailable) || result == .rejected(.staleSelection))
+    }
+}

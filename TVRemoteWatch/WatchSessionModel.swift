@@ -8,7 +8,9 @@ final class WatchSessionModel {
     private(set) var snapshot = WatchSnapshot(tv: nil)
     private(set) var phoneReachable = false
     private(set) var delivery: WatchDelivery?
-    private(set) var busy = false
+    private var pending = 0
+    private var latest: WatchCommandID?
+    var busy: Bool { pending > 0 }
     private var started = false
     private let transport: WatchSessionTransport
 
@@ -17,6 +19,7 @@ final class WatchSessionModel {
     }
 
     func start() {
+        delivery = nil
         if started {
             transport.refresh()
             return
@@ -34,23 +37,29 @@ final class WatchSessionModel {
     }
 
     func send(_ command: WatchCommand) async -> WatchDelivery {
-        guard !busy else { return .indeterminate }
+        // An interactive reply can lag the tap by seconds. Do not block the
+        // next tap behind it, or replay anything when the link recovers.
+        guard pending < 4 else {
+            delivery = .rejected(.busy)
+            return .rejected(.busy)
+        }
         guard transport.isReachable else {
             phoneReachable = false
             delivery = .offline
             return .offline
         }
-        guard let tv = snapshot.tv, tv.status == .online else {
+        guard let tv = snapshot.tv, tv.canSend else {
             delivery = .rejected(.tvSessionUnavailable)
             return .rejected(.tvSessionUnavailable)
         }
-        busy = true
-        defer { busy = false }
         let envelope = WatchCommandEnvelope(id: WatchCommandID(), selectionGeneration: tv.selectionGeneration, command: command)
+        latest = envelope.id
+        pending += 1
+        defer { pending -= 1 }
         let result = await withCheckedContinuation { continuation in
             transport.request(envelope) { continuation.resume(returning: $0) }
         }
-        guard snapshot.tv == tv else { return result }
+        guard latest == envelope.id, snapshot.tv?.selectionGeneration == tv.selectionGeneration else { return result }
         delivery = result
         if result == .offline || result == .rejected(.staleSelection) || result == .rejected(.tvSessionUnavailable) {
             transport.refresh()
@@ -82,9 +91,15 @@ private final class WCWatchSessionTransport: NSObject, WatchSessionTransport, WC
 
     func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void) {
         guard let data = try? JSONEncoder().encode(envelope) else { completion(.rejected(.malformed)); return }
-        WCSession.default.sendMessage(["payload": data], replyHandler: { reply in
+        revision &+= 1
+        let requested = revision
+        WCSession.default.sendMessage(["payload": data], replyHandler: { [weak self] reply in
             let result = (reply["payload"] as? Data).flatMap { try? JSONDecoder().decode(WatchDelivery.self, from: $0) }
-            completion(result ?? .indeterminate)
+            let snapshot = (reply["state"] as? Data).flatMap { try? JSONDecoder().decode(WatchSnapshot.self, from: $0) }
+            Task { @MainActor in
+                if let self, self.revision == requested, let snapshot { self.handler?(snapshot) }
+                completion(result ?? .indeterminate)
+            }
         }, errorHandler: { error in
             completion((error as? WCError)?.code == .messageReplyTimedOut ? .indeterminate : .offline)
         })
@@ -108,6 +123,11 @@ private final class WCWatchSessionTransport: NSObject, WatchSessionTransport, WC
             Task { @MainActor in
                 guard let self, self.revision == requested, self.isReachable else { return }
                 self.handler?(latest)
+            }
+        }, errorHandler: { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.revision == requested else { return }
+                self.handler?(WatchSnapshot(tv: nil))
             }
         })
     }

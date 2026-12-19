@@ -1,25 +1,28 @@
 import SwiftUI
 
+// A Watch message can launch the phone without ever presenting a window.
+@MainActor
+final class PhoneDelegate: NSObject, UIApplicationDelegate {
+    let remote = Remote()
+    lazy var bridge = PhoneWatchBridge(remote: remote)
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        bridge.start()
+        return true
+    }
+}
+
 @main
 struct TVRemoteApp: App {
     @Environment(\.scenePhase) private var phase
-    @State private var remote = Remote()
-    @State private var watchBridge: PhoneWatchBridge?
+    @UIApplicationDelegateAdaptor(PhoneDelegate.self) private var phone
+    private var remote: Remote { phone.remote }
 
     var body: some Scene {
         WindowGroup {
             RemoteView(remote: remote)
-                .onAppear {
-                    if watchBridge == nil {
-                        let bridge = PhoneWatchBridge(remote: remote)
-                        watchBridge = bridge
-                        bridge.start()
-                    }
-                    watchBridge?.publishSnapshot()
-                }
-                .onChange(of: remote.state) { _, _ in watchBridge?.publishSnapshot() }
-                .onChange(of: remote.selected?.id) { _, _ in watchBridge?.publishSnapshot() }
-                .onChange(of: remote.control.features.rawValue) { _, _ in watchBridge?.publishSnapshot() }
+                .onChange(of: phone.bridge.snapshot(), initial: true) { _, _ in phone.bridge.publishSnapshot() }
         }
             .onChange(of: phase, initial: true) { _, newPhase in
                 if newPhase == .active { remote.resume() }
@@ -38,6 +41,7 @@ struct RemoteView: View {
     @State private var feedback = 0
     @State private var volumeHelp = false
     @State private var quickHelp = false
+    @State private var watchHelp = false
     @State private var youtubeHelp = false
     @AppStorage("inlineYouTube") private var youtubeInline = false
     @Environment(\.colorScheme) private var scheme
@@ -103,6 +107,12 @@ struct RemoteView: View {
             Button("知道了", role: .cancel) {}
         } message: {
             Text("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
+        }
+        .alert("鎖定 iPhone 後仍可用手錶遙控？", isPresented: $watchHelp) {
+            Button("啟用") { remote.toggleWatch() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("只授權目前這台電視。iPhone 會在本機鑰匙圈另存鎖定時可用的配對資料，收到手錶按鍵才連線。切換電視、中斷連線或從「更多」關閉時移除。")
         }
         .alert("啟用鎖定畫面遙控？", isPresented: $quickHelp) {
             Button("啟用") { remote.toggleQuick() }
@@ -392,6 +402,11 @@ struct RemoteView: View {
                     youtubeInline = false
                     remote.playback.youtube?.close()
                 }
+            }
+            if remote.watchID != nil {
+                Button("關閉手錶背景遙控", systemImage: "applewatch.slash") { remote.toggleWatch() }
+            } else if remote.online && UIDevice.current.userInterfaceIdiom == .phone {
+                Button("手錶背景遙控", systemImage: "applewatch") { watchHelp = true }
             }
             if remote.quickEnabled {
                 Button("結束鎖定畫面遙控", systemImage: "lock.slash") { remote.toggleQuick() }

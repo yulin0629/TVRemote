@@ -173,13 +173,21 @@ final class SamsungRemote {
         return try SamsungDevice(data: data, host: host, certificate: cert)
     }
 
-    func start(_ tv: Television, renew: Bool, savedOnly: Bool) {
+    func start(_ tv: Television, renew: Bool, savedOnly: Bool, watchGrant: SamsungGrant? = nil) {
         reader = Task { [weak self] in
             do {
                 let device = try await Self.identify(host: tv.host)
                 try Task.checkCancellation()
                 if tv.id.hasPrefix("samsung:"), tv.id != device.tv.id { throw RemoteError.changedTV }
-                let grant = renew ? nil : try SamsungGrant.load(for: device)
+                let grant: SamsungGrant?
+                if let watchGrant {
+                    guard device.tv.id == tv.id, device.certificate == watchGrant.certificate else {
+                        throw RemoteError.changedTV
+                    }
+                    grant = watchGrant
+                } else {
+                    grant = renew ? nil : try SamsungGrant.load(for: device)
+                }
                 guard grant != nil || !savedOnly else { throw CommandError("請重新選擇三星電視並配對。") }
                 if grant == nil { self?.waiting?(device.tv) }
                 let auth = grant.map { "&token=" + $0.token } ?? ""
@@ -206,6 +214,11 @@ final class SamsungRemote {
                     let event = try JSONDecoder().decode(SamsungProtocol.Event.self, from: data)
                     guard let token = try event.authorizedToken(previous: grant?.token), !ready else { continue }
                     guard delegate.certificate == device.certificate else { throw RemoteError.changedTV }
+                    if watchGrant != nil {
+                        self?.status = SamsungStatus(host: device.tv.host, session: session)
+                        self?.connected?(device.tv)
+                        return
+                    }
                     try LocalCredential.write(SamsungGrant(certificate: device.certificate, token: token),
                                               service: SamsungGrant.service, id: device.tv.id)
                     ready = true
@@ -220,6 +233,31 @@ final class SamsungRemote {
                 self?.failure?(detail ?? "三星電視連線失敗，請確認 IP 位址及電視上的連線許可。")
             }
         }
+    }
+
+    // The one-shot path uses the same pinned handshake. It never asks to pair,
+    // rewrites the main token, or starts the foreground polling tasks.
+    func performWatchKey(_ key: TVKey, tv: Television, grant: SamsungGrant,
+                         valid: @MainActor () -> Bool) async throws -> ControlSession {
+        guard let message = SamsungProtocol.key(key, action: .tap) else { throw RemoteError.unsupported }
+        var failed = false
+        failure = { _ in failed = true }
+        start(tv, renew: false, savedOnly: true, watchGrant: grant)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while status == nil {
+            guard !failed, ContinuousClock.now < deadline else { throw CommandError("無法連線到三星電視。") }
+            try await Task.sleep(for: .milliseconds(35))
+        }
+        guard let socket, let status, valid() else { throw CancellationError() }
+        try await socket.send(.string(message))
+        var result = ControlSession.samsung
+        if [.louder, .quieter, .mute].contains(key) {
+            try? await Task.sleep(for: .milliseconds(140))
+            let maximum = await status.volumeMaximum()
+            let sample = await status.audio(maximum: maximum)
+            result.updateSamsungAudio(level: sample.level, maximum: maximum, muted: sample.muted)
+        }
+        return result
     }
 
     func send(_ key: TVKey, _ action: TVKey.Action) {

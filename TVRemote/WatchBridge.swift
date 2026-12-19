@@ -5,8 +5,7 @@ import Foundation
 final class PhoneWatchBridge: NSObject, WCSessionDelegate {
     private let remote: Remote
     private var session: WCSession?
-    private var publishedSelectionID: String?
-    private var selectionGeneration = UUID()
+    private var previousCommand: Task<ControlSession, Error>?
 
     init(remote: Remote) { self.remote = remote }
 
@@ -18,30 +17,37 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         session.activate()
     }
 
-    func stop() { session = nil }
-
     func publishSnapshot() {
         guard let session, session.activationState == .activated, session.isWatchAppInstalled else { return }
         try? session.updateApplicationContext(Self.encode(snapshot()))
     }
 
-    private func snapshot() -> WatchSnapshot {
-        let generation = currentSelectionGeneration()
-        let features = remote.control.features
+    private var standby: WatchGrant? {
+        guard remote.inBackground, let id = remote.watchID, remote.selected == nil || remote.selected?.id == id,
+              let grant = try? WatchGrant.read(), grant.tv.id == id,
+              remote.library.known.first?.id == id else { return nil }
+        return grant
+    }
+
+    func snapshot(audio: ControlSession? = nil) -> WatchSnapshot {
+        let grant = standby
+        let selected = remote.selected ?? grant?.tv
+        guard let selected else { return WatchSnapshot(tv: nil) }
+        let features = grant.map { Features(rawValue: $0.features) } ?? remote.control.features
         var capabilities: Set<WatchCapability> = [.navigation]
-        if !remote.isSamsung { capabilities.insert(.playback) }
+        if !selected.samsung { capabilities.insert(.playback) }
         if features.contains(.volume) { capabilities.formUnion([.volume, .mute]) }
         if features.contains(.power) { capabilities.insert(.power) }
         if features.contains(.keys) { capabilities.insert(.input) }
-        let tv = remote.selected.map {
-            WatchTVSnapshot(
-                name: remote.library.name($0),
-                status: remote.online ? .online : .offline,
-                capabilities: WatchCapabilities(values: capabilities),
-                selectionGeneration: generation
-            )
-        }
-        return WatchSnapshot(tv: tv)
+        let control = audio ?? remote.control
+        return WatchSnapshot(tv: WatchTVSnapshot(
+            name: remote.library.name(selected),
+            status: remote.online ? .online : .offline,
+            capabilities: WatchCapabilities(values: capabilities),
+            selectionGeneration: remote.watchSelection,
+            onDemand: grant != nil, volume: control.volumeLevel, muted: control.isMuted,
+            separatePlayback: selected.samsung
+        ))
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState,
@@ -65,31 +71,61 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
                 replyHandler(Self.encode(self.snapshot()))
                 return
             }
-            let delivery = self.handle(data)
-            replyHandler(Self.encode(delivery))
+            let (delivery, state) = await self.handle(data)
+            var reply = Self.encode(delivery)
+            reply["state"] = try? JSONEncoder().encode(state)
+            replyHandler(reply)
         }
     }
 
-    private func handle(_ data: Data?) -> WatchDelivery {
-        guard let data, let envelope = try? JSONDecoder().decode(WatchCommandEnvelope.self, from: data)
-        else { return .rejected(.malformed) }
-        guard remote.online, remote.selected != nil else { return .rejected(.tvSessionUnavailable) }
-        guard envelope.selectionGeneration == currentSelectionGeneration() else { return .rejected(.staleSelection) }
-        guard let key = map(envelope.command) else { return .rejected(.unsupported) }
-        remote.send(key)
-        return .indeterminate
-    }
-
-    private func currentSelectionGeneration() -> UUID {
-        let selectedID = remote.selected?.id
-        if selectedID != publishedSelectionID {
-            publishedSelectionID = selectedID
-            selectionGeneration = UUID()
+    func handle(_ data: Data?) async -> (WatchDelivery, WatchSnapshot) {
+        let current = snapshot()
+        guard let data, data.count <= 1024,
+              let request = try? JSONDecoder().decode(WatchCommandEnvelope.self, from: data)
+        else { return (.rejected(.malformed), current) }
+        guard request.isFresh else { return (.rejected(.expired), current) }
+        guard let tv = current.tv, tv.canSend else { return (.rejected(.tvSessionUnavailable), current) }
+        guard request.selectionGeneration == tv.selectionGeneration else { return (.rejected(.staleSelection), current) }
+        guard let key = map(request.command, tv: tv) else { return (.rejected(.unsupported), current) }
+        if remote.online {
+            remote.send(key)
+            if [.louder, .quieter, .mute].contains(key) {
+                // Return only actual TV feedback. A write alone does not prove playback changed.
+                for _ in 0..<8 {
+                    try? await Task.sleep(for: .milliseconds(45))
+                    if remote.control.volumeLevel != tv.volume || remote.control.isMuted != tv.muted || !remote.online { break }
+                }
+            }
+            return (.indeterminate, snapshot())
         }
-        return selectionGeneration
+        guard let grant = standby else { return (.rejected(.tvSessionUnavailable), snapshot()) }
+        // Interactive Watch messages can arrive together. Serialize only this
+        // short burst, never power, and abandon the chain on any failure.
+        let previous = previousCommand
+        guard previous == nil || key != .power else { return (.rejected(.busy), current) }
+        let expires = ContinuousClock.now + (previous == nil ? .seconds(6) : .seconds(2))
+        let task = Task { @MainActor [weak self] in
+            _ = try await previous?.value
+            let valid = { @MainActor in
+                request.isFresh && ContinuousClock.now < expires && self?.standby?.authorization == grant.authorization
+            }
+            guard valid() else { throw CancellationError() }
+            return try await grant.perform(key, valid: valid)
+        }
+        previousCommand = task
+        defer { if previousCommand == task { previousCommand = nil } }
+        do {
+            let result = try await task.value
+            guard standby?.authorization == grant.authorization else { return (.indeterminate, snapshot()) }
+            return (.indeterminate, snapshot(audio: result))
+        } catch {
+            if !request.isFresh { return (.rejected(.expired), snapshot()) }
+            return (.rejected(.tvSessionUnavailable), snapshot())
+        }
     }
 
-    private func map(_ command: WatchCommand) -> TVKey? {
+    private func map(_ command: WatchCommand, tv: WatchTVSnapshot) -> TVKey? {
+        let capabilities = tv.capabilities.values
         switch command {
         case .direction(.up): return .up
         case .direction(.down): return .down
@@ -98,12 +134,14 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         case .ok: return .ok
         case .back: return .back
         case .home: return .home
-        case .playPause: return remote.isSamsung ? nil : .playPause
-        case .volumeUp: return remote.control.features.contains(.volume) ? .louder : nil
-        case .volumeDown: return remote.control.features.contains(.volume) ? .quieter : nil
-        case .mute: return remote.control.features.contains(.volume) ? .mute : nil
-        case .power: return remote.control.features.contains(.power) ? .power : nil
-        case .input: return remote.control.features.contains(.keys) ? .input : nil
+        case .playPause: return capabilities.contains(.playback) ? .playPause : nil
+        case .play: return tv.separatePlayback == true ? .play : nil
+        case .pause: return tv.separatePlayback == true ? .pause : nil
+        case .volumeUp: return capabilities.contains(.volume) ? .louder : nil
+        case .volumeDown: return capabilities.contains(.volume) ? .quieter : nil
+        case .mute: return capabilities.contains(.volume) ? .mute : nil
+        case .power: return capabilities.contains(.power) ? .power : nil
+        case .input: return capabilities.contains(.input) ? .input : nil
         }
     }
 

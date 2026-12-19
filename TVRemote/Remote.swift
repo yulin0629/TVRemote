@@ -73,6 +73,34 @@ final class Remote {
     let discovery = Discovery()
     private let devices = PairedDevices()
     var library: TVLibrary { devices.library }
+    private(set) var watchID = (try? WatchGrant.read())?.tv.id
+    private(set) var inBackground = true
+    private(set) var watchSelection = UUID()
+
+    func toggleWatch() {
+        do {
+            if watchID != nil {
+                try endWatchAccess()
+            } else if online, let tv = selected {
+                try WatchGrant.enable(tv, features: control.features)
+                watchID = tv.id
+                watchSelection = UUID()
+            }
+        } catch { self.error = "無法變更手錶遙控權限，請解鎖 iPhone 後重試。" }
+    }
+
+    private func endWatchAccess() throws {
+        try WatchGrant.stop()
+        watchID = nil
+        watchSelection = UUID()
+    }
+
+    func disconnectManually() {
+        do { try endWatchAccess() }
+        catch { self.error = "未能關閉手錶遙控，請解鎖後重試。"; return }
+        disconnect()
+    }
+
     var quickEnabled: Bool { devices.quickID != nil && selected?.id == devices.quickID }
 
     func toggleQuick() {
@@ -92,6 +120,10 @@ final class Remote {
 
     func forget(_ tv: Television) {
         guard library.known.contains(where: { $0.id == tv.id }) else { return }
+        if watchID == tv.id {
+            do { try endWatchAccess() }
+            catch { self.error = "未能清除手錶授權，請解鎖後重試。"; return }
+        }
         if selected?.id == tv.id {
             disconnect()
             selected = nil
@@ -195,17 +227,20 @@ final class Remote {
     }
 
     func resume() {
+        inBackground = false
+        watchID = (try? WatchGrant.read())?.tv.id
         devices.refreshQuick()
         discovery.start()
         guard state == .offline, reconnectWhenActive || selected == nil else { return }
         reconnectWhenActive = false
-        devices.restoreAfterDiscovery(discovery) { [weak self] tv in
+        devices.restoreAfterDiscovery(discovery, watchID: watchID) { [weak self] tv in
             guard let self, self.state == .offline else { return }
             self.connect(tv, savedOnly: true)
         }
     }
 
     func suspend() {
+        inBackground = true
         discovery.stop()
         let retry = reconnectWhenActive || online || state == .connecting || devices.restoring
         disconnect()
@@ -253,10 +288,15 @@ final class Remote {
 
     func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
         disconnect()
+        if let watchID, watchID != tv.id || pairAgain {
+            do { try endWatchAccess() }
+            catch { self.error = "未能關閉手錶遙控，請解鎖後重試。"; return }
+        }
         if let quickID = devices.quickID, quickID != tv.id || pairAgain {
             do { try devices.stopQuick() }
             catch { self.error = error.localizedDescription; return }
         }
+        watchSelection = UUID()
         selected = tv
         state = .connecting
         if tv.samsung {
@@ -363,7 +403,10 @@ final class Remote {
         timeout?.cancel()
         state = .online
         if !tv.samsung { updateCast() }
-        do { try devices.remember(tv) }
+        do {
+            try devices.remember(tv)
+            if watchID == tv.id { try WatchGrant.enable(tv, features: control.features) }
+        }
         catch { self.error = error.localizedDescription }
     }
 

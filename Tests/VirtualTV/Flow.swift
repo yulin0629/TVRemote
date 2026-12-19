@@ -290,6 +290,25 @@ final class Routing: XCTestCase {
             drag(1, 0)
             print("PAD \(name) \(started.duration(to: .now))")
         }
+        // An authorized Samsung may be missing from discovery on restart.
+        // The other saved TV must not silently become the Watch destination.
+        item("more").tap()
+        item("手錶背景遙控").tap()
+        item("啟用").tap()
+        app.terminate()
+        app.launch()
+        await ready("Samsung Test")
+        item("more").tap()
+        XCTAssertTrue(item("關閉手錶背景遙控").exists)
+        item("關閉手錶背景遙控").tap()
+        item("more").tap()
+        item("手錶背景遙控").tap()
+        item("啟用").tap()
+        select("Google Test")
+        await ready("Google Test")
+        item("more").tap()
+        XCTAssertTrue(item("手錶背景遙控").exists)
+        XCTAssertFalse(app.buttons["關閉手錶背景遙控"].exists)
         app.terminate()
         try await check()
     }

@@ -6,7 +6,7 @@ import Foundation
 final class PairedCommand {
     private let channel: Channel
     private var failure: String?
-    private var control = ControlSession()
+    private(set) var control = ControlSession()
     private var delivered = false
     private var sent = false
     var onForeground: ((String?) -> Void)?

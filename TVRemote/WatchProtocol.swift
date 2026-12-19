@@ -9,7 +9,7 @@ enum WatchDirection: String, Codable, CaseIterable, Sendable { case up, down, le
 
 enum WatchCommand: Codable, Equatable, Sendable {
     case direction(WatchDirection)
-    case ok, back, home, playPause, volumeUp, volumeDown, mute, power, input
+    case ok, back, home, playPause, play, pause, volumeUp, volumeDown, mute, power, input
 }
 
 enum WatchCapability: String, Codable, CaseIterable, Sendable { case navigation, playback, volume, mute, power, input }
@@ -30,7 +30,7 @@ enum WatchDelivery: Codable, Equatable, Sendable {
 }
 
 enum WatchRejection: String, Codable, Equatable, Sendable {
-    case malformed, noTV, tvSessionUnavailable, unsupported, staleSelection
+    case malformed, noTV, tvSessionUnavailable, unsupported, staleSelection, busy, expired
 }
 
 struct WatchTVSnapshot: Codable, Equatable, Sendable {
@@ -38,6 +38,13 @@ struct WatchTVSnapshot: Codable, Equatable, Sendable {
     let status: WatchTVStatus
     let capabilities: WatchCapabilities
     let selectionGeneration: UUID
+    // Older phone builds omit the optional fields. Offline never implies a live socket.
+    var onDemand: Bool?
+    var volume: Int?
+    var muted: Bool?
+    var separatePlayback: Bool?
+
+    var canSend: Bool { status == .online || onDemand == true }
 }
 
 struct WatchSnapshot: Codable, Equatable, Sendable {
@@ -48,6 +55,14 @@ struct WatchCommandEnvelope: Codable, Equatable, Sendable {
     let id: WatchCommandID
     let selectionGeneration: UUID
     let command: WatchCommand
+    var sentAt: Date? = .now
+
+    // WatchConnectivity can deliver a message long after the user tapped.
+    // Allow slight clock skew, but never execute an undated or stale command.
+    var isFresh: Bool {
+        guard let sentAt else { return false }
+        return (-2...5).contains(Date.now.timeIntervalSince(sentAt))
+    }
 }
 
 @MainActor
