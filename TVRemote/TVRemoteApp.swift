@@ -120,12 +120,12 @@ struct RemoteView: View {
             Text("在遙控器直接顯示字幕、倍速和待播清單時，會將電視提供的螢幕識別資訊傳給 YouTube。可隨時從「更多」關閉。")
         }
         .sheet(item: $youtubeSheet, onDismiss: {
-            if !youtubeInline || !hasPlayer { remote.playback.youtube?.close() }
+            if !youtubeInline || !hasPlayer { remote.youtube?.close() }
         }) { YouTubeSheet(lounge: $0) }
         .onChange(of: hasPlayer) { _, playing in
             if !playing && youtubeSheet == nil { remote.playback.youtube?.close() }
         }
-        .onChange(of: remote.playback.youtube?.id) { _, _ in youtubeSheet = nil }
+        .onChange(of: remote.youtube?.id) { _, _ in youtubeSheet = nil }
         .onChange(of: remote.control.keyboardRequest) { _, count in
             guard count > 0, remote.online, !devices, report == nil, youtubeSheet == nil,
                   remote.voice.state == .idle else { return }
@@ -143,7 +143,7 @@ struct RemoteView: View {
 
     private var statusText: String {
         guard remote.online else { return remote.status }
-        if remote.isSamsung { return "已連線 · Samsung" }
+        if remote.isSamsung { return remote.youtube == nil ? "已連線 · Samsung" : "已連線 · YouTube" }
         switch remote.voice.state {
         case .waiting: return "等待電視開啟語音…"
         case .listening: return "請說話，點紅鍵結束"
@@ -209,7 +209,22 @@ struct RemoteView: View {
                 Spacer()
                 key(.home, "house.fill", "首頁").disabled(!remote.online)
                 Spacer()
-                if !remote.online || remote.control.features.contains(.ime) {
+                if remote.isSamsung, let lounge = remote.youtube {
+                    // DIAL reports an open app, not a Cast player. Keep the four
+                    // media keys and only join this TV's Lounge on an explicit tap.
+                    Button { youtubeSheet = lounge } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "play.rectangle.fill").foregroundStyle(.red)
+                            Text("YouTube").font(.headline)
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .padding(.horizontal, 12).frame(height: 56)
+                        .background(face, in: Capsule())
+                    }
+                    .accessibilityLabel("YouTube 設定")
+                    .accessibilityIdentifier("youtube-settings")
+                    Spacer()
+                } else if (!remote.online && !remote.isSamsung) || remote.control.features.contains(.ime) {
                     Button { keyboard = true } label: {
                         icon("keyboard")
                     }.accessibilityLabel("鍵盤").disabled(!remote.online)
@@ -270,7 +285,7 @@ struct RemoteView: View {
                 }
                 .accessibilityIdentifier("netflix-toggle")
             }
-        } else if !remote.online || canLaunch || remote.playback.youtube != nil {
+        } else if (!remote.online && !remote.isSamsung) || canLaunch || remote.playback.youtube != nil {
             HStack(spacing: 16) {
                 if let lounge = remote.playback.youtube {
                     Button {
@@ -498,10 +513,11 @@ private struct VolumePanel: View {
                 .accessibilityValue(levelText)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     if !muted, let level = control.volumeLevel, let maximum = control.volumeMax {
+                        if remote.isSamsung { Text("電視").font(.subheadline.weight(.medium)) }
                         Text(String(level)).font(.system(size: 25, weight: .semibold))
                         Text("/ \(String(maximum))").font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
                     } else {
-                        Text(muted ? "靜音" : "音量").font(.headline)
+                        Text(muted ? "靜音" : remote.isSamsung ? "電視音量" : "音量").font(.headline)
                     }
                 }
                 .foregroundStyle(tracking ? tint : Color.primary)

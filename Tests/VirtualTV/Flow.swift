@@ -23,6 +23,13 @@ final class Routing: XCTestCase {
         return try JSONDecoder().decode([String].self, from: data)
     }
 
+    @MainActor private func volume(_ value: String) async {
+        let slider = item("volume-slider")
+        if slider.value as? String == value { return }
+        let match = NSPredicate(format: "value == %@", value)
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: match, object: slider)], timeout: 5)
+    }
+
     @MainActor func testLifecycle() async throws {
         continueAfterFailure = false
         func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
@@ -92,12 +99,6 @@ final class Routing: XCTestCase {
         try await check(2, 3)
         item("dpad-23").tap()
         var keys = ["Google 23 3"]
-        func volume(_ value: String) async {
-            let slider = item("volume-slider")
-            if slider.value as? String == value { return }
-            let match = NSPredicate(format: "value == %@", value)
-            await fulfillment(of: [XCTNSPredicateExpectation(predicate: match, object: slider)], timeout: 5)
-        }
         let original = "音量 12，最高 25"
         let higher = "音量 13，最高 25"
         await volume(original)
@@ -218,14 +219,34 @@ final class Routing: XCTestCase {
             expected.append(key)
             try await Task.sleep(for: .seconds(1))
             try await check()
+            if index == 1 {
+                XCTAssertFalse(app.buttons["youtube-settings"].exists)
+                await volume("音量 12，最高 25")
+            }
             if index == 2 {
+                await volume("音量 11，最高 100")
+                let initialOpens = try await read("lounge-opens")
+                XCTAssertEqual(String(decoding: initialOpens, as: UTF8.self), "0")
+                item("youtube-settings").tap()
+                XCTAssertTrue(item("這次 YouTube 未開放進階控制").exists)
+                item("重新連線").tap()
+                XCTAssertTrue(item("rate-1.0").isHittable)
+                XCTAssertTrue(item("youtube-autoplay").exists)
+                item("youtube-done").tap()
+                XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
+                let opens = try await read("lounge-opens")
+                XCTAssertEqual(String(decoding: opens, as: UTF8.self), "2")
                 for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
-                                      ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("播放", "PLAY"),
+                                      ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("取消靜音", "MUTE"), ("播放", "PLAY"),
                                       ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {
                     if code == "SOURCE" { item("more").tap() }
                     item(label).tap()
                     expected.append("Samsung Click KEY_" + code)
                     try await check()
+                    if code == "HOME" { XCTAssertTrue(app.buttons["youtube-settings"].waitForNonExistence(timeout: 6)) }
+                    if code == "VOLUP" { await volume("音量 12，最高 100") }
+                    if code == "VOLDOWN" { await volume("音量 11，最高 100") }
+                    if code == "MUTE" { await volume(label == "靜音" ? "靜音" : "音量 11，最高 100") }
                 }
                 break
             }

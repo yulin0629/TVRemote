@@ -142,6 +142,15 @@ final class SamsungRemote {
     private var socket: URLSessionWebSocketTask?
     private var session: URLSession?
     private var reader: Task<Void, Never>?
+    private var status: SamsungStatus?
+    private var audioTask: Task<Void, Never>?
+    private var appTask: Task<Void, Never>?
+    private var maximum: Int?
+    private var screen: String?
+    private enum AudioRead { case idle, active, refreshPending }
+    private var audioRead = AudioRead.idle
+    var audioChanged: ((Int?, Int?, Bool?) -> Void)?
+    var screenChanged: ((String?) -> Void)?
     var waiting: ((Television) -> Void)?
     var connected: ((Television) -> Void)?
     var failure: ((String) -> Void)?
@@ -201,6 +210,9 @@ final class SamsungRemote {
                                               service: SamsungGrant.service, id: device.tv.id)
                     ready = true
                     self?.connected?(device.tv)
+                    self?.status = SamsungStatus(host: device.tv.host, session: session)
+                    self?.watchAudio()
+                    self?.watchYouTube()
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -216,12 +228,77 @@ final class SamsungRemote {
             Task { @MainActor in
                 guard let self, self.socket != nil else { return }
                 self.sent?(key, error == nil)
-                if error != nil { self.failure?("傳送失敗，請重新連線。") }
+                if error != nil { self.failure?("傳送失敗，請重新連線。"); return }
+                switch key {
+                case .louder, .quieter, .mute: self.watchAudio(afterKey: true)
+                case .home, .input, .back: self.watchYouTube(afterKey: true)
+                default: break
+                }
+            }
+        }
+    }
+
+    // One in-flight read plus one pending refresh keeps a long drag live
+    // without letting an earlier response overwrite the latest volume.
+    private func watchAudio(afterKey: Bool = false) {
+        guard let status else { return }
+        if audioRead != .idle { audioRead = .refreshPending; return }
+        audioTask?.cancel()
+        audioRead = .active
+        audioTask = Task { [weak self] in
+            var delay: Duration = afterKey ? .milliseconds(120) : .zero
+            var failures = 0
+            while !Task.isCancelled, self != nil {
+                do { try await Task.sleep(for: delay) } catch { return }
+                guard !Task.isCancelled else { return }
+                self?.audioRead = .active
+                if self?.maximum == nil {
+                    let maximum = await status.volumeMaximum()
+                    guard !Task.isCancelled else { return }
+                    self?.maximum = maximum
+                }
+                let maximum = self?.maximum
+                let sample = await status.audio(maximum: maximum)
+                guard !Task.isCancelled else { return }
+                self?.audioChanged?(sample.level, sample.level == nil ? nil : maximum, sample.muted)
+                failures = sample.level == nil && sample.muted == nil ? failures + 1 : 0
+                if self?.audioRead == .refreshPending {
+                    delay = .milliseconds(120)
+                } else {
+                    self?.audioRead = .idle
+                    if failures >= 2 { return }
+                    delay = .seconds(4)
+                }
+            }
+        }
+    }
+
+    private func watchYouTube(afterKey: Bool = false) {
+        guard let status else { return }
+        appTask?.cancel()
+        appTask = Task { [weak self] in
+            if afterKey {
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            }
+            while !Task.isCancelled, self != nil {
+                let screen = await status.youtubeScreen()
+                guard !Task.isCancelled else { return }
+                if self?.screen != screen {
+                    self?.screen = screen
+                    self?.screenChanged?(screen)
+                }
+                do { try await Task.sleep(for: .seconds(screen == nil ? 8 : 4)) } catch { return }
             }
         }
     }
 
     func close() {
+        audioTask?.cancel()
+        appTask?.cancel()
+        audioRead = .idle
+        screen = nil
+        maximum = nil
+        status = nil
         reader?.cancel()
         reader = nil
         socket?.cancel(with: .goingAway, reason: nil)

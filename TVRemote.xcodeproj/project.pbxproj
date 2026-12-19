@@ -27,6 +27,7 @@
 		363A2281D3176DA2530FF5B8 /* Wire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D6D89EE08D3833F9BCCEE6 /* Wire.swift */; };
 		37E8F11265F0AB9C943E76F7 /* VoiceSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = D93715146256EAC0C76F407D /* VoiceSearch.swift */; };
 		380A5B34D99A7ECF304026BC /* YouTubeLounge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624F2EFA70B514D78501D4AA /* YouTubeLounge.swift */; };
+		3884B600AF8542F045A17EF9 /* SamsungStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CCBACF4727C8EDC9A42E2C7 /* SamsungStatus.swift */; };
 		3AAEA73361A6233B35106696 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D696F1D7A10CE4BADEA6FB26 /* WatchBridge.swift */; };
 		3BD845E4BE013DA0FA3FF6A0 /* YouTubeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67F250B082D7235D4B15634 /* YouTubeSheet.swift */; };
 		44C37826D751916813FF8BDC /* Samsung.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC70BF3B2B41A3FA4ACC5653 /* Samsung.swift */; };
@@ -132,6 +133,7 @@
 		09C89C893BA43D46E9A461E5 /* Channel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Channel.swift; sourceTree = "<group>"; };
 		0EFCB95F99EC4F773608F7E0 /* PairingHandshake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingHandshake.swift; sourceTree = "<group>"; };
 		1030CF08F1BA819CD9C23FEB /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
+		1CCBACF4727C8EDC9A42E2C7 /* SamsungStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamsungStatus.swift; sourceTree = "<group>"; };
 		2ABF9279ED1D1F2B66317888 /* TVRemoteTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TVRemoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2D68D94189E4A54F5F1F4732 /* SendVideo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SendVideo.entitlements; sourceTree = "<group>"; };
 		35A7302A99AFCC34D1F96CC0 /* PairedDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairedDevices.swift; sourceTree = "<group>"; };
@@ -199,6 +201,7 @@
 				768417EB477745E03423E5E7 /* Remote.swift */,
 				CC70BF3B2B41A3FA4ACC5653 /* Samsung.swift */,
 				09491CAB249AAEFB59C142A6 /* SamsungSearch.swift */,
+				1CCBACF4727C8EDC9A42E2C7 /* SamsungStatus.swift */,
 				A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */,
 				D8F8E21A290A84DE2791A6AF /* Sheets.swift */,
 				41725602B80D562AE51F5AAD /* TVLibrary.swift */,
@@ -523,6 +526,7 @@
 				2AEC1B0C58320FFF9A884878 /* Remote.swift in Sources */,
 				44C37826D751916813FF8BDC /* Samsung.swift in Sources */,
 				7DC782F5F7189BAFBD30B21E /* SamsungSearch.swift in Sources */,
+				3884B600AF8542F045A17EF9 /* SamsungStatus.swift in Sources */,
 				3280238309342D8B5746304E /* SharedVideo.swift in Sources */,
 				F503EA355FA14715C6C82F7A /* Sheets.swift in Sources */,
 				B943B42204641CB65DAE2AD0 /* TVLibrary.swift in Sources */,
@@ -664,7 +668,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -906,7 +910,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 30;
+				CURRENT_PROJECT_VERSION = 31;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

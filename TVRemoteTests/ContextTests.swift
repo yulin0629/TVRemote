@@ -234,6 +234,33 @@ extension ContextTests {
         XCTAssertThrowsError(try invalid.authorizedToken(previous: nil))
     }
 
+    func testSamsungStatusRejectsUnusableAudioReports() throws {
+        let other = "<stateVariable><name>Brightness</name><allowedValueRange><minimum>0</minimum><maximum>100</maximum></allowedValueRange></stateVariable>"
+        let volume = "<stateVariable><name>Volume</name><allowedValueRange><minimum>0</minimum><maximum>25</maximum></allowedValueRange></stateVariable>"
+        let scpd = "<scpd><serviceStateTable>\(volume)\(other)</serviceStateTable></scpd>"
+        XCTAssertEqual(SamsungXML(Data(scpd.utf8))?.volumeMaximum, 25)
+        XCTAssertNil(SamsungXML(Data(scpd.replacingOccurrences(of: volume, with: "").utf8))?.volumeMaximum)
+        let invalid = "<Envelope><Body><GetVolumeResponse><CurrentVolume>26</CurrentVolume></GetVolumeResponse><GetMuteResponse><CurrentMute>2</CurrentMute></GetMuteResponse></Body></Envelope>"
+        let parsed = try XCTUnwrap(SamsungXML(Data(invalid.utf8)))
+        XCTAssertNil(parsed.level(maximum: 25))
+        XCTAssertNil(parsed.level(maximum: nil))
+        XCTAssertNil(parsed.muted)
+    }
+
+    func testSamsungYouTubeRequiresCurrentScreenAndBoundedXML() {
+        let xml = "<service><name>YouTube</name><state>running</state><additionalData><screenId>fixture-A_0</screenId></additionalData></service>"
+        func screen(_ text: String) -> String? { SamsungXML(Data(text.utf8))?.screen }
+        XCTAssertEqual(screen(xml), "fixture-A_0")
+        for (field, replacement) in [("YouTube", "Other"), ("running", "stopped"), ("running", "hidden"),
+                                     ("fixture-A_0", ""), ("fixture-A_0", "a,b"), ("fixture-A_0", String(repeating: "S", count: 257))] {
+            XCTAssertNil(screen(xml.replacingOccurrences(of: field, with: replacement)))
+        }
+        XCTAssertNil(screen(String(xml.dropLast())))
+        XCTAssertNil(screen("<!DOCTYPE service>" + xml))
+        XCTAssertNil(screen(xml + String(repeating: " ", count: 65536)))
+        XCTAssertNil(screen(xml.replacingOccurrences(of: "</service>", with: "<state>running</state></service>")))
+    }
+
     func testSamsungDirectionalPressAndRelease() throws {
         for (action, cmd) in [(TVKey.Action.longStart, "Press"), (.longEnd, "Release"), (.tap, "Click")] {
             let wire = try XCTUnwrap(SamsungProtocol.key(.right, action: action))

@@ -172,6 +172,8 @@ final class Remote {
     private(set) var control = ControlSession()
     private var channel: Channel?
     private var samsung: SamsungRemote?
+    private var samsungYouTube: YouTubeLounge?
+    var youtube: YouTubeLounge? { isSamsung ? samsungYouTube : playback.youtube }
     var isSamsung: Bool { selected?.samsung == true }
     @ObservationIgnored private var pairingTask: Task<Void, Never>?
     private var timeout: DispatchWorkItem?
@@ -229,6 +231,8 @@ final class Remote {
         playback.foregroundChanged(nil)
         samsung?.close()
         samsung = nil
+        samsungYouTube?.close()
+        samsungYouTube = nil
         channel?.close()
         channel = nil
         identity = nil
@@ -268,6 +272,18 @@ final class Remote {
                 self.selected = target
                 self.control = .samsung
                 self.connected(target)
+            }
+            client.audioChanged = { [weak self] level, maximum, muted in
+                guard let self, self.control.volumeLevel != level || self.control.isMuted != muted ||
+                    self.control.volumeMax != maximum else { return }
+                self.control.updateSamsungAudio(level: level, maximum: maximum, muted: muted)
+                self.timing.reported(level)
+                self.diagnostics.record(.volume(level, maximum, muted))
+            }
+            client.screenChanged = { [weak self] screen in
+                guard let self else { return }
+                self.samsungYouTube?.close()
+                self.samsungYouTube = screen.map(YouTubeLounge.init(screen:))
             }
             client.failure = { [weak self] in self?.disconnect($0) }
             client.sent = { [weak self] key, success in

@@ -20,7 +20,7 @@ Tests/VirtualTV/run.py
 
 改動手勢、送鍵或測試本身時，可執行 `Tests/VirtualTV/run.py --verify-faults`。它在暫存副本逐一注入 OK 漏送、重送、送錯台、短按重送、滑動誤送 OK、長按漏放和慣性跨台。只有 Xcode 在預期的按鍵檢查回報對應差異才算抓到故障。正常版本與還原後的版本都必須通過。完整重構前門檻另會執行 `python3 Tests/mutation.py`，確認測試能殺掉關鍵協定與手勢的故意錯誤。
 
-[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、18217 四個 TCP 連接埠。每次執行會建立並移除專用模擬器，各案例使用不同的 App 識別碼。正常路徑另跑一次[配對與背景恢復測試](refactor-verification.md)，讀取模擬電視的配對碼發出次數及控制連線次數。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。
+[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、8080、9197、18217 六個 TCP 連接埠。每次執行會建立並移除專用模擬器，各案例使用不同的 App 識別碼。正常路徑另跑一次[配對與背景恢復測試](refactor-verification.md)，讀取模擬電視的配對碼發出次數及控制連線次數。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。YouTube 連線及標題查詢也限定在測試副本的本機接收端，測試用識別資訊不會送到 YouTube。
 
 | [畫面操作](../Tests/VirtualTV/Flow.swift) | [接收端](../Tests/VirtualTV/receivers.mjs)應觀察到的結果 |
 |---|---|
@@ -28,10 +28,12 @@ Tests/VirtualTV/run.py
 | 切到 Samsung，按一次 OK | 首次核發權杖，只新增一筆 `Samsung Click KEY_ENTER` |
 | 切回 Google TV，按一次 OK | 沿用原憑證，只新增一筆 `Google 23 3` |
 | 再切到 Samsung，按一次 OK | 帶回原權杖，只新增一筆 `Samsung Click KEY_ENTER` |
+| Samsung 音量加減和靜音切換 | 模擬電視只在收到相符的按鍵後更新音量。畫面讀回 11 → 12 → 11、靜音、取消靜音。切回 Google TV 時只顯示其 12／25。 |
+| Samsung 開啟 YouTube 設定 | 點擊前沒有連向 Lounge。首次連線被拒時出現說明，手動重試後顯示倍速及自動播放。按首頁離開 YouTube 時收起入口。 |
 
 每次等到目標名稱正確且 OK 可用，檢查兩台累計收到的按鍵，再點一下 OK。一秒後及 App 結束後核對紀錄。首次連上 Samsung 及切回 Google TV 時，各做以下操作，再切到另一台。
 
-| [圓盤操作](../TVRemote/TVRemoteApp.swift#L748) | 接收條件 |
+| [圓盤操作](../TVRemote/TVRemoteApp.swift#L727) | 接收條件 |
 |---|---|
 | 依序短按上、下、左、右 | 每次只新增一筆同方向短按 |
 | 原地按住左鍵再放開 | 至少兩筆向左短按，放手後停止 |
@@ -39,7 +41,7 @@ Tests/VirtualTV/run.py
 | 從 OK 滑到底部邊緣，停住再放開 | 向下短按後，恰好一組同方向的按下和放開。Samsung 為 `Press`、`Release`，Google TV 為動作 1、2 |
 | 從 OK 向右甩動後切台 | 只允許原電視收到向右短按，下一台按 OK 前不得收到方向鍵 |
 
-[慣性](../TVRemote/Remote.swift#L26) 可能在選單開啟前就結束。故障驗證另用兩個相同時序的副本，讓一步向右的慣性等到另一台連線。[開啟選單](../TVRemote/TVRemoteApp.swift#L85) 或[中斷連線](../TVRemote/Remote.swift#L213) 應取消這一步。`queued` 保留取消機制，必須通過。`leak` 故意略過取消，必須抓到另一台收到向右指令。故障副本把慣性延遲到 1.5 秒，兩者都在切台完成後觀察 550 毫秒再按 OK，避免 OK 本身取消慣性。
+[慣性](../TVRemote/Remote.swift#L26) 可能在選單開啟前就結束。故障驗證另用兩個相同時序的副本，讓一步向右的慣性等到另一台連線。[開啟選單](../TVRemote/TVRemoteApp.swift#L98) 或[中斷連線](../TVRemote/Remote.swift#L215) 應取消這一步。`queued` 保留取消機制，必須通過。`leak` 故意略過取消，必須抓到另一台收到向右指令。故障副本把慣性延遲到 1.5 秒，兩者都在切台完成後觀察 550 毫秒再按 OK，避免 OK 本身取消慣性。
 
 狀態轉移的所有權集中在 [RemoteInputCoordinator](../TVRemote/Remote.swift#L5)：
 
@@ -79,6 +81,8 @@ iOS 第 29 版以實際連線決定第一列和勾號。重新搜尋會清空附
 - 額外搜尋限定直接連接的私人 IPv4 子網，排除本機、網路位址、廣播、點對點及迴路介面。優先使用小型子網，每次最多兩個介面。/28 到 /30 的網段直接查詢三星 HTTPS 遙控能力，每個介面最多 13 個其他位址，同時最多 4 個請求，單次要求的逾時設定為 1.5 秒。/24 到 /27 的網段以 [UPnP 單播 M-SEARCH](https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v1.1.pdf#page=32) 查詢 MediaRenderer 與 DIAL，僅接受已詢問的位址和符合三星與服務類型的標頭。忽略回覆內的網址，只查回覆來源，最多 8 台。同一台電視只顯示一次。
 - 搜尋不會傳送授權資料或按鍵。關閉清單、切到背景或開始連線就取消搜尋。Android 仍以 SSDP 多點傳送搜尋。兩平台皆可手動輸入區網 IPv4。
 - 使用 HTTPS 的 8002 連接埠讀取裝置識別碼和遙控能力。首次授權須在電視上允許。只在收到有效的連線回覆後儲存權杖與憑證，日後先比對裝置識別碼和憑證再送出權杖。iOS 存於本機鑰匙圈，Android 使用 Android Keystore 保護的 AES-GCM 金鑰加密。權杖不放進診斷、分享或 Google TV 配對資料。
+- [三星狀態讀取](../TVRemote/SamsungStatus.swift)只在加密遙控完成授權後啟動。對同一私人 IPv4 位址的 9197 連接埠讀取 UPnP RenderingControl 範圍、音量與靜音，對 8080 讀取 DIAL 的 YouTube 狀態。這些區網 HTTP 查詢不含遙控權杖，不接受重新導向，不改動電視。音量操作仍使用已授權的 WebSocket。每份 XML 上限 64 KiB，超出範圍的數值和不完整的回覆不作為有效狀態。斷線或切換電視時取消查詢。
+- 在一台 Samsung 7 Series 55 吋實機上，iPhone 第 29 版已連線。Mac 以新版的 Swift 讀取程式取得音量上限 100、目前音量及靜音狀態。另在同一台電視用 DIAL 提供的識別資訊連到 YouTube，曾讀到倍速、字幕、自動播放與待播清單，後續另一次收到 `loungeScreenDisconnected`，原因為 `crayolaUnsupported`。此時顯示進階控制不可用，保留一般遙控。未驗證該電視能否接受設定變更，也未驗證所有三星機型。
 - iOS 第 25 版與 Android 第 4 版。iPhone 14 Pro、iPad Pro 11 吋和 Android 15 模擬器各用隔離的 TLS 接收端完成手動配對、15 種按鍵及重啟重連。iPhone 和 Android 換成相同識別碼、不同憑證的接收端後，均在 WebSocket 交握前停止。iPhone 另測拒絕授權，重啟未自行配對。iPhone 與 iPad 各通過 30 項專案測試。
 - 實體 QB65C 在個人熱點曾回覆 Mac 的 MediaRenderer 查詢，另一次連續 5 輪查詢 MediaRenderer、DIAL 和 RenderingControl 都只收到 DIAL。即使 Mac 收到 DIAL，同一網路的 iPhone 模擬器也可能收不到單播回覆。此時直接查詢三星 HTTPS 服務仍可讀取型號與遙控能力。
 - 第 27 版使用與專案相同的搜尋和連線程式碼，iPhone 14 Pro 與 iPad Pro 11 吋模擬器從空白清單開始，不預填 IP，也不模擬 Bonjour 廣播。兩者都自動找到一台實體 QB65C，重新搜尋仍只有一筆。點選後電視顯示授權提示。這次未在期限內完成電視授權，無法確認實機按鍵效果。提供熱點的實體 iPhone 曾在第 25 版手動連線成功，尚未驗證第 27 版的熱點主機端自動搜尋。

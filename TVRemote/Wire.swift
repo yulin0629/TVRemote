@@ -187,6 +187,12 @@ struct ControlSession {
         return state
     }
 
+    mutating func updateSamsungAudio(level: Int?, maximum: Int?, muted: Bool?) {
+        volumeLevel = level
+        volumeMax = level == nil ? nil : maximum
+        isMuted = muted
+    }
+
     mutating func receive(_ message: Message) throws -> Data? {
         if let volume = try message.child(50) {
             // Chromecast in fixed mode omits both the range and mute state.

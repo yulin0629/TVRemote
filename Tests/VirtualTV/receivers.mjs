@@ -140,6 +140,7 @@ const samsung = https.createServer(credentials, (req, res) => {
   }))
 })
 let token = null
+let level = 11, silent = false, youtube = true
 const ws = new WebSocketServer({ server: samsung, path: '/api/v2/channels/samsung.remote.control' })
 ws.on('connection', (client, req) => {
   const params = new URL(req.url, 'https://localhost').searchParams
@@ -153,13 +154,78 @@ ws.on('connection', (client, req) => {
     assert.equal(params.TypeOfRemote, 'SendRemoteKey')
     assert.equal(params.Option, 'false')
     events.push(['Samsung', params.Cmd, params.DataOfCmd].join(' '))
+    if (params.DataOfCmd === 'KEY_VOLUP') level++
+    if (params.DataOfCmd === 'KEY_VOLDOWN') level--
+    if (params.DataOfCmd === 'KEY_MUTE') silent = !silent
+    if (params.DataOfCmd === 'KEY_HOME') youtube = false
   })
 })
+
+// A Samsung can return local status without accepting unpaired remote commands.
+const rendering = http.createServer(async (req, res) => {
+  assert(token)
+  if (req.url === '/RenderingControl_1.xml') {
+    return res.end('<scpd><serviceStateTable><stateVariable><name>Volume</name><allowedValueRange><minimum>0</minimum><maximum>100</maximum><step>1</step></allowedValueRange></stateVariable></serviceStateTable></scpd>')
+  }
+  assert.equal(req.method, 'POST')
+  assert.equal(req.url, '/upnp/control/RenderingControl1')
+  const ns = 'urn:schemas-upnp-org:service:RenderingControl:1'
+  const action = req.headers.soapaction
+  const field = action === `"${ns}#GetVolume"` ? 'Volume' : 'Mute'
+  assert.equal(action, `"${ns}#Get${field}"`)
+  let body = ''
+  for await (const bytes of req) body += bytes
+  assert(body.includes(`<u:Get${field} xmlns:u="${ns}"><InstanceID>0</InstanceID><Channel>Master</Channel>`))
+  const value = field === 'Volume' ? level : Number(silent)
+  res.end(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:Get${field}Response xmlns:u="${ns}"><Current${field}>${value}</Current${field}></u:Get${field}Response></s:Body></s:Envelope>`)
+})
+const dial = http.createServer((req, res) => {
+  assert(token)
+  assert.equal(req.method, 'GET')
+  assert.equal(req.url, '/ws/app/YouTube')
+  res.end(`<service xmlns="urn:dial-multiscreen-org:schemas:dial"><name>YouTube</name><state>${youtube ? 'running' : 'stopped'}</state><additionalData><screenId>${'S'.repeat(64)}</screenId></additionalData></service>`)
+})
+
+let loungeOpens = 0
+async function lounge(req, res, url) {
+  assert(token && youtube)
+  let body = ''
+  for await (const bytes of req) body += bytes
+  const form = new URLSearchParams(body)
+  const frame = (...events) => {
+    const data = JSON.stringify(events)
+    return res.end(Buffer.byteLength(data) + '\n' + data)
+  }
+  if (url.pathname === '/api/lounge/pairing/get_lounge_token_batch') {
+    const screenId = form.get('screen_ids')
+    assert.equal(screenId, 'S'.repeat(64))
+    return res.end(JSON.stringify({ screens: [{ screenId, loungeToken: 'fixture' }] }))
+  }
+  assert.equal(url.pathname, '/api/lounge/bc/bind')
+  if (form.get('device') === 'REMOTE_CONTROL') {
+    assert.equal(form.get('loungeIdToken'), 'fixture')
+    assert(loungeOpens < 2, 'Lounge should only open on tap and manual retry')
+    loungeOpens++
+    return frame([0, ['c', 'session']], [1, ['S', 'test']])
+  }
+  assert.equal(url.searchParams.get('SID'), 'session')
+  if (req.method === 'GET') {
+    if (loungeOpens === 1) return frame([2, ['loungeScreenDisconnected', { reason: 'crayolaUnsupported' }]])
+    return frame([2, ['nowPlaying', { videoId: 'abcdefghijk' }]],
+                 [3, ['onPlaybackSpeedChanged', { playbackSpeed: '1' }]],
+                 [4, ['onAutoplayModeChanged', { autoplayMode: 'ENABLED' }]])
+  }
+  assert(form.get('req0__sc') === 'getNowPlaying' || form.get('TYPE') === 'terminate')
+  res.end('OK')
+}
 
 const control = google(false)
 // Rotate the server identity for subsequent connections. The journal stays cumulative.
 const journal = http.createServer((req, res) => {
   res.setHeader('Cache-Control', 'no-store')
+  const url = new URL(req.url, 'http://localhost')
+  if (url.pathname.startsWith('/api/lounge/')) return lounge(req, res, url)
+  if (url.pathname === '/oembed') return res.end(JSON.stringify({ title: 'Test video' }))
   if (req.method === 'POST' && req.url === '/pin/other') {
     control.setSecureContext({key: readFileSync('other.key'), cert: readFileSync('other.pem')})
     res.end('other')
@@ -167,11 +233,12 @@ const journal = http.createServer((req, res) => {
     control.setSecureContext(credentials)
     res.end('original')
   } else if (req.url === '/challenge') res.end(challenge)
+  else if (req.url === '/lounge-opens') res.end(String(loungeOpens))
   else if (req.url === '/sessions') res.end(JSON.stringify(sessions))
   else if (req.url === '/events') res.end(JSON.stringify(events))
   else res.writeHead(404).end()
 })
-for (const [server, port] of [[google(true), 6467], [control, 6466], [samsung, 8002], [journal, 18217]]) {
+for (const [server, port] of [[google(true), 6467], [control, 6466], [samsung, 8002], [rendering, 9197], [dial, 8080], [journal, 18217]]) {
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
 }
 writeFileSync('ready', '')

@@ -37,6 +37,8 @@ private final class LoungeDelegate: NSObject, URLSessionTaskDelegate {
     }
 }
 
+private enum LoungeError: Error { case unavailable }
+
 @MainActor
 private final class LoungeChannel {
     private let session: URLSession
@@ -118,6 +120,10 @@ private final class LoungeChannel {
                 else { throw URLError(.cannotParseResponse) }
                 parameters[type == "c" ? "SID" : "gsessionid"] = id
             } else if type == "loungeScreenDisconnected" || type == "stop" {
+                if type == "loungeScreenDisconnected", body.count > 1,
+                   let fields = body[1] as? [String: Any], fields["reason"] as? String == "crayolaUnsupported" {
+                    throw LoungeError.unavailable
+                }
                 throw URLError(.networkConnectionLost)
             } else if body.count > 1, let fields = body[1] as? [String: Any] {
                 event(type, fields)
@@ -189,14 +195,18 @@ final class YouTubeLounge: Identifiable {
     private var pendingCaptions: (id: String, language: String)?
     private var pendingQuality: (id: String, height: Int)?
     private var pendingSpeed: (id: String, rate: Double?)?
-    private let requestScreen: () -> Void
+    private let requestScreen: (YouTubeLounge) -> Void
     private var channel: LoungeChannel?
     @ObservationIgnored private var stream: Task<Void, Never>?
     @ObservationIgnored private var command: Task<Void, Never>?
     @ObservationIgnored private var deadline: Task<Void, Never>?
 
     init(requestScreen: @escaping () -> Void) {
-        self.requestScreen = requestScreen
+        self.requestScreen = { _ in requestScreen() }
+    }
+
+    init(screen: String) {
+        requestScreen = { $0.receiveScreen(screen) }
     }
 
     func startIfNeeded() {
@@ -210,7 +220,7 @@ final class YouTubeLounge: Identifiable {
             do { try await Task.sleep(for: .seconds(15)) } catch { return }
             self?.fail()
         }
-        requestScreen()
+        requestScreen(self)
     }
 
     func receiveScreen(_ id: String) {
@@ -227,6 +237,11 @@ final class YouTubeLounge: Identifiable {
                 try await link.send("getNowPlaying")
                 try Task.checkCancellation()
                 try await link.listen(event: update)
+            } catch LoungeError.unavailable {
+                if self?.channel === link {
+                    self?.fail()
+                    self?.notice = "這次 YouTube 未開放進階控制"
+                }
             } catch {
                 if self?.channel === link { self?.fail() }
             }

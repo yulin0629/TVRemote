@@ -67,6 +67,11 @@ def prepare(work):
             await found(device.tv)
         }''' + text[end:])
 
+    # Exercise the real panel without submitting a fixture ID to YouTube.
+    for file in ["YouTubeLounge.swift", "YouTubeSheet.swift"]:
+        path = work / "TVRemote" / file
+        path.write_text(replace_once(path.read_text(), "https://www.youtube.com/", "http://127.0.0.1:18217/"))
+
     generator = shutil.which("xcodegen")
     if not generator:
         url = "https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip"

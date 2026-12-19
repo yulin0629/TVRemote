@@ -17,7 +17,11 @@ struct YouTubeSheet: View {
                 case .connecting:
                     ProgressView("正在連線到 YouTube…")
                 case .failed:
-                    unavailable("無法連線到 YouTube", "請確認電視已開啟 YouTube，且手機能連上網際網路。")
+                    if let notice = lounge.notice {
+                        unavailable(notice, "關閉面板仍可用遙控器操作。換一部影片後，點「重新連線」再試一次。")
+                    } else {
+                        unavailable("無法連線到 YouTube", "請確認電視已開啟 YouTube，且手機能連上網際網路。")
+                    }
                 case .ready:
                     if let video = lounge.video {
                         List {
