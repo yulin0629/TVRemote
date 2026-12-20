@@ -85,7 +85,9 @@ iOS 第 29 版以實際連線決定第一列和勾號。重新搜尋會清空附
 
 - iOS 保留 Bonjour 的三星 AirPlay 廣播。尚未配對、上次的電視未及時回應、開啟電視清單或點「重新搜尋」時，[SamsungSearch](../TVRemote/SamsungSearch.swift) 也會尋找未廣播 AirPlay 的機型。需允許[區域網路存取](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)。手機提供熱點時，系統須讓 App 看見該介面且允許與連入的裝置通訊。
 - 額外搜尋限定直接連接的私人 IPv4 子網，排除本機、網路位址、廣播、點對點及迴路介面。優先使用小型子網，每次最多兩個介面。/28 到 /30 的網段直接查詢三星 HTTPS 遙控能力，每個介面最多 13 個其他位址，同時最多 4 個請求，單次要求的逾時設定為 1.5 秒。/24 到 /27 的網段以 [UPnP 單播 M-SEARCH](https://upnp.org/specs/arch/UPnP-arch-DeviceArchitecture-v1.1.pdf#page=32) 查詢 MediaRenderer 與 DIAL，僅接受已詢問的位址和符合三星與服務類型的標頭。忽略回覆內的網址，只查回覆來源，最多 8 台。同一台電視只顯示一次。
-- 搜尋不會傳送授權資料或按鍵。已在進行的搜尋會供清單共用。App 進入背景時取消搜尋。Android 仍以 SSDP 多點傳送搜尋。兩平台皆可手動輸入區網 IPv4。
+- 搜尋不會傳送授權資料或按鍵。已在進行的搜尋會供清單共用。App 進入背景時取消搜尋。兩平台皆可手動輸入區網 IPv4。
+- [Android 的三星搜尋](../Android/app/src/main/java/tw/yician/tvremote/Discovery.java) 每輪以 SSDP 群播查詢 MediaRenderer 和 DIAL，共兩輪。只接受區網來源、三星伺服器標頭與相符的服務類型。忽略回覆內的網址，同一位址只做一次 HTTPS 裝置辨識。
+- Android 15 模擬器以測試副本將 SSDP 目的地指向本機虛擬電視。原先遇到只回 DIAL 的電視時，選單沒有這台電視。修正後只回 DIAL、只回 MediaRenderer、兩項都重複回覆三種情境各顯示一台，接收端各收到一次辨識請求。非三星回覆未觸發辨識。這四種情境各測一次，沒有驗證實體 Wi-Fi 群播或真機連線。
 - 使用 HTTPS 的 8002 連接埠讀取裝置識別碼和遙控能力。首次授權須在電視上允許。只在收到有效的連線回覆後儲存權杖與憑證，日後先比對裝置識別碼和憑證再送出權杖。iOS 存於本機鑰匙圈，Android 使用 Android Keystore 保護的 AES-GCM 金鑰加密。權杖不放進診斷、分享或 Google TV 配對資料。
 - [三星狀態讀取](../TVRemote/SamsungStatus.swift)只在加密遙控完成授權後啟動。對同一私人 IPv4 位址的 9197 連接埠讀取 UPnP RenderingControl 範圍、音量與靜音，對 8080 讀取 DIAL 的 YouTube 狀態。這些區網 HTTP 查詢不含遙控權杖，不接受重新導向，不改動電視。音量操作仍使用已授權的 WebSocket。每份 XML 上限 64 KiB，超出範圍的數值和不完整的回覆不作為有效狀態。斷線或切換電視時取消查詢。
 - 在一台 Samsung 7 Series 55 吋實機上，iPhone 第 29 版已連線。Mac 以新版的 Swift 讀取程式取得音量上限 100、目前音量及靜音狀態。另在同一台電視用 DIAL 提供的識別資訊連到 YouTube，曾讀到倍速、字幕、自動播放與待播清單，另一次在 YouTube Kids 收到拒絕。第 32 版的 Swift 程式在 Mac 上連到同一台電視，辨識出兒童模式。未變更帳戶或播放內容，未驗證該機型能否接受所有控制指令。

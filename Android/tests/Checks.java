@@ -3,11 +3,42 @@ package tw.yician.tvremote;
 import static tw.yician.tvremote.Wire.*;
 
 import java.io.*;
+import java.net.DatagramPacket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
 public class Checks {
+  private static boolean samsung(String response) {
+    byte[] bytes = response.getBytes(StandardCharsets.US_ASCII);
+    return SamsungSSDP.matches(new DatagramPacket(bytes, bytes.length));
+  }
+
+  private static void discovery() {
+    Set<String> services = new HashSet<>();
+    for (byte[] query : SamsungSSDP.queries()) {
+      String text = new String(query, StandardCharsets.US_ASCII);
+      assert text.startsWith("M-SEARCH * HTTP/1.1\r\n") && text.endsWith("\r\n\r\n");
+      for (String line : text.split("\r\n")) {
+        if (line.startsWith("ST: ")) services.add(line.substring(4));
+      }
+    }
+    String media = "urn:schemas-upnp-org:device:MediaRenderer:1";
+    String dial = "urn:dial-multiscreen-org:service:dial:1";
+    assert services.equals(Set.of(media, dial)) : "missing Samsung discovery service";
+    String reply = "HTTP/1.1 200 OK\r\nServer: Samsung-Linux/4.1, UPnP/1.0\r\nSt: " + dial + "\r\n\r\n";
+    assert samsung(reply) && samsung(reply.replace(dial, media));
+    assert !samsung(reply.replace("Server:", "Location:"));
+    assert !samsung(reply.replace("Samsung-Linux", "NotSamsung-Linux"));
+    assert samsung(reply.replace("Samsung-Linux/4.1, UPnP/1.0", "UPnP/1.0, Samsung_UPnP_SDK/1.0"));
+    assert samsung(reply.replace("Samsung-Linux/4.1", "UPnP/1.0, Samsung AllShare Server/1.0"));
+    assert !samsung(reply.replace("St:", "\r\nSt:"));
+    assert !samsung(reply.replace("dial:1", "dial:10"));
+    assert !samsung(reply.replace("200 OK", "404 Not Found"));
+  }
+
   public static void main(String[] args) throws Exception {
+    discovery();
     int[] keys = {19, 20, 21, 22, 23, 164, 178};
     String[] expected = {
       "520408131003",
@@ -88,6 +119,6 @@ public class Checks {
     assert timing.interval(false, 100) > fast;
     timing.startupDelay = 400;
     assert timing.interval(false, 1700) > fast && timing.interval(true, 0) <= 300;
-    System.out.println("PASS: key bytes, malformed frames, UTF-16, history, turns, coast, pacing");
+    System.out.println("PASS: key bytes, malformed frames, UTF-16, history, turns, coast, pacing, Samsung discovery");
   }
 }

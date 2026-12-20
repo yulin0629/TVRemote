@@ -49,18 +49,13 @@ final class Discovery implements NsdManager.DiscoveryListener {
       samsungSocket = socket;
       if (!running) return;
       socket.setSoTimeout(600);
-      byte[] query =
-          ("M-SEARCH * HTTP/1.1\r\n"
-               + "HOST: 239.255.255.250:1900\r\n"
-               + "MAN: \"ssdp:discover\"\r\n"
-               + "MX: 2\r\n"
-               + "ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n")
-              .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+      byte[][] queries = SamsungSSDP.queries();
+      InetAddress group = InetAddress.getByName("239.255.255.250");
       Set<String> hosts = new HashSet<>();
       for (int round = 0; running && round < 2; round++) {
-        socket.send(
-            new DatagramPacket(
-                query, query.length, InetAddress.getByName("239.255.255.250"), 1900));
+        for (byte[] query : queries) {
+          socket.send(new DatagramPacket(query, query.length, group, 1900));
+        }
         long end = SystemClock.elapsedRealtime() + 2500;
         while (running && SystemClock.elapsedRealtime() < end && hosts.size() < 12) {
           DatagramPacket packet = new DatagramPacket(new byte[4096], 4096);
@@ -70,17 +65,7 @@ final class Discovery implements NsdManager.DiscoveryListener {
             continue;
           }
           String ip = packet.getAddress().getHostAddress();
-          String reply =
-              new String(
-                      packet.getData(),
-                      0,
-                      packet.getLength(),
-                      java.nio.charset.StandardCharsets.US_ASCII)
-                  .toLowerCase(Locale.ROOT);
-          if (!reply.startsWith("http/1.1 200")
-              || !reply.contains("samsung")
-              || !Samsung.local(ip)
-              || !hosts.add(ip)) continue;
+          if (!Samsung.local(ip) || !SamsungSSDP.matches(packet) || !hosts.add(ip)) continue;
           try {
             Remote.TV tv = Samsung.identify(ip);
             main.post(

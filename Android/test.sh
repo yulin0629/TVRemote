@@ -7,7 +7,7 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --apk ) ]]; then
 fi
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-javac --release 17 -encoding UTF-8 -d "$out" app/src/main/java/tw/yician/tvremote/{Wire,Events,Motion}.java tests/Checks.java
+javac --release 17 -encoding UTF-8 -d "$out" app/src/main/java/tw/yician/tvremote/{Wire,Events,Motion,SamsungSSDP}.java tests/Checks.java
 java -ea -cp "$out" tw.yician.tvremote.Checks
 
 if [[ ${1:-} == --apk ]]; then
