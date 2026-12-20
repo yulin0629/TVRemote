@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Hitta och para Google TV- och Samsung TV-apparater på detta Wi-Fi eller hotspot, skicka fjärrkommandon och synkronisera uppspelning där det stöds.";
+"NSMicrophoneUsageDescription" = "Röstsökning skickar din röst till den parade TV:ns assistent. Google kan bearbeta den. Appen sparar inte inspelningar.";

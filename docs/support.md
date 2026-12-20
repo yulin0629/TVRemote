@@ -10,7 +10,9 @@
 2. 點左上角「選擇電視」。Google TV 請輸入電視顯示的 6 碼。三星電視請在螢幕上允許自己剛發出的「TVRemote」要求。這是遙控器原本的配對名稱。
 3. 等到綠點和「已連線」出現。點方向鍵移動一格，或在圓盤滑動連續選片。點中央 OK 確認。
 
-支援 Android TV Remote Service v2 的 Google TV／Android TV，以及支援加密網路遙控與授權的三星 Tizen 電視。Apple 裝置需要 iOS 或 iPadOS 17 以上，手錶需要 watchOS 10 以上及配對的 iPhone。Android 手機和平板需要 Android 9 以上。操作介面目前為繁體中文。
+支援 Android TV Remote Service v2 的 Google TV／Android TV，以及支援加密網路遙控與授權的三星 Tizen 電視。Apple 裝置需要 iOS 或 iPadOS 17 以上，手錶需要 watchOS 10 以上及配對的 iPhone。Android 手機和平板需要 Android 9 以上。
+
+**語言**　iOS 第 36 版與 Android 第 6 版起，介面會跟隨裝置的偏好語言。舊版介面可能只顯示繁體中文。送出前可預覽的技術紀錄維持繁體中文，方便開發者核對。
 
 ## 常見問題
 
@@ -33,12 +35,14 @@
 
 For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yician0629.com). Include your TV model, operating system, app version, what you tried and what happened. A diagnostic report number is optional. Never send passwords, pairing codes, network addresses or screenshots of accounts.
 
-**Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap 選擇電視 at the top left. Enter the six characters shown on Google TV or approve the “TVRemote” request you just initiated on Samsung. Wait for a green dot and 已連線. Tap an arrow to move once, swipe the pad to browse or tap OK to select. The interface is currently in Traditional Chinese.
+**Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap **Select TV** at the top left. Enter the six characters shown on Google TV or approve the “TVRemote” request you just initiated on Samsung. Wait for a green dot and **Connected**. Tap an arrow to move once, swipe the pad to browse or tap OK to select.
+
+**Language.** Starting with iOS build 36 and Android build 6, the app follows your language preferences. In older builds, look for 選擇電視 (Select TV) and 已連線 (Connected). The diagnostic preview shows the exact technical report in Traditional Chinese.
 
 **Compatibility.** Google TV and Android TV require Android TV Remote Service v2. Samsung Tizen TVs need encrypted network control and pairing. No TV app is required. Use iOS or iPadOS 17 or later, watchOS 10 or later with a paired iPhone, or Android 9 or later.
 
 - **TV missing** — Turn on the TV and check local network access. Use the help row at the bottom of the TV picker to enter the TV’s local IP address. Guest networks and hotspots can isolate devices.
 - **Volume or power** — Use the controls inside the app. iPhone side buttons adjust the phone. Chromecast volume settings, HDMI-CEC, network wake and external speakers affect which commands work. The phone cannot send infrared signals.
-- **Apple Watch** — Keep both apps updated. Connect on iPhone, then choose ⋯ → 手錶背景遙控 → 啟用 for control while the phone is locked. Keep the phone powered on and reachable. Unlock it once after restarting. Switching TVs or disconnecting cancels the grant.
+- **Apple Watch** — Keep both apps updated. Connect on iPhone, then choose **⋯ → Watch Background Control → Enable** for control while the phone is locked. Keep the phone powered on and reachable. Unlock it once after restarting. Switching TVs or disconnecting cancels the grant.
 - **Playback** — Seeking, subtitles and speed controls depend on the TV and player. Some apps only accept basic keys.
-- **Privacy and diagnostics** — To remove a pairing, open the TV picker, tap ⋯ beside the TV and choose 忘記此裝置. Use ⋯ → 回報問題 within a minute of a problem to preview an optional report. Reports expire after 14 days. Email the report number privately for earlier deletion. See our [privacy policy](privacy.md#privacy-policy).
+- **Privacy and diagnostics** — To remove a pairing, open the TV picker, tap ⋯ beside the TV and choose **Forget This TV**. Use **⋯ → Report a Problem** within a minute of a problem to preview an optional report. Reports expire after 14 days. Email the report number privately for earlier deletion. See our [privacy policy](privacy.md#privacy-policy).

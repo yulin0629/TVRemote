@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Etsi ja parita Google TV:t ja Samsung TV:t tässä Wi-Fi-verkossa tai hotspotissa, lähetä kaukosäätimen komentoja ja synkronoi toistoa tuetusti.";
+"NSMicrophoneUsageDescription" = "Äänellä haku lähettää äänesi paritetun TV:n avustajalle. Google voi käsitellä sen. Tämä appi ei tallenna äänitteitä.";

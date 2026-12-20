@@ -39,6 +39,7 @@ final class Channel {
 
     var onReady: ((Data) -> Void)?
     var onMessage: ((Message) throws -> Void)?
+    private(set) var unreachable = false
     var onFailure: ((String) -> Void)?
 
     init(tv: Television, pairing: Bool, identity: RemoteIdentity) throws {
@@ -85,11 +86,15 @@ final class Channel {
                 guard let self, !self.closed else { return }
                 switch state {
                 case .ready:
-                    guard let peer = self.verification.certificate else { self.fail("無法驗證電視身分。"); return }
+                    guard let peer = self.verification.certificate else { self.fail(String(localized: "verify_failed")); return }
                     self.onReady?(peer)
                     self.receive()
                 case .failed(let error):
-                    self.fail("連線失敗，請檢查 Wi-Fi 或重新配對。\n\(error.localizedDescription)")
+                    switch error {
+                    case .dns, .posix: self.unreachable = true
+                    default: break
+                    }
+                    self.fail(String(localized: "connection_failed") + "\n" + error.localizedDescription)
                 default: break
                 }
             }
@@ -103,7 +108,7 @@ final class Channel {
             MainActor.assumeIsolated {
                 guard let self, !self.closed else { return }
                 processed?(error == nil)
-                if error != nil { self.fail("傳送失敗，請重新連線。") }
+                if error != nil { self.fail(String(localized: "send_retry")) }
             }
         })
     }
@@ -119,7 +124,7 @@ final class Channel {
                             try self.onMessage?(Message(frame))
                         }
                     }
-                    if done || error != nil { self.fail("電視已中斷連線，請重試或重新配對。") }
+                    if done || error != nil { self.fail(String(localized: "disconnected")) }
                     else { self.receive() }
                 } catch {
                     self.fail(error.localizedDescription)

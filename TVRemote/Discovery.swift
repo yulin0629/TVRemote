@@ -34,6 +34,7 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     private var castBrowser: NetServiceBrowser?
     private var samsungBrowser: NetServiceBrowser?
     private var samsungServices: [String: NetService] = [:]
+    var onTVChange: (() -> Void)?
     var onSamsungHost: ((String, NetService) -> Void)?
 
     func addSamsung(_ tv: Television, from service: NetService) {
@@ -43,8 +44,10 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
 
     func addSamsung(_ tv: Television) {
         guard tv.samsung else { return }
+        guard !devices.contains(tv) else { return }
         devices.removeAll { $0.id == tv.id || ($0.samsung && $0.host == tv.host) }
         devices.append(tv)
+        onTVChange?()
     }
 
     private var casts: [String: NetService] = [:]
@@ -127,7 +130,7 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
 
     func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
         guard browser === self.browser else { return }
-        problem = "搜尋失敗，請在「設定」允許區域網路存取後重試。"
+        problem = String(localized: "discovery_failed")
     }
 
     private func samsungAddresses(_ sender: NetService) -> [String] {
@@ -155,12 +158,13 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
         devices.append(tv)
         devices.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         onCastChange?()
+        onTVChange?()
         problem = nil
     }
 
     func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
         guard pending[sender.name] === sender else { return }
-        problem = "無法解析「\(sender.name)」的位址，請重試或輸入 IP。"
+        problem = String(format: String(localized: "resolve_failed"), sender.name)
     }
 }
 

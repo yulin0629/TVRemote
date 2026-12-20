@@ -16,9 +16,9 @@ struct YouTubeActions: View {
                             else if let language = lounge.lastLanguage { lounge.change(.subtitles(language)) }
                             else { open() }
                         } label: {
-                            Label("字幕", systemImage: "captions.bubble").pill(face, tint: captions.isEmpty ? nil : tint)
+                            Label("captions", systemImage: "captions.bubble").pill(face, tint: captions.isEmpty ? nil : tint)
                         }
-                        .accessibilityValue(captions.isEmpty ? "關閉" : captions)
+                        .accessibilityValue(captions.isEmpty ? String(localized: "off") : captions)
                         .accessibilityIdentifier("inline-captions")
                     }
                     if let speed = lounge.speed {
@@ -32,12 +32,12 @@ struct YouTubeActions: View {
                         } label: {
                             Text(speed.formatted() + "×").monospacedDigit().pill(face)
                         }
-                        .accessibilityLabel("播放速度").accessibilityValue(speed.formatted() + " 倍")
+                        .accessibilityLabel("speed").accessibilityValue(String(format: String(localized: "speed_value"), speed.formatted()))
                         .accessibilityIdentifier("inline-speed")
                     }
                     let count = lounge.queue?.filter { $0 != video }.count
                     Button(action: open) {
-                        Label(count.map { "待播 \($0)" } ?? "待播", systemImage: "list.bullet.rectangle")
+                        Label(count.map { String(format: String(localized: "queued"), String($0)) } ?? String(localized: "queue_short"), systemImage: "list.bullet.rectangle")
                             .pill(face)
                     }.accessibilityIdentifier("youtube-settings")
                 }
@@ -48,7 +48,7 @@ struct YouTubeActions: View {
                     HStack {
                         if lounge.phase == .connecting { ProgressView() }
                         Text(lounge.phase == .kids ? "YouTube Kids" :
-                            lounge.phase == .failed ? "YouTube 未連線 · 重試" : "YouTube 設定")
+                            lounge.phase == .failed ? String(localized: "youtube_retry") : String(localized: "youtube_settings"))
                     }.pill(face)
                 }
                 .accessibilityIdentifier("youtube-settings")

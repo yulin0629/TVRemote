@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "इस Wi-Fi या हॉटस्पॉट पर Google TV और Samsung TVs खोजें और पेयर करें, रिमोट कमांड भेजें और जहाँ समर्थित हो वहाँ प्लेबैक सिंक करें।";
+"NSMicrophoneUsageDescription" = "वॉइस खोज आपकी आवाज़ को पेयर किए गए TV के असिस्टेंट को भेजती है। Google इसे प्रोसेस कर सकता है। यह ऐप रिकॉर्डिंग सेव नहीं करता।";

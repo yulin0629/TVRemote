@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Znajduj i paruj Google TV oraz Samsung TV w tej sieci Wi-Fi lub hotspotie, wysyłaj polecenia pilota i synchronizuj odtwarzanie tam, gdzie jest to obsługiwane.";
+"NSMicrophoneUsageDescription" = "Wyszukiwanie głosowe wysyła Twój głos do asystenta sparowanego TV. Google może go przetwarzać. Ta aplikacja nie zapisuje nagrań.";

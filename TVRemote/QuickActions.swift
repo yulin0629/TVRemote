@@ -15,18 +15,18 @@ struct RemoteActivity: ActivityAttributes {
 enum QuickKey: String, AppEnum {
     case playback, quieter, louder
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "電視按鍵"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "key_type"
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-        .playback: "播放或暫停", .quieter: "降低音量", .louder: "提高音量"
+        .playback: "play_pause", .quieter: "quieter", .louder: "louder"
     ]
 }
 
 struct RemoteIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "操作電視"
+    static var title: LocalizedStringResource = "control_tv"
     static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
     static var isDiscoverable: Bool { false }
-    @Parameter(title: "按鍵") var key: QuickKey
-    @Parameter(title: "遙控工作階段") var token: String?
+    @Parameter(title: "button") var key: QuickKey
+    @Parameter(title: "remote_session") var token: String?
 
     init() {}
     init(_ key: QuickKey, token: String? = nil) {

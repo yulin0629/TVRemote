@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Намирай и сдвоявай Google TV и Samsung TV в този Wi-Fi или hotspot, изпращай команди на дистанционното и синхронизирай възпроизвеждането, когато се поддържа.";
+"NSMicrophoneUsageDescription" = "Гласовото търсене изпраща гласа ти към асистента на сдвоения телевизор. Google може да го обработва. Това приложение не записва записи.";

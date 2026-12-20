@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Encuentra y empareja Google TV y Samsung TVs en este Wi-Fi o punto de acceso, envía comandos remotos y sincroniza la reproducción donde sea compatible.";
+"NSMicrophoneUsageDescription" = "La búsqueda por voz envía tu voz al asistente del TV emparejado. Google puede procesarla. Esta app no guarda grabaciones.";

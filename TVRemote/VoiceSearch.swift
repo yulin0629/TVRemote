@@ -40,13 +40,13 @@ final class VoiceSearch {
             Task { [weak self] in
                 let allowed = await AVAudioApplication.requestRecordPermission()
                 guard let self, self.generation == token else { return }
-                self.notice = allowed ? "再點一次麥克風，開始語音搜尋。" : Self.denied
+                self.notice = allowed ? String(localized: "mic_again") : Self.denied
             }
         default: notice = Self.denied
         }
     }
 
-    private static let denied = "請在「設定」允許「\(Brand.name)」使用麥克風。"
+    private static let denied = String(format: String(localized: "mic_settings"), Brand.name)
 
     func request(send: @escaping (Data) -> Void) {
         guard state == .idle else { return }
@@ -88,7 +88,7 @@ final class VoiceSearch {
                 guard let self, self.generation == token, self.state == .listening(id) else { return }
                 guard let samples else {
                     self.stop()
-                    self.notice = "麥克風已中斷，請再試一次。"
+                    self.notice = String(localized: "mic_stopped")
                     return
                 }
                 self.append(samples, id: id)
@@ -96,7 +96,7 @@ final class VoiceSearch {
             deadline(10)
         } catch {
             stop()
-            notice = "無法啟動麥克風，請稍後再試。"
+            notice = String(localized: "mic_failed")
         }
     }
 
@@ -108,7 +108,7 @@ final class VoiceSearch {
             let waiting = state == .waiting
             if case .listening = state { finish(); return }
             stop()
-            if waiting { notice = "電視的語音助理沒有回應，請改用鍵盤或方向鍵。" }
+            if waiting { notice = String(localized: "assistant_failed") }
         }
     }
 
@@ -137,7 +137,7 @@ final class VoiceSearch {
             do { try await Task.sleep(for: .milliseconds(1280)) } catch { return }
             guard let self, state == .finishing(id) else { return }
             stop()
-            notice = "電視未確認收到語音，請再試一次或使用鍵盤。"
+            notice = String(localized: "voice_retry")
         }
     }
 

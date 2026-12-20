@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "ଏହି Wi-Fi କିମ୍ବା hotspot ରେ Google TV ଏବଂ Samsung TV ଖୋଜି ପେୟର୍ କରନ୍ତୁ, ରିମୋଟ୍ କମାଣ୍ଡ ପଠାନ୍ତୁ ଏବଂ ସମର୍ଥିତ ଥିବାଠାରେ playback ସମନ୍ୱୟ କରନ୍ତୁ।";
+"NSMicrophoneUsageDescription" = "ଭଏସ୍ ସନ୍ଧାନ ଆପଣଙ୍କ ଭଏସ୍ ପେୟର୍ ହୋଇଥିବା TVର ସହାୟକକୁ ପଠାଏ। Google ଏହା ପ୍ରୋସେସ୍ କରିପାରେ। ଏହି ଆପ୍ ରେକର୍ଡିଂ ସଂରକ୍ଷଣ କରେନାହିଁ।";

@@ -34,7 +34,7 @@ Tests/verify-before-refactor.sh
 |---|---|
 | 配對 → 等待輸入 → 驗證 → 控制連線 | [PairingHandshake](../TVRemote/PairingHandshake.swift) 檢查回覆順序。送出證明且收到回覆 41 後，[Remote](../TVRemote/Remote.swift) 才寫入身分。起始連線還要通過[憑證比對](../TVRemote/Channel.swift)及[按鍵協商](../TVRemote/Wire.swift)。 |
 | 取消 → 同台重試 | [金鑰產生完成](../TVRemote/Remote.swift)須檢查取消。[通道關閉](../TVRemote/Channel.swift)後不處理舊訊息。 |
-| 進背景 → 離線 → 回前景 | [恢復規則](../TVRemote/Remote.swift)區分連線中、已連線、等待恢復及手動中斷。只用已儲存的身分自動重連。[忘記裝置](../TVRemote/PairedDevices.swift)會取消仍在等待的重連。 |
+| 進背景 → 離線 → 回前景 | [恢復規則](../TVRemote/Remote.swift) 區分連線中、已連線、等待恢復及手動中斷。只用已儲存的身分自動重連。忘記裝置時，Remote 先取消待處理的重連，再由 [PairedDevices](../TVRemote/PairedDevices.swift) 清除該裝置的本機配對。 |
 | 拖曳 → 等待回報 → 確認或換片 | [送出前](../TVRemote/CastPlayback.swift)比對工作階段和片長。[處理回報](../TVRemote/CastPlayback.swift)時，舊位置或同片緩衝不能冒充已抵達目標。 |
 | 收音 → 停止 → 同編號重開 | [語音輸入](../TVRemote/VoiceSearch.swift)核對本機請求代次及電視工作階段。 |
 

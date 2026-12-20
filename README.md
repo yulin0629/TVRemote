@@ -2,13 +2,13 @@
 
 找不到遙控器？用 iPhone、iPad、Android 手機或平板就能操作 Google TV 和相容的三星 Tizen 電視。也能透過配對的 iPhone 用 Apple Watch 遙控。支援 iOS 與 iPadOS 17 以上，以及 Android 9 以上。無廣告、訂閱或背景分析。基本遙控只使用區域網路。
 
-WhereMote (formerly TVRemote) is a free, open-source native iOS and Android remote for Google TV and compatible Samsung Tizen TVs. Basic controls use Android TV Remote Service v2 or Samsung’s local encrypted WebSocket service. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
+WhereMote (formerly TVRemote) is a free, open-source native iOS and Android remote for Google TV and compatible Samsung Tizen TVs. Basic controls use Android TV Remote Service v2 or Samsung’s local encrypted WebSocket service. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. The remote follows your preferred language. You can preview an optional diagnostic report in Traditional Chinese before sending it to the developer.
 
 [支援中心 Support](docs/support.md) · [隱私權政策 Privacy](docs/privacy.md)
 
 [Android 版安裝、操作與建置](Android/README.md) · [iPhone、iPad 與 Apple Watch 專案](TVRemote.xcodeproj) · [中英文商店文案](docs/store-listing.md)
 
-原名「TVRemote 輕觸遙控器」。新版桌面、分享選單和手錶在繁體中文環境顯示「遙控器咧？」，其他語言顯示 WhereMote。操作介面目前使用繁體中文。電視配對時和診斷報告中仍會看到 TVRemote。更新時請直接覆蓋原版，保留配對資料。
+原名「TVRemote 輕觸遙控器」。介面依系統偏好選擇語言，提供 50 組語言與地區資源，包含繁簡體中文及兩種葡萄牙文。中文環境顯示本地化名稱，其他語言顯示 WhereMote。電視配對時和診斷報告中仍會看到 TVRemote。更新時請直接覆蓋原版，保留配對資料。
 
 以下操作以 iPhone 和 iPad 為例。電視支援哪些功能，會影響畫面上的按鈕。
 
@@ -59,7 +59,7 @@ WhereMote (formerly TVRemote) is a free, open-source native iOS and Android remo
 
 **未連線時**，先確認電視已喚醒、網路沒有隔離裝置，且系統設定允許 App 存取區域網路，再按「重連」。若電視身分變更，先確認選對電視才按「重新配對」。同名電視仍須通過配對時儲存的憑證驗證。手動 IP 和自動搜尋使用不同的識別方式，切換時可能要再配對一次。
 
-**離開家又回來時**，把 App 切回前景，會再嘗試連上附近已配對的電視。離線期間仍會保留配對和自訂名稱。若先前在 App 裡手動中斷連線，切回前景會維持離線，可按「重連」恢復。
+**離開家又回來時**，把 App 切回前景，會立即嘗試上次的電視，同時搜尋附近裝置。重新取得位址後仍須核對已儲存的身分。啟用手錶背景遙控或鎖定畫面遙控時，App 不會自行改選另一台。離線期間仍會保留配對和自訂名稱。若先前在 App 裡手動中斷連線，切回前景會維持離線，可按「重連」恢復。
 
 ## Google TV 操作與限制
 

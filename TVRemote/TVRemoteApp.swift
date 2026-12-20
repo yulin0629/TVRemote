@@ -108,10 +108,10 @@ struct RemoteView: View {
         .onChange(of: devices || keyboard || youtubeSheet != nil || report != nil) { _, visible in
             if visible { remote.stopDrift(); remote.voice.stop() }
         }
-        .alert("手機無法調整音量？", isPresented: $volumeHelp) {
-            Button("知道了", role: .cancel) {}
+        .alert("volume_question", isPresented: $volumeHelp) {
+            Button("got_it", role: .cancel) {}
         } message: {
-            Text("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
+            Text("volume_guide")
         }
         .task(id: watchOffer) {
             guard let target = watchOffer else { return }
@@ -120,30 +120,30 @@ struct RemoteView: View {
             offerWatch()
         }
         .onChange(of: remote.watchSelection) { watchHelp = false }
-        .alert("鎖定 iPhone 後仍可用手錶遙控？", isPresented: $watchHelp) {
-            Button("啟用") {
+        .alert("watch_prompt", isPresented: $watchHelp) {
+            Button("enable") {
                 guard watchTarget == remote.watchSelection, remote.watchID == nil else { return }
                 remote.toggleWatch()
             }
-            Button("取消", role: .cancel) {}
+            Button("cancel", role: .cancel) {}
         } message: {
-            Text("開啟手錶遙控器時，iPhone 會在背景連到這台電視。鎖定時可用的配對資料只存在這支 iPhone 的鑰匙圈。切換電視、手動中斷或在「更多」關閉就會移除。")
+            Text("watch_permission")
         }
-        .alert("啟用鎖定畫面遙控？", isPresented: $quickHelp) {
-            Button("啟用") { remote.toggleQuick() }
-            Button("取消", role: .cancel) {}
+        .alert("lock_prompt", isPresented: $quickHelp) {
+            Button("enable") { remote.toggleQuick() }
+            Button("cancel", role: .cancel) {}
         } message: {
-            Text("這次連線最長開放 8 小時。若系統允許，任何拿到手機的人都能在鎖定時控制這台電視的播放和音量。期間會在本機鑰匙圈另存鎖定時可讀取的配對資料。可從「更多」關閉，或切換電視結束。")
+            Text("lock_permission")
         }
         .sheet(item: $report) { ReportSheet(report: $0) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
-        .alert("直接顯示 YouTube 控制？", isPresented: $youtubeHelp) {
-            Button("直接顯示") { youtubeInline = true }
-            Button("只開啟這次設定") { youtubeSheet = remote.playback.youtube }
-            Button("取消", role: .cancel) {}
+        .alert("youtube_prompt", isPresented: $youtubeHelp) {
+            Button("show_controls") { youtubeInline = true }
+            Button("open_once") { youtubeSheet = remote.playback.youtube }
+            Button("cancel", role: .cancel) {}
         } message: {
-            Text("在遙控器直接顯示字幕、倍速和待播清單時，會將電視提供的螢幕識別資訊傳給 YouTube。可隨時從「更多」關閉。")
+            Text("youtube_permission")
         }
         .sheet(item: $youtubeSheet, onDismiss: {
             if !youtubeInline || !hasPlayer { remote.youtube?.close() }
@@ -199,17 +199,17 @@ struct RemoteView: View {
                         Image(systemName: "power").font(.system(size: 48, weight: .medium))
                             .frame(width: 122, height: 122).background(face, in: Circle())
                             .foregroundStyle(scheme == .dark ? Color.mint : accent)
-                        Text("開機").font(.title2.bold())
+                        Text("turn_on").font(.title2.bold())
                     }
                 }
-                .accessibilityLabel("開機")
+                .accessibilityLabel("turn_on")
                 .disabled(remote.powerBusy)
-                Text(remote.isSamsung ? "需要電視支援網路開機" : "外接螢幕須支援 HDMI-CEC 才能一起開機")
+                Text(remote.isSamsung ? String(localized: "wake_support") : String(localized: "cec"))
                     .font(.subheadline).foregroundStyle(.secondary)
             } else {
                 Image(systemName: "tv").font(.system(size: 48)).foregroundStyle(.secondary)
-                Text("無法使用網路開機").font(.title2.bold())
-                Text("請用電視電源鍵開機，再點「重連」。").foregroundStyle(.secondary)
+                Text("no_wake").font(.title2.bold())
+                Text("power_retry").foregroundStyle(.secondary)
             }
             moreMenu
         }
@@ -218,22 +218,22 @@ struct RemoteView: View {
 
     private var statusText: String {
         guard remote.online, !remote.standby, !remote.powerBusy else { return remote.status }
-        if remote.isSamsung { return remote.youtube == nil ? "已連線 · Samsung" : "已連線 · YouTube" }
+        if remote.isSamsung { return remote.youtube == nil ? String(localized: "connected_samsung") : String(localized: "connected_youtube") }
         switch remote.voice.state {
-        case .waiting: return "等待電視開啟語音…"
-        case .listening: return "請說話，點紅鍵結束"
-        case .finishing, .processing: return "收音結束，等待電視回應…"
+        case .waiting: return String(localized: "voice_wait")
+        case .listening: return String(localized: "voice_speak")
+        case .finishing, .processing: return String(localized: "finishing_voice")
         case .idle: break
         }
         if let playing = remote.playback.playing {
-            let state = playing ? "播放中" : "已暫停"
+            let state = playing ? String(localized: "playing") : String(localized: "paused")
             if let app = remote.playback.appName { return "\(app) · \(state)" }
             return state
         }
         switch remote.control.appPackage {
-        case "com.google.android.youtube.tv": return "已連線 · YouTube"
-        case "com.netflix.ninja": return "已連線 · Netflix"
-        case "com.google.android.apps.tv.launcherx": return "已連線 · Google TV 首頁"
+        case "com.google.android.youtube.tv": return String(localized: "connected_youtube")
+        case "com.netflix.ninja": return String(localized: "connected_netflix")
+        case "com.google.android.apps.tv.launcherx": return String(localized: "connected_home")
         default: return remote.status
         }
     }
@@ -246,7 +246,7 @@ struct RemoteView: View {
                         .background(face, in: Circle())
                     VStack(alignment: .leading, spacing: 3) {
                         HStack {
-                            Text(remote.selected.map(remote.library.name) ?? "選擇電視").font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                            Text(remote.selected.map(remote.library.name) ?? String(localized: "choose_tv")).font(.title3.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
                             Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold))
                         }
                         HStack(spacing: 5) {
@@ -258,10 +258,10 @@ struct RemoteView: View {
             }.accessibilityIdentifier("devices")
             Spacer(minLength: 0)
             if remote.state == .offline, let tv = remote.selected {
-                Button("重連") { remote.reconnect(tv) }.font(.headline).padding(12).background(face, in: Capsule())
+                Button("retry_connection") { remote.reconnect(tv) }.font(.headline).padding(12).background(face, in: Capsule())
                     .disabled(remote.powerBusy)
             } else if remote.online && !remote.standby && remote.control.features.contains(.power) {
-                key(.power, "power", "電源", color: .red).frame(height: 52).disabled(remote.powerBusy)
+                key(.power, "power", String(localized: "power"), color: .red).frame(height: 52).disabled(remote.powerBusy)
             }
         }
     }
@@ -271,6 +271,8 @@ struct RemoteView: View {
     private func primaryControl(size: CGFloat) -> some View {
         DirectionPad(size: size, face: face, accent: scheme == .dark ? .mint : accent,
                      remote: remote, press: press)
+            // The gesture surface interprets x as physical direction in every language.
+            .environment(\.layoutDirection, .leftToRight)
             .disabled(!remote.online)
             .opacity(remote.online ? 1 : 0.68)
     }
@@ -281,9 +283,9 @@ struct RemoteView: View {
                 playbackControls(playing: playing)
             }
             HStack(spacing: 0) {
-                key(.back, "arrow.uturn.left", "返回").disabled(!remote.online)
+                key(.back, "arrow.uturn.left", String(localized: "back")).disabled(!remote.online)
                 Spacer()
-                key(.home, "house.fill", "首頁").disabled(!remote.online)
+                key(.home, "house.fill", String(localized: "home")).disabled(!remote.online)
                 Spacer()
                 if remote.isSamsung, let lounge = remote.youtube {
                     // DIAL reports an open app, not a Cast player. Keep the four
@@ -297,13 +299,13 @@ struct RemoteView: View {
                         .padding(.horizontal, 12).frame(height: 56)
                         .background(face, in: Capsule())
                     }
-                    .accessibilityLabel("YouTube 設定")
+                    .accessibilityLabel("youtube_settings")
                     .accessibilityIdentifier("youtube-settings")
                     Spacer()
                 } else if (!remote.online && !remote.isSamsung) || remote.control.features.contains(.ime) {
                     Button { keyboard = true } label: {
                         icon("keyboard")
-                    }.accessibilityLabel("鍵盤").disabled(!remote.online)
+                    }.accessibilityLabel("keyboard").disabled(!remote.online)
                     Spacer()
                 }
                 if remote.online && remote.control.features.contains(.voice) {
@@ -315,10 +317,11 @@ struct RemoteView: View {
             if !remote.online || remote.control.features.contains(.volume) {
                 VStack(spacing: 4) {
                     VolumePanel(remote: remote, control: remote.control, accent: accent, press: press)
+                        .environment(\.layoutDirection, .leftToRight)
                         .disabled(!remote.online)
                     if remote.control.volumeUnavailable {
                         Button { volumeHelp = true } label: {
-                            Label("電視未回報音量 · 查看設定", systemImage: "info.circle")
+                            Label("volume_help", systemImage: "info.circle")
                                 .font(.footnote).frame(minHeight: 36)
                         }
                         .accessibilityIdentifier("volume-help")
@@ -341,19 +344,20 @@ struct RemoteView: View {
             .task(id: lounge.id) { lounge.startIfNeeded() }
         } else if remote.online && remote.isSamsung {
             HStack {
-                key(.rewind, "backward.fill", "倒轉")
+                key(.rewind, "backward.fill", String(localized: "rewind"))
                 Spacer()
-                key(.play, "play.fill", "播放")
+                key(.play, "play.fill", String(localized: "play"))
                 Spacer()
-                key(.pause, "pause.fill", "暫停")
+                key(.pause, "pause.fill", String(localized: "pause"))
                 Spacer()
-                key(.fastForward, "forward.fill", "快轉")
+                key(.fastForward, "forward.fill", String(localized: "fast_forward"))
             }
+            .environment(\.layoutDirection, .leftToRight)
         } else if netflix && !hasPlayer {
             HStack(spacing: 12) {
                 if canLaunch { shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com") }
                 Button(action: togglePlayback) {
-                    Label("播放或暫停", systemImage: "playpause.fill")
+                    Label("play_pause", systemImage: "playpause.fill")
                         .font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                         .foregroundStyle(scheme == .dark ? .mint : accent)
                         .frame(maxWidth: .infinity, minHeight: 57)
@@ -368,7 +372,7 @@ struct RemoteView: View {
                         if hasPlayer && !youtubeInline { youtubeHelp = true }
                         else { youtubeSheet = lounge }
                     } label: {
-                        Label("YouTube 設定", systemImage: "play.rectangle.fill")
+                        Label("youtube_settings", systemImage: "play.rectangle.fill")
                             .font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity, minHeight: 57)
                             .background(face, in: Capsule())
@@ -397,8 +401,8 @@ struct RemoteView: View {
                      background: state == .idle ? accent : .red)
             }
         }
-        .accessibilityLabel(state == .idle ? "語音搜尋" : isListening ? "結束語音搜尋" : "取消語音搜尋")
-        .accessibilityHint(state == .idle ? "將語音傳給電視助理，最長十秒" : "")
+        .accessibilityLabel(state == .idle ? String(localized: "voice_search") : isListening ? String(localized: "end_voice") : String(localized: "cancel_voice"))
+        .accessibilityHint(state == .idle ? String(localized: "voice_hint") : "")
         .accessibilityIdentifier("voice-search")
     }
 
@@ -412,7 +416,7 @@ struct RemoteView: View {
                     .frame(width: 50, height: 50)
                     .background(scheme == .dark ? Color.mint : accent, in: Circle())
             }
-            .accessibilityLabel(playing ? "暫停" : "播放")
+            .accessibilityLabel(playing ? String(localized: "pause") : String(localized: "play"))
             .accessibilityIdentifier("media-toggle")
             VStack(alignment: .leading, spacing: 3) {
                 if let title = remote.playback.title {
@@ -423,7 +427,7 @@ struct RemoteView: View {
                     PlaybackTimeline(position: position, playback: remote.playback)
                         .id("\(position.transport)/\(position.session)")
                 } else if remote.playback.title == nil {
-                    Text(playing ? "播放中" : "已暫停").font(.headline)
+                    Text(playing ? String(localized: "playing") : String(localized: "paused")).font(.headline)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -445,51 +449,51 @@ struct RemoteView: View {
     private var moreMenu: some View {
         Menu {
             if remote.online && !remote.standby && !hasPlayer && !remote.isSamsung {
-                Section("手動控制播放") {
-                    if !netflix { Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback) }
-                    Button("倒轉", systemImage: "backward.fill") { press(.rewind) }
-                    Button("快轉", systemImage: "forward.fill") { press(.fastForward) }
+                Section("manual_playback") {
+                    if !netflix { Button("play_pause", systemImage: "playpause.fill", action: togglePlayback) }
+                    Button("rewind", systemImage: "backward.fill") { press(.rewind) }
+                    Button("fast_forward", systemImage: "forward.fill") { press(.fastForward) }
                 }
             }
             if let lounge = remote.playback.youtube, youtubeInline {
                 if canLaunch {
-                    Button("切換到 Netflix", systemImage: "play.tv") { remote.launch("netflix://") }
+                    Button("switch_netflix", systemImage: "play.tv") { remote.launch("netflix://") }
                 }
-                Button("YouTube 設定", systemImage: "gearshape") { youtubeSheet = lounge }
+                Button("youtube_settings", systemImage: "gearshape") { youtubeSheet = lounge }
             }
             if youtubeInline && !remote.isSamsung {
-                Button("收起 YouTube 控制", systemImage: "rectangle.compress.vertical") {
+                Button("collapse_youtube", systemImage: "rectangle.compress.vertical") {
                     youtubeInline = false
                     remote.playback.youtube?.close()
                 }
             }
             if remote.watchID != nil {
-                Button("關閉手錶背景遙控", systemImage: "applewatch.slash") { remote.toggleWatch() }
+                Button("background_off", systemImage: "applewatch.slash") { remote.toggleWatch() }
             } else if remote.online && UIDevice.current.userInterfaceIdiom == .phone {
-                Button("手錶背景遙控", systemImage: "applewatch") { offerWatch() }
+                Button("background_control", systemImage: "applewatch") { offerWatch() }
             }
             if remote.quickEnabled {
-                Button("結束鎖定畫面遙控", systemImage: "lock.slash") { remote.toggleQuick() }
+                Button("lock_off", systemImage: "lock.slash") { remote.toggleQuick() }
             } else if remote.online && !remote.standby && !remote.isSamsung {
-                Button("鎖定畫面遙控", systemImage: "lock.rectangle") { quickHelp = true }
+                Button("lock_remote", systemImage: "lock.rectangle") { quickHelp = true }
             }
             if remote.online && !remote.standby {
                 if !remote.control.features.contains(.power) {
-                    Text("電視未提供電源控制")
+                    Text("no_power")
                 }
-                Section("需電視支援網路按鍵或 HDMI-CEC") {
-                    Button("切換輸入來源", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input) }
+                Section("input_requires") {
+                    Button("switch_input", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input) }
                 }
             }
             Section {
                 HelpLinks.support
                 HelpLinks.privacy
-                Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
+                Button("report_issue", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
             }
         } label: {
             icon("ellipsis")
         }
-        .accessibilityLabel("更多")
+        .accessibilityLabel("more")
         .accessibilityIdentifier("more")
     }
 
@@ -525,7 +529,7 @@ struct RemoteView: View {
             .background(face, in: Capsule())
         }
         .accessibilityLabel(name)
-        .accessibilityValue(current ? "目前使用中" : "")
+        .accessibilityValue(current ? String(localized: "active") : "")
         .disabled(current)
     }
 }
@@ -581,9 +585,9 @@ struct VolumePanel: View {
     private var tracking: Bool { drag != nil && axis != .vertical }
     private var tint: Color { dark ? Color(red: 0.35, green: 0.92, blue: 0.82) : accent }
     private var levelText: String {
-        if muted { return "靜音" }
-        if let level = control.volumeLevel, let max = control.volumeMax { return "音量 \(level)，最高 \(max)" }
-        return "音量未知"
+        if muted { return String(localized: "mute") }
+        if let level = control.volumeLevel, let max = control.volumeMax { return String(format: String(localized: "volume_level"), String(level), String(max)) }
+        return String(localized: "unknown_volume")
     }
 
     var body: some View {
@@ -597,23 +601,23 @@ struct VolumePanel: View {
                         .background(muted ? Color(red: 0.65, green: 0.18, blue: 0.21) : .clear, in: Circle())
                         .contentShape(Circle())
                 }
-                .accessibilityLabel(muted ? "取消靜音" : "靜音")
+                .accessibilityLabel(muted ? String(localized: "unmute") : String(localized: "mute"))
                 .accessibilityValue(levelText)
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     if !muted, let level = control.volumeLevel, let maximum = control.volumeMax {
-                        if remote.isSamsung { Text("電視").font(.subheadline.weight(.medium)) }
+                        if remote.isSamsung { Text("tv").font(.subheadline.weight(.medium)) }
                         Text(String(level)).font(.system(size: 25, weight: .semibold))
                         Text("/ \(String(maximum))").font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
                     } else {
-                        Text(muted ? "靜音" : remote.isSamsung ? "電視音量" : "音量").font(.headline)
+                        Text(muted ? String(localized: "mute") : remote.isSamsung ? String(localized: "tv_volume") : String(localized: "volume")).font(.headline)
                     }
                 }
                 .foregroundStyle(tracking ? tint : Color.primary)
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                 .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                step(.quieter, "minus", "降低音量")
-                step(.louder, "plus", "提高音量")
+                step(.quieter, "minus", String(localized: "quieter"))
+                step(.louder, "plus", String(localized: "louder"))
             }
             GeometryReader { rect in
                 let width = rect.size.width
@@ -644,7 +648,7 @@ struct VolumePanel: View {
             .frame(height: 58)
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("volume-slider")
-            .accessibilityLabel("音量")
+            .accessibilityLabel("volume")
             .accessibilityValue(levelText)
             .accessibilityAdjustableAction { direction in
                 switch direction {
@@ -760,7 +764,7 @@ struct VolumePanel: View {
                         .offset(x: min(max(8, progress), max(8, width - 8)) - 3.5)
                 }
             } else {
-                Label("左右滑動調整音量", systemImage: "arrow.left.and.right")
+                Label("swipe_volume", systemImage: "arrow.left.and.right")
                     .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
         }
@@ -841,13 +845,14 @@ private struct DirectionPad: View {
                 [.white, face], startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.13), radius: 8, y: 6)
                 .overlay(Circle().stroke(.white.opacity(0.24), lineWidth: 1))
-            arrow(.up, "上", "chevron.up").offset(y: -size * 0.35)
-            arrow(.right, "右", "chevron.right").offset(x: size * 0.35)
-            arrow(.down, "下", "chevron.down").offset(y: size * 0.35)
-            arrow(.left, "左", "chevron.left").offset(x: -size * 0.35)
+            arrow(.up, String(localized: "up"), "chevron.up").offset(y: -size * 0.35)
+            arrow(.right, String(localized: "right"), "chevron.right").offset(x: size * 0.35)
+            arrow(.down, String(localized: "down"), "chevron.down").offset(y: size * 0.35)
+            arrow(.left, String(localized: "left"), "chevron.left").offset(x: -size * 0.35)
             VStack(spacing: 4) {
                 Text("OK").font(.system(size: min(42, size * 0.098), weight: .semibold, design: .rounded))
-                Text("全區可滑").font(.system(size: min(18, max(12, size * 0.044)))).opacity(0.7)
+                Text("swipe").font(.system(size: min(18, max(12, size * 0.044))))
+                    .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 6).opacity(0.7)
             }
             .frame(width: centerSize, height: centerSize)
             .background(face, in: Circle())
@@ -1006,7 +1011,7 @@ private struct PlaybackTimeline: View {
                     if playback.seekTarget != nil { ProgressView().controlSize(.mini) }
                     Spacer()
                     if playback.seekFailed && preview == nil {
-                        Text("未確認跳轉").foregroundStyle(.secondary)
+                        Text("seek_pending").foregroundStyle(.secondary)
                     } else {
                         Text("−" + timestamp(position.duration - value)).foregroundStyle(.secondary)
                     }
@@ -1046,9 +1051,10 @@ private struct PlaybackTimeline: View {
         }
         .frame(height: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("影片進度")
+        .accessibilityLabel("position")
         .accessibilityValue(timestamp(value))
         .accessibilityIdentifier("cast-timeline")
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityAdjustableAction { direction in
             seek(value + (direction == .increment ? 10 : -10))
         }

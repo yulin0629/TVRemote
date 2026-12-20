@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "ਇਸ Wi-Fi ਜਾਂ hotspot 'ਤੇ Google TV ਅਤੇ Samsung TVs ਲੱਭੋ ਅਤੇ ਪੇਅਰ ਕਰੋ, ਰਿਮੋਟ ਹੁਕਮ ਭੇਜੋ ਅਤੇ ਜਿੱਥੇ ਸਮਰਥਿਤ ਹੋਵੇ ਪਲੇਬੈਕ ਸਿੰਕ ਕਰੋ।";
+"NSMicrophoneUsageDescription" = "ਵੌਇਸ ਖੋਜ ਤੁਹਾਡੀ ਆਵਾਜ਼ ਪੇਅਰ ਕੀਤੇ TV ਦੇ assistant ਨੂੰ ਭੇਜਦੀ ਹੈ। Google ਇਸਨੂੰ ਪ੍ਰਕਿਰਿਆ ਕਰ ਸਕਦਾ ਹੈ। ਇਹ ਐਪ ਰਿਕਾਰਡਿੰਗਾਂ ਸੇਵ ਨਹੀਂ ਕਰਦੀ।";

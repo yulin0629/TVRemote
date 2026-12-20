@@ -62,6 +62,7 @@ watch_test() {
 
 run_stage git_diff_check git diff --check HEAD
 run_stage python_compile python3 -X "pycache_prefix=$tmp/cache" -m compileall -q Tests
+run_stage localizations python3 Tests/check-localizations.py
 run_stage reports node --test Reports/worker.test.mjs
 TVREMOTE_IOS_DEVICE="${TVREMOTE_IOS_DEVICE:-iPhone 17}"
 TVREMOTE_IPAD_DEVICE="${TVREMOTE_IPAD_DEVICE:-iPad (A16)}"

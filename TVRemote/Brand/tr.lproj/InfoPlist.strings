@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Bu Wi-Fi veya hotspot üzerinde Google TV ve Samsung TV'leri bulun ve eşleştirin, desteklenen yerlerde uzaktan komutlar gönderin ve oynatmayı senkronize edin.";
+"NSMicrophoneUsageDescription" = "Sesli arama, eşleştirilmiş TV'nin asistanına sesinizi gönderir. Google bunu işleyebilir. Bu uygulama kayıtları kaydetmez.";

@@ -13,14 +13,14 @@ struct WatchRemoteView: View {
     private let slate = Color(red: 0.22, green: 0.24, blue: 0.26)
     private var tv: WatchTVSnapshot? { session.snapshot.tv }
     private var problem: String? {
-        if tv?.unavailable == true { return "電視沒有回應" }
+        if tv?.unavailable == true { return String(localized: "no_reply") }
         return switch session.delivery {
-        case .offline: "無法連接 iPhone"
-        case .rejected(.tvSessionUnavailable): "電視沒有回應"
-        case .rejected(.busy): "上一鍵仍在處理中"
-        case .rejected(.expired): "按鍵已逾時"
-        case .rejected(.staleSelection): "電視已切換"
-        case .rejected: "目前不支援這個按鍵"
+        case .offline: String(localized: "no_iphone")
+        case .rejected(.tvSessionUnavailable): String(localized: "no_reply")
+        case .rejected(.busy): String(localized: "busy")
+        case .rejected(.expired): String(localized: "expired")
+        case .rejected(.staleSelection): String(localized: "switched")
+        case .rejected: String(localized: "not_supported")
         default: nil
         }
     }
@@ -46,11 +46,13 @@ struct WatchRemoteView: View {
                 } else {
                     Spacer(minLength: 0)
                     pad(width: size.width, diameter: min(size.height - top - bottom - bar - 7, size.width * 0.72))
+                        .environment(\.layoutDirection, .leftToRight)
                     Spacer(minLength: 4)
                     if hasVolume {
                         volume(width: size.width * 0.855, height: bar)
+                            .environment(\.layoutDirection, .leftToRight)
                     } else {
-                        Text("電視未提供音量控制").font(.caption2).foregroundStyle(.secondary).frame(height: bar)
+                        Text("no_volume").font(.caption2).foregroundStyle(.secondary).frame(height: bar)
                     }
                     Color.clear.frame(height: bottom)
                 }
@@ -92,13 +94,13 @@ struct WatchRemoteView: View {
                         .frame(width: height, height: height).contentShape(Rectangle())
                 }
                 .disabled(session.busy || session.changingPower)
-                .accessibilityLabel("電源")
+                .accessibilityLabel("power")
             }
             Button { details.toggle() } label: {
                 HStack(spacing: 3) {
                     if details {
                         Image(systemName: "chevron.left")
-                        Text("遙控器")
+                        Text("remote")
                     } else {
                         Text(verbatim: shortName).lineLimit(1).minimumScaleFactor(0.76).allowsTightening(true)
                         if ready { Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(mint) }
@@ -109,8 +111,8 @@ struct WatchRemoteView: View {
                 .contentShape(Rectangle())
             }
             .disabled(!ready)
-            .accessibilityLabel(details ? "回到遙控器" : tv?.name ?? Brand.name)
-            .accessibilityValue(ready ? tv?.standby == true ? "待機中" : "可遙控" : "未連線")
+            .accessibilityLabel(details ? String(localized: "return_remote") : tv?.name ?? Brand.name)
+            .accessibilityValue(ready ? tv?.standby == true ? String(localized: "standby") : String(localized: "ready") : String(localized: "offline"))
         }
         .offset(y: max(0, (width - 164) * 0.12))
         .padding(.leading, width * (power ? 0.074 : 0.12))
@@ -120,20 +122,20 @@ struct WatchRemoteView: View {
 
     @ViewBuilder private var standby: some View {
         VStack(spacing: 6) {
-            Text("待機中").font(.footnote).foregroundStyle(.secondary)
+            Text("standby").font(.footnote).foregroundStyle(.secondary)
             if tv?.canWake != false {
                 Button { send(.wake) } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "power").font(.system(size: 33, weight: .semibold))
                             .frame(width: 74, height: 74).foregroundStyle(.black).background(mint, in: Circle())
-                        Text(session.changingPower ? "確認中…" : "開機").font(.headline)
+                        Text(session.changingPower ? String(localized: "checking") : String(localized: "turn_on")).font(.headline)
                     }
                 }
-                .accessibilityLabel("開機")
+                .accessibilityLabel("turn_on")
                 .disabled(session.busy || session.changingPower)
             } else {
-                Text("請用電視電源鍵開機").font(.headline).multilineTextAlignment(.center)
-                Button("重新連線") { session.start() }.foregroundStyle(mint).frame(minHeight: 38)
+                Text("use_button").font(.headline).multilineTextAlignment(.center)
+                Button("reconnect") { session.start() }.foregroundStyle(mint).frame(minHeight: 38)
             }
         }
     }
@@ -145,36 +147,36 @@ struct WatchRemoteView: View {
     }
 
     private var recoveryHint: String {
-        if problem != nil { return "檢查連線後再按一次。重試不會重送按鍵。" }
-        if session.phoneReachable { return "手機版「⋯」可啟用手錶背景遙控。" }
-        return "確認手機在附近，重開機後請先解鎖一次。"
+        if problem != nil { return String(localized: "retry_hint") }
+        if session.phoneReachable { return String(localized: "watch_hint") }
+        return String(localized: "iphone_hint")
     }
 
     @ViewBuilder private var information: some View {
         VStack(spacing: 6) {
             if ready, let tv {
                 Text(verbatim: tv.name).font(.headline).lineLimit(2).minimumScaleFactor(0.76)
-                Text(tv.standby ? "待機中" : tv.status == .online ? "已連線" : "透過 iPhone 遙控")
+                Text(tv.standby ? String(localized: "standby") : tv.status == .online ? String(localized: "connected") : String(localized: "via_iphone"))
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                 if !tv.capabilities.powerAvailable {
-                    Text("電視未提供電源控制").font(.caption2).foregroundStyle(.secondary)
+                    Text("no_power").font(.caption2).foregroundStyle(.secondary)
                 }
                 if tv.standby {
-                    Button("重新連線") { details = false; session.start() }.foregroundStyle(mint).frame(minHeight: 38)
+                    Button("reconnect") { details = false; session.start() }.foregroundStyle(mint).frame(minHeight: 38)
                 } else if tv.capabilities.inputAvailable {
                     Button { send(.input) } label: {
-                        Label("輸入來源", systemImage: "rectangle.portrait.and.arrow.forward")
+                        Label("input_source", systemImage: "rectangle.portrait.and.arrow.forward")
                             .font(.footnote).frame(maxWidth: .infinity, minHeight: 40).background(graphite, in: Capsule())
                     }
                 }
             } else {
                 Image(systemName: session.phoneReachable ? "tv" : "iphone.slash")
                     .font(.title2).foregroundStyle(.secondary)
-                Text(problem ?? (session.phoneReachable ? "請先連上電視" : "無法連接 iPhone"))
+                Text(problem ?? (session.phoneReachable ? String(localized: "connect_first") : String(localized: "no_iphone")))
                     .font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                 Text(recoveryHint)
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(3).minimumScaleFactor(0.8)
-                Button("重試") { session.start() }
+                Button("retry") { session.start() }
                     .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
                     .background(graphite, in: Capsule()).foregroundStyle(mint)
             }
@@ -183,9 +185,9 @@ struct WatchRemoteView: View {
 
     @ViewBuilder private func playback(_ size: CGFloat) -> some View {
         if let playing = tv?.playing {
-            symbol(playing ? .pause : .play, playing ? "pause.fill" : "play.fill", playing ? "暫停" : "播放", size)
+            symbol(playing ? .pause : .play, playing ? "pause.fill" : "play.fill", playing ? String(localized: "pause") : String(localized: "play"), size)
         } else {
-            symbol(.playPause, "playpause.fill", "播放／暫停", size)
+            symbol(.playPause, "playpause.fill", String(localized: "play_or_pause"), size)
         }
     }
 
@@ -196,24 +198,24 @@ struct WatchRemoteView: View {
             Circle().fill(LinearGradient(colors: [slate, graphite], startPoint: .top, endPoint: .bottom))
                 .overlay(Circle().strokeBorder(.white.opacity(0.10), lineWidth: 0.65))
                 .frame(width: diameter, height: diameter)
-            symbol(.direction(.up), "chevron.up", "上", step).offset(y: -step)
-            symbol(.direction(.left), "chevron.left", "左", step).offset(x: -step)
-            symbol(.direction(.right), "chevron.right", "右", step).offset(x: step)
-            symbol(.direction(.down), "chevron.down", "下", step).offset(y: step)
+            symbol(.direction(.up), "chevron.up", String(localized: "up"), step).offset(y: -step)
+            symbol(.direction(.left), "chevron.left", String(localized: "left"), step).offset(x: -step)
+            symbol(.direction(.right), "chevron.right", String(localized: "right"), step).offset(x: step)
+            symbol(.direction(.down), "chevron.down", String(localized: "down"), step).offset(y: step)
             Button { send(.ok) } label: {
                 Text("OK").font(.system(size: step * 0.43, weight: .bold, design: .rounded))
                     .foregroundStyle(.black)
                     .frame(width: step * 1.09, height: step * 1.09).background(mint, in: Circle()).contentShape(Circle())
             }.accessibilityLabel("OK")
-            symbol(.back, "arrow.uturn.left", "返回", step).offset(x: -side, y: -step * 1.08)
-            symbol(.home, "house.fill", "首頁", step).offset(x: side, y: -step * 1.08)
+            symbol(.back, "arrow.uturn.left", String(localized: "back"), step).offset(x: -side, y: -step * 1.08)
+            symbol(.home, "house.fill", String(localized: "home"), step).offset(x: side, y: -step * 1.08)
             if tv?.separatePlayback == true {
-                symbol(.play, "play.fill", "播放", step).offset(x: -side, y: step * 1.08)
-                symbol(.pause, "pause.fill", "暫停", step).offset(x: side, y: step * 1.08)
+                symbol(.play, "play.fill", String(localized: "play"), step).offset(x: -side, y: step * 1.08)
+                symbol(.pause, "pause.fill", String(localized: "pause"), step).offset(x: side, y: step * 1.08)
             } else if tv?.capabilities.values.contains(.playback) == true {
                 playback(step).offset(x: -side, y: step * 1.08)
                 if tv?.capabilities.inputAvailable == true {
-                    symbol(.input, "rectangle.portrait.and.arrow.forward", "輸入來源", step).offset(x: side, y: step * 1.08)
+                    symbol(.input, "rectangle.portrait.and.arrow.forward", String(localized: "input_source"), step).offset(x: side, y: step * 1.08)
                 }
             }
         }
@@ -230,7 +232,7 @@ struct WatchRemoteView: View {
     private func volume(width: CGFloat, height: CGFloat) -> some View {
         let muted = tv?.muted == true
         return HStack(spacing: 0) {
-            symbol(.volumeDown, "minus", "音量－", height)
+            symbol(.volumeDown, "minus", String(localized: "volume_minus"), height)
             Button { send(.mute) } label: {
                 HStack(spacing: 4) {
                     Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.1.fill")
@@ -244,9 +246,9 @@ struct WatchRemoteView: View {
                 .frame(maxWidth: .infinity, minHeight: height)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel(muted ? "取消靜音" : "靜音")
-            .accessibilityValue(tv?.volume.map { "音量 \($0)" } ?? "音量未知")
-            symbol(.volumeUp, "plus", "音量＋", height)
+            .accessibilityLabel(muted ? String(localized: "unmute") : String(localized: "mute"))
+            .accessibilityValue(tv?.volume.map { String(format: String(localized: "watch_volume"), String($0)) } ?? String(localized: "unknown_volume"))
+            symbol(.volumeUp, "plus", String(localized: "volume_plus"), height)
         }
         .frame(width: width, height: height).background(graphite, in: Capsule())
         .overlay(alignment: .top) {

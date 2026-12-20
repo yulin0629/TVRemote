@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "ఈ Wi-Fi లేదా హాట్‌స్పాట్‌లో Google TV మరియు Samsung TVsను కనుగొని జత చేయండి, రిమోట్ ఆదేశాలు పంపండి, మద్దతు ఉన్న చోట ప్లేబ్యాక్‌ను సమకాలీకరించండి.";
+"NSMicrophoneUsageDescription" = "వాయిస్ శోధన మీ వాయిస్‌ను జత చేసిన TV అసిస్టెంట్‌కు పంపుతుంది. Google దాన్ని ప్రాసెస్ చేయవచ్చు. ఈ యాప్ రికార్డింగులను సేవ్ చేయదు.";

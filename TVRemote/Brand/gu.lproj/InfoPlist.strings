@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "આ Wi-Fi અથવા hotspot પર Google TV અને Samsung TVs શોધો અને જોડો, રીમોટ આદેશ મોકલો અને જ્યાં સમર્થિત હોય ત્યાં પ્લેબેક સિંક કરો.";
+"NSMicrophoneUsageDescription" = "વૉઇસ શોધ તમારો અવાજ જોડાયેલ TV ના સહાયકને મોકલે છે. Google તેને પ્રક્રિયા કરી શકે છે. આ એપ રેકોર્ડિંગ્સ સાચવતી નથી.";

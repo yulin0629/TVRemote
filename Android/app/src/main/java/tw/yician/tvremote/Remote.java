@@ -63,8 +63,9 @@ final class Remote {
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService writer = Executors.newSingleThreadExecutor();
   private final BlockingQueue<String> codes = new ArrayBlockingQueue<>(1);
-  volatile boolean online, asking, closed, listening, pending;
-  volatile String status = "連線中", app = "";
+  volatile boolean online, asking, closed, listening, pending, identityChanged;
+  volatile int status = R.string.connecting;
+  volatile String app = "";
   volatile int features, level = -1, max = -1, muted = -1;
   private final Keyboard keyboard = new Keyboard();
   private volatile SSLSocket socket;
@@ -124,9 +125,19 @@ final class Remote {
     main.post(() -> ui.refresh(this));
   }
 
-  private void state(String message) {
+  private void state(int message) {
     status = message;
-    log.add(message);
+    // The diagnostic vocabulary on the wire is independent of UI resources.
+    if (message == R.string.samsung_approval) log.add(Events.SAMSUNG_APPROVAL);
+    else if (message == R.string.paired_connecting) log.add("配對成功，正在連線");
+    else if (message == R.string.requesting_pairing) log.add("要求配對中");
+    else if (message == R.string.enter_pairing_code) log.add("請輸入電視上的 6 碼");
+    else if (message == R.string.code_mismatch) log.add("配對碼不符，請重新輸入");
+    else if (message == R.string.send_failed) log.add("傳送失敗，請重新連線");
+    else if (message == R.string.connected) log.add("已連線");
+    else if (message == R.string.rejected) log.add("電視拒絕操作");
+    else if (message != R.string.voice_timeout && message != R.string.voice_failed
+        && message != R.string.mic_unavailable) log.add("連線或配對發生錯誤");
     notifyUI();
   }
 
@@ -139,7 +150,7 @@ final class Remote {
     String temp = null;
     try {
       if (saved == null || pin == null || renew) {
-        state("要求配對中");
+        state(R.string.requesting_pairing);
         identity = new Identity(null, null);
         temp = identity.alias;
         connect(6467);
@@ -153,7 +164,7 @@ final class Remote {
         saved = temp;
         temp = null;
         socket.close();
-        state("配對成功，正在連線");
+        state(R.string.paired_connecting);
       }
       identity = new Identity(saved, pin);
       connect(tv.port);
@@ -162,11 +173,12 @@ final class Remote {
         if (!closed) handle(msg);
       }
     } catch (Exception e) {
+      identityChanged = identity != null && identity.changed;
       if (!closed)
         fail(
-            identity != null && identity.changed
-                ? "電視身分變更，請確認後重新配對"
-                : (asking || temp != null ? "配對失敗，請確認電視有顯示配對碼" : "連線中斷，請檢查 Wi-Fi 或重新配對"));
+            identityChanged
+                ? R.string.changed_tv
+                : (asking || temp != null ? R.string.pairing_failed : R.string.lost_connection));
     } finally {
       Identity.discard(temp);
     }
@@ -192,25 +204,26 @@ final class Remote {
                   remember(sealed);
                 }
 
-                public void failed(String reason) {
+                public void failed(int reason) {
                   fail(reason);
                 }
               });
       synchronized (this) {
         if (closed) return;
         samsung = client;
-        if (renew || !library.hasPairing(tv)) state(Events.SAMSUNG_APPROVAL);
+        if (renew || !library.hasPairing(tv)) state(R.string.samsung_approval);
         client.connect();
       }
       main.postDelayed(
           () -> {
-            if (!closed && !online) fail("三星電視連線逾時，請重新配對");
+            if (!closed && !online) fail(R.string.samsung_timeout);
           },
           60000);
     } catch (java.security.cert.CertificateException e) {
-      fail("電視身分變更，請確認後重新配對");
+      identityChanged = true;
+      fail(R.string.changed_tv);
     } catch (Exception e) {
-      fail("請確認三星電視支援加密遙控及 IP 位址正確");
+      fail(R.string.samsung_check);
     }
   }
 
@@ -238,7 +251,7 @@ final class Remote {
     exchange(Wire.pair(20, cat(mode, num(3, 1))), 20);
     exchange(Wire.pair(30, cat(mode, num(2, 1))), 31);
     asking = true;
-    state("請輸入電視上的 6 碼");
+    state(R.string.enter_pairing_code);
     for (int t = 0; t < 120 && !closed; t++) {
       String code = codes.poll(1, TimeUnit.SECONDS);
       if (code == null) continue;
@@ -249,7 +262,7 @@ final class Remote {
               (RSAPublicKey) identity.peer.getPublicKey(),
               code);
       if (digest == null) {
-        state("配對碼不符，請重新輸入");
+        state(R.string.code_mismatch);
         continue;
       }
       exchange(digest, 41);
@@ -279,7 +292,7 @@ final class Remote {
               write(data);
               if (action != null) log.add("手機已送出 · " + action);
             } catch (IOException e) {
-              fail("傳送失敗，請重新連線");
+              fail(R.string.send_failed);
             }
           });
     } catch (RejectedExecutionException ignored) {
@@ -290,7 +303,7 @@ final class Remote {
     if (m.has(1)) {
       features = m.child(1).get(1) & 623;
       if ((features & 2) == 0) {
-        fail("不支援遙控按鍵");
+        fail(R.string.no_remote);
         return;
       }
       byte[] device = cat(num(3, 1), text(4, "1"), text(5, "atvremote"), text(6, "1.0.0"));
@@ -299,7 +312,7 @@ final class Remote {
     }
     if (m.has(2)) send(bytes(2, num(1, features)), null);
     if (m.has(8)) send(bytes(9, num(1, m.child(8).get(1))), null);
-    if (m.has(3)) state("電視拒絕操作");
+    if (m.has(3)) state(R.string.rejected);
     keyboard.receive(m);
     if (m.has(20)) {
       Msg info = m.child(20).child(1);
@@ -360,7 +373,7 @@ final class Remote {
         samsung.press(code);
         log.add("手機已送出 · " + label);
       } catch (Exception e) {
-        fail("傳送失敗，請重新連線");
+        fail(R.string.send_failed);
       }
       return;
     }
@@ -382,7 +395,7 @@ final class Remote {
   void requestVoice() {
     if (!online || closed || pending || listening || voiceId != -1 || (features & 8) == 0) return;
     int generation = ++requestGeneration;
-    status = "已連線";
+    status = R.string.connected;
     pending = true;
     notifyUI();
     send(key(84), null);
@@ -390,7 +403,7 @@ final class Remote {
         () -> {
           if (generation == requestGeneration && pending) {
             pending = false;
-            state("語音助理未回應");
+            state(R.string.voice_timeout);
           }
         },
         5000);
@@ -449,9 +462,9 @@ final class Remote {
                   if (i < 3 && !acknowledged) send(silence, null);
                 }
                 if (acknowledged) waitVoice(3000, false);
-                else if (!closed && !cancelled) state("語音未確認，請再試一次");
+                else if (!closed && !cancelled) state(R.string.voice_failed);
               } catch (Exception e) {
-                if (!closed) state("麥克風無法使用");
+                if (!closed) state(R.string.mic_unavailable);
               } finally {
                 if (mic != null) mic.release();
                 if (!closed) send(bytes(32, header), null);
@@ -495,10 +508,10 @@ final class Remote {
       online = true;
       main.post(() -> ui.connected(this));
     }
-    state("已連線");
+    state(R.string.connected);
   }
 
-  private void fail(String message) {
+  private void fail(int message) {
     if (!closed) {
       close();
       state(message);

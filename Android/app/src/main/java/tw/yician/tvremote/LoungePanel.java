@@ -46,11 +46,11 @@ final class LoungePanel implements Lounge.Listener {
   public void failed() {
     if (visible()) {
       controls.removeAllViews();
-      message.setText("YouTube 連線中斷，請關閉後重試。");
+      message.setText(R.string.youtube_lost);
     }
     if (ui.direct() && ui.online() && ui.remote.cast == cast) {
       ui.setDirect(false);
-      ui.toast("YouTube 連線中斷，已收起操作列。");
+      ui.toast(ui.getString(R.string.youtube_hidden));
     }
   }
 
@@ -61,7 +61,7 @@ final class LoungePanel implements Lounge.Listener {
   void open() {
     if (box != null || !attachedTo(cast)) return;
     LinearLayout list = ui.row(true);
-    message = ui.label("正在連接 YouTube…", 15, ui.sub, false);
+    message = ui.label(ui.getString(R.string.youtube_connecting), 15, ui.sub, false);
     message.setSingleLine(false);
     list.addView(message);
     controls = ui.row(true);
@@ -70,11 +70,11 @@ final class LoungePanel implements Lounge.Listener {
     ScrollView scroll = new ScrollView(ui);
     scroll.addView(list);
     AlertDialog.Builder builder =
-        ui.dialog().setTitle("YouTube 設定").setView(scroll).setNegativeButton("關閉", null);
+        ui.dialog().setTitle(R.string.youtube_settings).setView(scroll).setNegativeButton(R.string.close, null);
     if (!ui.direct()) {
-      builder.setNeutralButton("直接顯示", (d, i) -> ui.setDirect(true));
+      builder.setNeutralButton(R.string.show_controls, (d, i) -> ui.setDirect(true));
       TextView hint =
-          ui.label("直接顯示會在使用遙控器且 YouTube 播放時自動連線到 YouTube。可從「更多」收起。", 13, ui.sub, false);
+          ui.label(ui.getString(R.string.direct_info), 13, ui.sub, false);
       hint.setSingleLine(false);
       list.addView(hint, 0);
     }
@@ -94,7 +94,7 @@ final class LoungePanel implements Lounge.Listener {
     main.postDelayed(
         () -> {
           if (!session.closed && !session.failed && visible() && session.video.isEmpty())
-            message.setText("尚未收到影片資訊，請先在電視播放影片。");
+            message.setText(R.string.start_video);
         },
         12000);
   }
@@ -102,11 +102,11 @@ final class LoungePanel implements Lounge.Listener {
   private void command(String cmd, String... pairs) {
     if (!session.command(cmd, pairs)) return;
     if (visible()) {
-      message.setText("等待電視回報…");
+      message.setText(R.string.waiting);
       main.postDelayed(
           () -> {
-            if (!session.closed && visible() && "等待電視回報…".contentEquals(message.getText()))
-              message.setText("電視尚未確認變更，請檢查播放畫面。");
+            if (!session.closed && visible() && ui.getString(R.string.waiting).contentEquals(message.getText()))
+              message.setText(R.string.change_pending);
           },
           6000);
     }
@@ -140,7 +140,7 @@ final class LoungePanel implements Lounge.Listener {
     String current = session.video;
     String[] rates = {"0.5", "0.75", "1", "1.25", "1.5", "1.75", "2"};
     ui.dialog()
-        .setTitle("播放速度")
+        .setTitle(R.string.speed)
         .setItems(
             rates,
             (d, i) -> {
@@ -166,9 +166,9 @@ final class LoungePanel implements Lounge.Listener {
     ui.subtitle.setVisibility(cc ? android.view.View.VISIBLE : android.view.View.GONE);
     if (cc) {
       boolean on = !session.captions.isEmpty();
-      ui.subtitle.setText(on ? "✓ 字幕" : "字幕");
+      ui.subtitle.setText(on ? "✓ " + ui.getString(R.string.captions) : ui.getString(R.string.captions));
       ui.subtitle.setTextColor(on ? ui.accent : ui.ink);
-      ui.subtitle.setContentDescription(on ? "關閉字幕" : "開啟字幕");
+      ui.subtitle.setContentDescription(on ? ui.getString(R.string.captions_off) : ui.getString(R.string.captions_on));
       ui.subtitle.setOnClickListener(v -> toggleSubtitles());
     }
     boolean canChange = session.speed > 0;
@@ -179,7 +179,7 @@ final class LoungePanel implements Lounge.Listener {
       ui.speed.setText(label + "×");
       ui.speed.setOnClickListener(v -> chooseSpeed());
     }
-    ui.queue.setText(session.playlist.length == 0 ? "待播清單" : "待播 " + session.playlist.length);
+    ui.queue.setText(session.playlist.length == 0 ? ui.getString(R.string.queue) : ui.getString(R.string.queued, Integer.toString(session.playlist.length)));
     ui.queue.setOnClickListener(v -> open());
     return true;
   }
@@ -187,24 +187,24 @@ final class LoungePanel implements Lounge.Listener {
   private void render() {
     controls.removeAllViews();
     if (session.video.isEmpty()) {
-      message.setText("等待電視回報影片資訊…");
+      message.setText(R.string.waiting_video);
       return;
     }
-    message.setText(session.quality.isEmpty() ? "播放設定" : "目前畫質 · " + session.quality);
-    if (session.speed > 0) option("播放速度 · " + session.speed + "×", this::chooseSpeed);
-    if (session.canToggleSubtitles()) option(session.captions.isEmpty() ? "開啟字幕" : "關閉字幕", this::toggleSubtitles);
+    message.setText(session.quality.isEmpty() ? ui.getString(R.string.playback_settings) : ui.getString(R.string.quality) + " · " + session.quality);
+    if (session.speed > 0) option(ui.getString(R.string.speed) + " · " + session.speed + "×", this::chooseSpeed);
+    if (session.canToggleSubtitles()) option(session.captions.isEmpty() ? ui.getString(R.string.captions_on) : ui.getString(R.string.captions_off), this::toggleSubtitles);
     if (session.auto != null)
       option(
-          session.auto ? "關閉自動播放" : "開啟自動播放",
+          session.auto ? ui.getString(R.string.autoplay_off) : ui.getString(R.string.autoplay_on),
           () -> command("setAutoplayMode", "autoplayMode", session.auto ? "DISABLED" : "ENABLED"));
-    if (link == null) link = ui.input("貼上 YouTube 連結");
+    if (link == null) link = ui.input(ui.getString(R.string.paste_link));
     controls.addView(link, -1, -2);
     option(
-        "加入待播清單",
+        ui.getString(R.string.add_queue),
         () -> {
           String add = videoId(link.getText().toString());
           if (add.isEmpty() || add.equals(session.video) || Arrays.asList(session.playlist).contains(add)) {
-            link.setError("請輸入不重複的影片連結");
+            link.setError(ui.getString(R.string.unique_link));
             return;
           }
           command("addVideo", "videoId", add);
@@ -215,7 +215,7 @@ final class LoungePanel implements Lounge.Listener {
       if (Lounge.valid(item)
           && !item.equals(session.video)
           && Collections.frequency(Arrays.asList(session.playlist), item) == 1)
-        option("移除第 " + (i + 1) + " 部 · " + item, () -> command("removeVideo", "videoId", item));
+        option(ui.getString(R.string.remove_item, Integer.toString(i + 1), item), () -> command("removeVideo", "videoId", item));
     }
   }
 }

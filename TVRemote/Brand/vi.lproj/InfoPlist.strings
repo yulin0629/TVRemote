@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Tìm và ghép đôi Google TV và Samsung TV trên Wi-Fi hoặc điểm truy cập này, gửi lệnh điều khiển từ xa và đồng bộ phát lại khi được hỗ trợ.";
+"NSMicrophoneUsageDescription" = "Tìm kiếm bằng giọng nói sẽ gửi giọng nói của bạn đến trợ lý của TV đã ghép đôi. Google có thể xử lý dữ liệu này. Ứng dụng này không lưu bản ghi.";

@@ -21,8 +21,8 @@ SWIFT = [
      "ContextTests/testSwipeTurnsAndStopsWithoutExtraSelection", 'XCTAssertEqual failed: ("1") is not equal to ("0")'),
     ("oldCapture", "VoiceSearch", "self.generation == token, self.state", "self.state",
      "ProtocolTests/testVoiceRetryIgnoresCancelledCapture", "STALE_AUDIO"),
-    ("earlyStart", "Wire", "message.fields[40] != nil && features.contains(.keys)",
-     "message.fields[40] != nil", "ProtocolTests/testControlOrdering", "CONTROL_ORDER"),
+    ("earlyStart", "Wire", "if let report = try message.child(40), features.contains(.keys) {",
+     "if let report = try message.child(40) {", "ProtocolTests/testControlOrdering", "CONTROL_ORDER"),
 ]
 ANDROID = [
     ("action", "Wire", "num(1, code), num(2, 3)", "num(1, code), num(2, 1)", "KEY_ACTION"),
@@ -91,14 +91,15 @@ def check(platform, cases):
             for name in ("tests", "app/src"):
                 shutil.copytree(ROOT / "Android" / name, work / name)
             source, suffix = work / "app/src/main/java/tw/yician/tvremote", ".java"
+        for name, file, old, *_ in cases:
+            if (source / (file + suffix)).read_text().count(old) != 1:
+                raise RuntimeError(f"{name}: expected one mutation site in {file}")
         platform(work, None)
         print(platform.__name__, "baseline passed", flush=True)
         for case in cases:
             name, file, old, new = case[:4]
             path = source / (file + suffix)
             original = path.read_text()
-            if original.count(old) != 1:
-                raise RuntimeError(f"{name}: expected one mutation site in {file}")
             path.write_text(original.replace(old, new))
             platform(work, case)
             path.write_text(original)

@@ -87,7 +87,7 @@ final class Remote {
                 watchID = tv.id
                 watchSelection = UUID()
             }
-        } catch { self.error = "無法變更手錶遙控權限，請解鎖 iPhone 後重試。" }
+        } catch { self.error = String(localized: "watch_grant") }
     }
 
     private func endWatchAccess() throws {
@@ -98,7 +98,7 @@ final class Remote {
 
     func disconnectManually() {
         do { try endWatchAccess() }
-        catch { self.error = "未能關閉手錶遙控，請解鎖後重試。"; return }
+        catch { self.error = String(localized: "watch_stop"); return }
         disconnect()
     }
 
@@ -123,17 +123,18 @@ final class Remote {
         guard library.known.contains(where: { $0.id == tv.id }) else { return }
         if watchID == tv.id {
             do { try endWatchAccess() }
-            catch { self.error = "未能清除手錶授權，請解鎖後重試。"; return }
+            catch { self.error = String(localized: "watch_clear"); return }
         }
         if selected?.id == tv.id {
             disconnect()
             selected = nil
         }
+        endRecovery()
         do {
             try devices.forget(tv)
             error = nil
         } catch {
-            self.error = "未能清除所有配對資料。請解鎖後再試一次。"
+            self.error = String(localized: "unlock_clear")
         }
     }
 
@@ -213,15 +214,31 @@ final class Remote {
     private var identity: RemoteIdentity?
     private var handshake = PairingHandshake()
     private var reconnectWhenActive = false
+    private var automatic = false
+    @ObservationIgnored private var recovery: Task<Void, Never>?
+    @ObservationIgnored private var search: Task<Void, Never>?
+    private(set) var searching = false
 
     private var powerTask: Task<Void, Never>?
     var powerBusy: Bool { powerTask != nil }
     var standby: Bool { control.powerOn == false && control.features.contains(.power) }
     var online: Bool { state == .online }
-    var busy: Bool { state != .offline && !online }
+    var busy: Bool { state != .offline && !online && !automatic }
     var status: String {
-        if powerBusy { return "確認電源狀態中…" }
-        if standby { return "待機中" }
+        if powerBusy { return String(localized: "checking_power") }
+        if standby { return String(localized: "standby") }
+        switch state {
+        case .offline: return String(localized: "offline")
+        case .connecting: return String(localized: "connecting")
+        case .pairing: return isSamsung ? String(localized: "samsung_approval") : String(localized: "getting_code")
+        case .code: return String(localized: "awaiting_code")
+        case .verifying: return String(localized: "verifying")
+        case .online: return String(localized: "connected")
+        }
+    }
+
+    // Diagnostics accepts these exact states, regardless of the UI language.
+    var reportStatus: String {
         switch state {
         case .offline: return "未連線"
         case .connecting: return "連線中"
@@ -233,27 +250,84 @@ final class Remote {
     }
 
     func resume() {
+        guard inBackground else { return }
         inBackground = false
         watchID = (try? WatchGrant.read())?.tv.id
         devices.refreshQuick()
         discovery.start()
-        guard state == .offline, reconnectWhenActive || selected == nil else { return }
-        reconnectWhenActive = false
-        devices.restoreAfterDiscovery(discovery, watchID: watchID) { [weak self] tv in
-            guard let self, self.state == .offline else { return }
-            self.connect(tv, savedOnly: true)
+        // Bonjour runs throughout the foreground. Start the extra Samsung
+        // lookup on first use, or if a saved receiver is slow to answer.
+        if library.known.isEmpty { searchNearby() }
+        guard state == .offline, reconnectWhenActive || selected == nil,
+              let last = library.known.first else { return }
+        // A failed connection can retire the Lock Screen grant. Retain its room for this attempt.
+        guard watchID == nil || watchID == last.id, devices.quickID == nil || devices.quickID == last.id else { return }
+        let allowSwitch = watchID == nil && devices.quickID == nil
+        connect(last, savedOnly: true)
+        guard state == .connecting else { return }
+        automatic = true
+        recovery = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+            self?.searchNearby()
+            // The old discovery window only applies to fallback, never the first connection.
+            do { try await Task.sleep(for: .milliseconds(850)) } catch { return }
+            guard let self, self.automatic, !self.inBackground else { return }
+            self.discovery.onTVChange = { [weak self] in self?.recover(last, allowSwitch: allowSwitch) }
+            self.recover(last, allowSwitch: allowSwitch)
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            // A slow automatic connection should not lock the device picker.
+            self.discovery.onTVChange = nil
+            self.recovery = nil
+            if self.state == .offline { self.automatic = false }
         }
+    }
+
+    func searchNearby(refresh: Bool = false) {
+        guard !inBackground else { return }
+        if refresh {
+            search?.cancel()
+            discovery.start()
+        } else if search != nil { return }
+        searching = true
+        search = Task { [weak self] in
+            async let minimum: Void = Task.sleep(for: .seconds(2))
+            await SamsungSearch.search { @MainActor [weak self] tv in
+                guard !Task.isCancelled else { return }
+                self?.discovery.addSamsung(tv)
+            }
+            try? await minimum
+            guard !Task.isCancelled else { return }
+            self?.searching = false
+            self?.search = nil
+        }
+    }
+
+    private func recover(_ last: Television, allowSwitch: Bool) {
+        guard automatic, state == .connecting || state == .offline,
+              let tv = library.recovery(for: last, nearby: discovery.devices,
+                                        allowSwitch: allowSwitch && watchID == nil && devices.quickID == nil) else { return }
+        connect(tv, savedOnly: true)
+    }
+
+    private func endRecovery() {
+        automatic = false
+        discovery.onTVChange = nil
+        recovery?.cancel()
+        recovery = nil
     }
 
     func suspend() {
         inBackground = true
+        search?.cancel()
+        search = nil
+        searching = false
         discovery.stop()
-        let retry = reconnectWhenActive || online || state == .connecting || devices.restoring
+        let retry = reconnectWhenActive || online || state == .connecting
         disconnect()
         reconnectWhenActive = retry
     }
 
-    func disconnect(_ reason: String? = nil) {
+    func disconnect(_ reason: String? = nil, unreachable: Bool = false) {
         // Remember a failed saved connection, but respect manual disconnects and pairing cancellations.
         reconnectWhenActive = reason != nil && (online || state == .connecting)
             && library.known.contains { $0.id == selected?.id }
@@ -261,7 +335,7 @@ final class Remote {
         if reason != nil { diagnostics.record(.connectionError) }
         stopDrift()
         timing = RemoteTiming()
-        devices.cancelRestore()
+        if !unreachable || recovery == nil { endRecovery() }
         powerTask?.cancel()
         powerTask = nil
         pairingTask?.cancel()
@@ -291,14 +365,16 @@ final class Remote {
             connect(tv)
             return
         }
-        connect(library.replacement(for: saved, nearby: discovery.devices) ?? saved, savedOnly: true)
+        let target = library.available(discovery.devices).first { $0.id == saved.id }
+            ?? library.replacement(for: saved, nearby: discovery.devices) ?? saved
+        connect(target, savedOnly: true)
     }
 
     func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
         disconnect()
         if let watchID, watchID != tv.id || pairAgain {
             do { try endWatchAccess() }
-            catch { self.error = "未能關閉手錶遙控，請解鎖後重試。"; return }
+            catch { self.error = String(localized: "watch_stop"); return }
         }
         if let quickID = devices.quickID, quickID != tv.id || pairAgain {
             do { try devices.stopQuick() }
@@ -340,7 +416,7 @@ final class Remote {
                 // A Samsung closes its socket on sleep. Let the pending
                 // read-back decide between standby and a connection failure.
                 guard let self, !self.powerBusy else { return }
-                self.disconnect(reason)
+                self.disconnect(reason, unreachable: self.samsung?.unreachable == true)
             }
             client.sent = { [weak self] key, success in
                 self?.diagnostics.record(success ? .sent(key) : .sendFailed)
@@ -372,7 +448,9 @@ final class Remote {
     private func open(_ tv: Television, _ credentials: RemoteIdentity, pairing: Bool) throws {
         let connection = try Channel(tv: tv, pairing: pairing, identity: credentials)
         channel = connection
-        connection.onFailure = { [weak self] in self?.disconnect($0) }
+        connection.onFailure = { [weak self, weak connection] reason in
+            self?.disconnect(reason, unreachable: connection?.unreachable == true)
+        }
         if pairing {
             identity = credentials
             connection.onReady = { [weak self] peer in
@@ -387,7 +465,7 @@ final class Remote {
                 if message.fields[3] != nil {
                     self.voice.stop()
                     self.diagnostics.record(.rejected)
-                    self.error = "電視未接受此操作。"
+                    self.error = String(localized: "command_declined")
                     return
                 }
                 let previous = self.control.appPackage
@@ -426,6 +504,7 @@ final class Remote {
 
     private func connected(_ tv: Television) {
         timeout?.cancel()
+        endRecovery()
         state = .online
         if !tv.samsung { updateCast() }
         do {
@@ -439,7 +518,7 @@ final class Remote {
         timeout?.cancel()
         let timer = DispatchWorkItem { [weak self] in
             self?.diagnostics.record(.timeout)
-            self?.disconnect("等待電視回應逾時，請確認裝置在同一個 Wi-Fi 後重試。")
+            self?.disconnect(String(localized: "connection_timeout"))
         }
         timeout = timer
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: timer)
@@ -525,7 +604,7 @@ final class Remote {
                 // Never retry a toggle. RemoteStart is the only power feedback.
                 try? await Task.sleep(for: .milliseconds(850))
                 if !Task.isCancelled, self.standby == (key == .wake) {
-                    self.error = "尚未收到電源狀態，請確認電視畫面。"
+                    self.error = String(localized: "missing_power")
                 }
             }
         }
@@ -556,12 +635,12 @@ final class Remote {
             }
             try Task.checkCancellation()
             if key == .wake {
-                error = "無法確認開機。請檢查電視的「透過行動裝置開機」設定。"
+                error = String(localized: "wake_failed")
             } else {
-                disconnect("無法確認電源狀態，請檢查電視後重連。")
+                disconnect(String(localized: "power_unknown"))
             }
         } catch {
-            if !Task.isCancelled { disconnect("電視未回應或身分變更，請重新連線。") }
+            if !Task.isCancelled { disconnect(String(localized: "new_identity")) }
         }
     }
 

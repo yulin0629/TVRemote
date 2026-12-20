@@ -25,12 +25,12 @@ final class DevicePicker {
     name.setText(library.alias(tv));
     name.selectAll();
     ui.dialog()
-        .setTitle("重新命名")
+        .setTitle(R.string.rename)
         .setMessage(tv.name)
         .setView(name)
-        .setNegativeButton("取消", null)
+        .setNegativeButton(R.string.cancel, null)
         .setPositiveButton(
-            "儲存",
+            ui.getString(R.string.save),
             (d, i) -> {
               String label = name.getText().toString().trim();
               library.rename(tv, label);
@@ -41,10 +41,10 @@ final class DevicePicker {
 
   private void confirmForget(Remote.TV tv) {
     ui.dialog()
-        .setTitle("忘記此裝置？")
-        .setMessage("將從本機移除「" + library.room(tv) + "」的配對資料和自訂名稱。下次連線需重新配對。")
-        .setNegativeButton("取消", null)
-        .setPositiveButton("忘記", (dialog, which) -> ui.forget(tv))
+        .setTitle(R.string.forget_question)
+        .setMessage(ui.getString(R.string.forget_body, library.room(tv)))
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.forget, (dialog, which) -> ui.forget(tv))
         .show();
   }
 
@@ -56,19 +56,19 @@ final class DevicePicker {
     if (remote != null) {
       Remote.TV tv = discovery.found.getOrDefault(remote.tv.key(), remote.tv);
       option(
-          "中斷連線",
+          ui.getString(R.string.disconnect),
           () -> {
             library.clearLast();
             ui.disconnect();
           });
       option(
-          "重新配對",
+          ui.getString(R.string.pair_again),
           () ->
               ui.dialog()
-                  .setTitle("重新配對？")
-                  .setMessage("請確認電視是「" + tv.name + "」。成功後才會更新這台電視的配對資料。")
-                  .setNegativeButton("取消", null)
-                  .setPositiveButton("繼續", (s, i) -> ui.connect(tv, true))
+                  .setTitle(R.string.pair_again_question)
+                  .setMessage(ui.getString(R.string.repairing, tv.name))
+                  .setNegativeButton(R.string.cancel, null)
+                  .setPositiveButton(R.string.continue_action, (s, i) -> ui.connect(tv, true))
                   .show());
     }
     List<Remote.TV> saved = library.savedTVs();
@@ -82,21 +82,21 @@ final class DevicePicker {
       if (!discovery.found.containsKey(tv.key())) savedRow(tv, false);
     }
     option(
-        discovery.failed ? "搜尋失敗 · 重新搜尋" : "重新搜尋",
+        discovery.failed ? ui.getString(R.string.retry_search) : ui.getString(R.string.search_again),
         () -> {
           ui.discover();
           show();
         });
-    option("手動輸入 IP", () -> manual(false));
-    option("三星電視 · 手動輸入 IP", () -> manual(true));
-    option("回報問題", ui::report);
+    option(ui.getString(R.string.manual_ip), () -> manual(false));
+    option(ui.getString(R.string.samsung_ip), () -> manual(true));
+    option(ui.getString(R.string.report_issue), ui::report);
   }
 
   private void savedRow(Remote.TV tv, boolean nearby) {
     LinearLayout line = ui.row(false);
     String title = library.room(tv);
     String subline = title.equals(tv.name) ? "" : tv.name;
-    if (!nearby) subline = subline.isEmpty() ? "未搜尋到" : subline + " · 未搜尋到";
+    if (!nearby) subline = (subline.isEmpty() ? "" : subline + " · ") + ui.getString(R.string.not_found);
     Button device =
         menuButton(title + (subline.isEmpty() ? "" : "\n" + subline), () -> ui.connect(tv, false));
     device.setMaxLines(2);
@@ -106,15 +106,15 @@ final class DevicePicker {
     edit.setText("⋯");
     edit.setTextSize(25);
     edit.setTextColor(ui.ink);
-    edit.setContentDescription("管理" + title);
+    edit.setContentDescription(ui.getString(R.string.manage, title));
     edit.setOnClickListener(
         v -> {
           PopupMenu menu = new PopupMenu(ui, edit);
-          menu.getMenu().add("重新命名").setOnMenuItemClickListener(item -> {
+          menu.getMenu().add(ui.getString(R.string.rename)).setOnMenuItemClickListener(item -> {
             rename(tv);
             return true;
           });
-          menu.getMenu().add("忘記此裝置").setOnMenuItemClickListener(item -> {
+          menu.getMenu().add(ui.getString(R.string.forget_tv)).setOnMenuItemClickListener(item -> {
             confirmForget(tv);
             return true;
           });
@@ -178,24 +178,24 @@ final class DevicePicker {
     scroll.addView(list);
     deviceBox =
         ui.dialog()
-            .setTitle("選擇電視")
-            .setMessage("請與 Google TV 或三星電視連上同一個 Wi-Fi。")
+            .setTitle(R.string.choose_tv)
+            .setMessage(R.string.same_network)
             .setView(scroll)
-            .setNegativeButton("關閉", null)
+            .setNegativeButton(R.string.close, null)
             .show();
     refresh();
   }
 
   private void manual(boolean samsung) {
-    EditText address = ui.input("電視的 IP 位址");
+    EditText address = ui.input(ui.getString(R.string.ip_address));
     address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
     AlertDialog box =
         ui.dialog()
-            .setTitle(samsung ? "三星電視" : "手動連線")
-            .setMessage(samsung ? "輸入電視的區網 IP。電視顯示「TVRemote」時，請選「允許」。" : null)
+            .setTitle(samsung ? ui.getString(R.string.samsung_tv) : ui.getString(R.string.manual_connection))
+            .setMessage(samsung ? ui.getString(R.string.samsung_manual) : null)
             .setView(address)
-            .setNegativeButton("取消", null)
-            .setPositiveButton("連線", null)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.connect, null)
             .show();
     box.getButton(-1)
         .setOnClickListener(
@@ -204,7 +204,7 @@ final class DevicePicker {
               if (samsung
                   ? !Samsung.local(ip)
                   : !android.util.Patterns.IP_ADDRESS.matcher(ip).matches()) {
-                address.setError(samsung ? "請輸入區網 IPv4 位址" : "請輸入有效的 IP");
+                address.setError(samsung ? ui.getString(R.string.ipv4_required) : ui.getString(R.string.ip_required));
                 return;
               }
               box.dismiss();

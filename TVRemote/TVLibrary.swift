@@ -74,6 +74,18 @@ struct TVLibrary: Codable {
         return nil
     }
 
+    // Discovery is a second chance for a stale address. Never switch the TV
+    // selected for Watch or Lock Screen controls without explicit user action.
+    func recovery(for last: Television, nearby: [Television], allowSwitch: Bool) -> Television? {
+        guard known.first == last else { return nil }
+        let target = matched(nearby).first { $0.id == last.id }
+            ?? replacement(for: last, nearby: nearby)
+            ?? (allowSwitch ? preferred(nearby: nearby) : nil)
+        guard let target, target.id != last.id || target.host != last.host || target.port != last.port
+        else { return nil }
+        return target
+    }
+
     func replacement(for saved: Television, nearby: [Television]) -> Television? {
         if saved.samsung { return nearby.first { $0.id == saved.id } }
         guard saved.host.hasSuffix(".local."),

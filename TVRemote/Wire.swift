@@ -6,13 +6,13 @@ enum RemoteError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidPacket: return "電視回應格式異常，請重新連線。"
-        case .invalidCode: return "配對碼不符，請核對電視上的 6 碼。"
-        case .pairingRejected: return "電視拒絕配對，請重新取得配對碼。"
-        case .changedTV: return "電視身分已變更，請確認裝置後重新配對。"
-        case .identity: return "無法建立遙控器憑證。"
-        case .keychain(let status): return "無法存取鑰匙圈（\(status)），請解鎖再試。"
-        case .unsupported: return "電視未提供遙控按鍵功能。"
+        case .invalidPacket: return String(localized: "response_invalid")
+        case .invalidCode: return String(localized: "bad_code")
+        case .pairingRejected: return String(localized: "pair_rejected")
+        case .changedTV: return String(localized: "identity_check")
+        case .identity: return String(localized: "no_identity")
+        case .keychain(let status): return String(format: String(localized: "keychain_error"), String(status))
+        case .unsupported: return String(localized: "no_keys")
         }
     }
 }

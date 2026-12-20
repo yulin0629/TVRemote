@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Nájdite a spárujte Google TV a Samsung TV na tomto Wi-Fi alebo hotspote, odosielajte príkazy diaľkového ovládania a synchronizujte prehrávanie tam, kde je to podporované.";
+"NSMicrophoneUsageDescription" = "Hlasové vyhľadávanie odošle váš hlas asistentovi spárovaného TV. Google ho môže spracovať. Táto aplikácia nahrávky neukladá.";

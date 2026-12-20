@@ -99,7 +99,7 @@ enum SamsungSearch {
 
     static func wake(_ device: SamsungDevice, grant: SamsungGrant) throws {
         guard let (ip, packet) = wakeTarget(device, grant) else {
-            throw CommandError("無法使用網路開機。請確認三星的「透過行動裝置開機」設定。")
+            throw CommandError(String(localized: "cannot_wake"))
         }
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { throw RemoteError.unsupported }
@@ -113,7 +113,7 @@ enum SamsungSearch {
                 }
             }
         }
-        guard sent == packet.count else { throw CommandError("無法送出開機要求，請檢查 Wi-Fi。") }
+        guard sent == packet.count else { throw CommandError(String(localized: "wake_send")) }
     }
 
     static func wakePacket(_ mac: Data) -> Data? {

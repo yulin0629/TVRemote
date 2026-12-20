@@ -11,7 +11,7 @@ struct IssueReport: Identifiable {
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let device = UIDevice.current
         let system = device.userInterfaceIdiom == .pad ? "iPadOS" : "iOS"
-        var lines = ["TVRemote \(version) (\(build)) · \(system) \(device.systemVersion)", remote.status]
+        var lines = ["TVRemote \(version) (\(build)) · \(system) \(device.systemVersion)", remote.reportStatus]
         if remote.online {
             let control = remote.control
             if !control.features.contains(.volume) {
@@ -64,11 +64,11 @@ enum HelpLinks {
     private static let docs = URL(string: "https://github.com/yulin0629/TVRemote/blob/main/docs/")!
 
     static var privacy: some View {
-        Link("隱私權政策", destination: docs.appendingPathComponent("privacy.md"))
+        Link("privacy", destination: docs.appendingPathComponent("privacy.md"))
     }
 
     static var support: some View {
-        Link("使用說明與支援", destination: docs.appendingPathComponent("support.md"))
+        Link("help", destination: docs.appendingPathComponent("support.md"))
     }
 }
 
@@ -79,7 +79,16 @@ struct ReportSheet: View {
     @State private var sending = false
     @State private var receipt: String?
     @State private var failed = false
-    private let options = ["操作異常", "音量或靜音沒反應", "搜尋或配對失敗", "連線中斷", "按鍵或滑動異常", "播放或進度異常", "其他問題"]
+    // Keep the service's closed vocabulary independent of the device language.
+    private let options: [(id: String, label: String)] = [
+        ("操作異常", String(localized: "issue_general")),
+        ("音量或靜音沒反應", String(localized: "issue_volume")),
+        ("搜尋或配對失敗", String(localized: "issue_pairing")),
+        ("連線中斷", String(localized: "issue_connection")),
+        ("按鍵或滑動異常", String(localized: "issue_keys")),
+        ("播放或進度異常", String(localized: "issue_playback")),
+        ("其他問題", String(localized: "issue_other")),
+    ]
 
     private var endpoint: URL? {
         guard let host = Bundle.main.object(forInfoDictionaryKey: "ReportHost") as? String,
@@ -108,58 +117,59 @@ struct ReportSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("遇到的問題", selection: $issue) {
-                        ForEach(options, id: \.self) { Text($0) }
+                    Picker("issue_type", selection: $issue) {
+                        ForEach(options, id: \.id) { option in Text(option.label).tag(option.id) }
                     }.disabled(sending || receipt != nil)
                     HelpLinks.privacy
                 } footer: {
                     if endpoint != nil {
-                        Text("點「送出回報」才會將下方預覽傳給開發者。由 Cloudflare 處理，報告加密保存 14 天，只有開發者能解密。")
+                        Text("report_notice")
                     } else {
-                        Text("只分享下方預覽。請在分享選單選擇收件人。")
+                        Text("share_notice")
                     }
                 }
                 Section {
+                    Text("report_format").font(.footnote).foregroundStyle(.secondary)
                     Text(verbatim: summary)
                         .font(.callout.monospacedDigit())
                         .textSelection(.enabled)
                         .accessibilityIdentifier("report-preview")
                 } header: {
-                    Text("回報內容預覽")
+                    Text("report_preview")
                 } footer: {
-                    Text("「手機已送出」不代表電視已執行。紀錄不含裝置名稱、網路位址、配對碼、輸入文字或觀看內容。")
+                    Text("report_detail")
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     if let receipt {
-                        Label("已收到回報 · \(receipt)", systemImage: "checkmark.circle.fill")
+                        Label(String(format: String(localized: "received"), receipt), systemImage: "checkmark.circle.fill")
                             .font(.headline.monospacedDigit()).textSelection(.enabled)
                             .accessibilityIdentifier("report-receipt")
                     } else if let endpoint {
                         if failed {
-                            Text("未收到確認，請稍後再試或改用分享。").font(.footnote).foregroundStyle(.red)
+                            Text("not_confirmed").font(.footnote).foregroundStyle(.red)
                         }
                         Button { submit(endpoint) } label: {
-                            Label(sending ? "傳送中…" : "送出回報", systemImage: "paperplane.fill")
+                            Label(sending ? String(localized: "sending") : String(localized: "send_report"), systemImage: "paperplane.fill")
                                 .frame(maxWidth: .infinity).padding(.vertical, 6)
                         }
                         .buttonStyle(.borderedProminent).tint(Color(red: 0.05, green: 0.43, blue: 0.41))
                         .disabled(sending)
                     }
                     ShareLink(item: summary) {
-                        Label("分享診斷紀錄", systemImage: "square.and.arrow.up")
+                        Label("share_diagnostics", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .disabled(sending)
                 }
                 .padding(.horizontal).padding(.top, 12).background(.regularMaterial)
             }
-            .navigationTitle("回報問題")
+            .navigationTitle("report_issue")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(sending)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("關閉") { dismiss() }.disabled(sending) }
+                ToolbarItem(placement: .cancellationAction) { Button("close") { dismiss() }.disabled(sending) }
             }
         }
     }

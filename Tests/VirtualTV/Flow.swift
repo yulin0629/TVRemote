@@ -1,7 +1,11 @@
 import XCTest
 
 final class Routing: XCTestCase {
-    @MainActor private lazy var app = XCUIApplication()
+    @MainActor private lazy var app: XCUIApplication = {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hant)", "-AppleLocale", "zh_TW"]
+        return app
+    }()
 
     @MainActor private func item(_ id: String, line: UInt = #line) -> XCUIElement {
         let element = app.descendants(matching: .any)[id].firstMatch
@@ -53,6 +57,19 @@ final class Routing: XCTestCase {
             let (data, _) = try await URLSession.shared.data(for: request)
             XCTAssertEqual(String(decoding: data, as: UTF8.self), name)
         }
+        // Run the offline help flow in English, then pair with the original Chinese labels.
+        let originalLanguage = app.launchArguments
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(item("devices").label.contains("Select TV"))
+        item("more").tap()
+        XCTAssertTrue(item("Help & Support").isHittable)
+        item("Report a Problem").tap()
+        XCTAssertTrue(item("Privacy Policy").isHittable)
+        XCTAssertTrue(item("report-preview").label.contains("TVRemote 問題回報"))
+        item("Close").tap()
+        app.terminate()
+        app.launchArguments = originalLanguage
         app.launch()
         XCTAssertFalse(item("dpad-23").isEnabled)
         // A user who cannot pair still needs help and the policy before sharing diagnostics.
@@ -334,8 +351,27 @@ final class Routing: XCTestCase {
             await ready(name)
             try await check()
         }
+        // Reuse the same saved pairing in an RTL locale. Check real hit targets
+        // and delivery, not just translated text or symbol names.
         app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(ar, en)", "-AppleLocale", "ar_SA"]
+        app.launch()
+        await ready("Samsung Test")
+        let left = item("dpad-21"), right = item("dpad-22")
+        XCTAssertEqual(left.label, "يسار")
+        XCTAssertLessThan(left.frame.midX, right.frame.midX)
+        left.tap()
+        right.tap()
+        expected += ["Samsung Click KEY_LEFT", "Samsung Click KEY_RIGHT"]
+        let lower = item("خفض الصوت"), raise = item("رفع الصوت")
+        XCTAssertLessThan(lower.frame.midX, raise.frame.midX)
+        lower.tap()
+        await volume("الصوت 10 من 100")
+        raise.tap()
+        await volume("الصوت 11 من 100")
+        expected += ["Samsung Click KEY_VOLDOWN", "Samsung Click KEY_VOLUP"]
         try await check()
+        app.terminate()
     }
 }
 

@@ -157,7 +157,8 @@ final class Discovery implements NsdManager.DiscoveryListener {
         () -> {
           if (!running) return;
           present.add(service.getServiceName());
-          queue.add(service);
+          // Resolve TV controls ahead of optional Cast metadata.
+          queue.addFirst(service);
           next();
         });
   }

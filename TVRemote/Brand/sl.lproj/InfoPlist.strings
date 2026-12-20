@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Na tem Wi-Fi ali dostopni točki poišči in poveži Google TV in Samsung TV, pošiljaj ukaze daljinskega upravljalnika in sinhroniziraj predvajanje, kjer je podprto.";
+"NSMicrophoneUsageDescription" = "Glasovno iskanje pošlje tvoj glas pomočniku na seznanjeni TV. Google ga lahko obdela. Ta aplikacija ne shranjuje posnetkov.";

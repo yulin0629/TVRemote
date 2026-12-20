@@ -19,7 +19,7 @@ final class PairedCommand {
         channel.onMessage = { [weak self] message in
             guard let self else { return }
             guard message.fields[3] == nil else {
-                self.failure = "電視未接受此操作。"
+                self.failure = String(localized: "command_declined")
                 return
             }
             let previous = self.control.appPackage
@@ -52,7 +52,7 @@ final class PairedCommand {
         delivered = false
         channel.send(packet) { [weak self] ok in
             if ok { self?.delivered = true }
-            else { self?.failure = "傳送失敗，請確認電視連線。" }
+            else { self?.failure = String(localized: "check_connection") }
         }
         try await wait(for: .seconds(2)) { delivered }
     }
@@ -63,7 +63,7 @@ final class PairedCommand {
             try Task.checkCancellation()
             if let failure { throw CommandError(failure) }
             if ready() { return }
-            if ContinuousClock.now >= deadline { throw CommandError("電視沒有回應，請確認連線後再試。") }
+            if ContinuousClock.now >= deadline { throw CommandError(String(localized: "no_response")) }
             try await Task.sleep(for: .milliseconds(50))
         }
     }

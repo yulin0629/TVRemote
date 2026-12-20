@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Raskite ir susiekite Google TV bei Samsung TV šiame Wi-Fi arba taške, siųskite nuotolines komandas ir, kai palaikoma, sinchronizuokite atkūrimą.";
+"NSMicrophoneUsageDescription" = "Balso paieška siunčia jūsų balsą į susieto TV asistentą. Google gali jį apdoroti. Ši programa įrašų nesaugo.";

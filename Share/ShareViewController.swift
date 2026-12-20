@@ -29,31 +29,31 @@ private struct ShareView: View {
         NavigationStack {
             Form {
                 if let video, !library.known.isEmpty {
-                    Section("YouTube 影片") {
+                    Section("youtube_video") {
                         Text(verbatim: video.link).font(.footnote).foregroundStyle(.secondary)
-                        Picker("播放裝置", selection: $selected) {
+                        Picker("play_on", selection: $selected) {
                             ForEach(library.known) { tv in Text(verbatim: library.name(tv)).tag(tv.id) }
                         }.disabled(sending != nil || finished)
                     }
                     if !finished {
                         Section {
-                            Button("立即播放", systemImage: "play.fill") { send(video, queue: false) }
-                            Button("加入待播清單", systemImage: "text.badge.plus") { send(video, queue: true) }
+                            Button("play_now", systemImage: "play.fill") { send(video, queue: false) }
+                            Button("add_queue", systemImage: "text.badge.plus") { send(video, queue: true) }
                         } footer: {
-                            Text("立即播放會切換電視上的內容。加入待播清單需要電視正在播放 YouTube，並會連線到 YouTube。")
+                            Text("play_hint")
                         }.disabled(target == nil || sending != nil)
                     }
                 }
                 if sending != nil {
-                    HStack { ProgressView(); Text("正在連線到電視…") }
+                    HStack { ProgressView(); Text("connecting_tv") }
                 }
                 if let message {
                     Label(message, systemImage: finished ? "checkmark.circle.fill" : "info.circle")
                 }
             }
-            .navigationTitle("送到電視").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("send_tv").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button(finished ? "完成" : "取消") {
+                Button(finished ? String(localized: "done") : String(localized: "cancel")) {
                     sending?.cancel()
                     context?.completeRequest(returningItems: nil)
                 }
@@ -68,13 +68,13 @@ private struct ShareView: View {
         do {
             guard let items = context?.inputItems as? [NSExtensionItem], items.count == 1,
                   let attachments = items.first?.attachments, attachments.count == 1, let provider = attachments.first
-            else { throw CommandError("請一次分享一部 YouTube 影片。") }
+            else { throw CommandError(String(localized: "share_single")) }
             let type = provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) ? UTType.url : .plainText
             let item = try await provider.loadItem(forTypeIdentifier: type.identifier)
             let input = (item as? URL)?.absoluteString ?? (item as? String) ?? ""
-            guard let parsed = SharedVideo(input) else { throw CommandError("請分享 YouTube 影片連結。") }
+            guard let parsed = SharedVideo(input) else { throw CommandError(String(localized: "share_link")) }
             library = try TVLibrary.shared()
-            guard let last = library.known.first else { throw CommandError("請先在「\(Brand.name)」連線到 Google TV。三星電視不支援分享點播。") }
+            guard let last = library.known.first else { throw CommandError(String(format: String(localized: "share_google"), Brand.name)) }
             selected = last.id
             video = parsed
         } catch { message = error.localizedDescription }

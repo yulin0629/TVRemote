@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "இந்த Wi-Fi அல்லது hotspot-இல் உள்ள Google TV மற்றும் Samsung TV-களைக் கண்டுபிடித்து Pair செய்யவும், ரிமோட் கட்டளைகளை அனுப்பவும், ஆதரவு உள்ள இடங்களில் பிளேபேக்கை ஒத்திசைக்கவும்.";
+"NSMicrophoneUsageDescription" = "குரல் தேடல் உங்கள் குரலை Pair செய்யப்பட்ட TV-யின் உதவியாளருக்கு அனுப்பும். Google அதை செயலாக்கக்கூடும். இந்த app பதிவுகளைச் சேமிக்காது.";

@@ -22,7 +22,7 @@ final class Samsung extends WebSocketClient {
   interface Listener {
     void connected(String sealed) throws IOException;
 
-    void failed(String reason);
+    void failed(int reason);
   }
 
   private static final String SLOT = "tvremote.samsung.aes";
@@ -187,11 +187,11 @@ final class Samsung extends WebSocketClient {
   public void onOpen(ServerHandshake response) {}
 
   public void onClose(int code, String reason, boolean remote) {
-    listener.failed("三星電視連線已中斷");
+    listener.failed(R.string.samsung_lost);
   }
 
   public void onError(Exception e) {
-    listener.failed("無法連線至三星電視，請檢查網路與電視授權");
+    listener.failed(R.string.samsung_unreachable);
   }
 
   public synchronized void onMessage(String text) {
@@ -207,10 +207,10 @@ final class Samsung extends WebSocketClient {
         ready = true;
       } else if (event.equalsIgnoreCase("ms.channel.timeout")
           || event.equals("ms.channel.unauthorized")) {
-        listener.failed("三星電視未允許連線，請選擇重新配對");
-      } else if (event.equals("ms.error")) listener.failed("三星電視拒絕操作");
+        listener.failed(R.string.samsung_denied);
+      } else if (event.equals("ms.error")) listener.failed(R.string.samsung_rejected);
     } catch (Exception e) {
-      listener.failed("三星電視授權失敗，請重新配對");
+      listener.failed(R.string.samsung_auth);
     }
   }
 

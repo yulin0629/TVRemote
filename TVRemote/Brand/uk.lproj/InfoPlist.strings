@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Знаходьте та під’єднуйте Google TV і Samsung TV у цій Wi-Fi або точці доступу, надсилайте команди пульта та синхронізуйте відтворення, де це підтримується.";
+"NSMicrophoneUsageDescription" = "Голосовий пошук надсилає ваш голос до помічника на під’єднаному TV. Google може його обробляти. Цей додаток не зберігає записи.";

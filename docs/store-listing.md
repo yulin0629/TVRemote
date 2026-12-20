@@ -1,6 +1,6 @@
 # 遙控器咧？ · WhereMote
 
-以下是商店文案草稿。桌面短名使用「遙控器咧？」和 WhereMote。電視配對名稱保留 TVRemote。英文頁面會標明目前操作介面使用繁體中文。
+以下是商店文案草稿。桌面短名使用「遙控器咧？」和 WhereMote。電視配對名稱保留 TVRemote。介面跟隨系統偏好語言，診斷報告保留繁體中文。
 
 ## 繁體中文
 
@@ -27,7 +27,7 @@
 ```text
 遙控器咧？在你手上啊。
 
-用 iPhone 或 iPad 遙控 Google TV 和相容的三星 Tizen 電視。免費、開源，沒有廣告，也不用訂閱。
+用 iPhone 或 iPad 遙控 Google TV 和相容的三星 Tizen 電視。免費、開源，沒有廣告，也不用訂閱。介面會跟隨裝置的偏好語言。
 
 選片時，在圓盤上滑一下就能連續移動。差一格？輕點箭頭就好。想調音量，左右滑動就能大幅調整，再用加減鍵微調。
 
@@ -54,7 +54,7 @@ Google TV 需支援 Android TV Remote Service v2。三星電視需支援加密�
 ```text
 遙控器咧？在你手上啊。
 
-用 Android 手機或平板操作 Google TV 和相容的三星 Tizen 電視。免費、開源，沒有廣告，也不用訂閱。
+用 Android 手機或平板操作 Google TV 和相容的三星 Tizen 電視。免費、開源，沒有廣告，也不用訂閱。介面會跟隨裝置的偏好語言。
 
 在圓盤上滑動就能連續選片，輕點箭頭只走一格。用滑動調整音量，再按加減鍵微調。家裡有好幾台電視？替它們取個好認的名字，點左上角就能切換。
 
@@ -93,7 +93,7 @@ smart,wireless,wifi,volume,mute,touchpad,keyboard,subtitles,queue,playback,watch
 ```text
 Where’s the remote? Right in your hand.
 
-Control Google TV and compatible Samsung Tizen TVs from your iPhone or iPad. WhereMote is free and open source, with no ads or subscriptions. The app interface is currently in Traditional Chinese.
+Control Google TV and compatible Samsung Tizen TVs from your iPhone or iPad. WhereMote is free and open source, with no ads or subscriptions. The controls follow your language preferences.
 
 Swipe across the pad to browse a row of movies. Just one title away? Tap an arrow to move one step. Slide to change the volume, then use the plus and minus buttons to fine-tune it.
 
@@ -106,7 +106,7 @@ Connect your device and TV to the same Wi-Fi network and allow local network acc
 
 Google TV requires Android TV Remote Service v2. Samsung TVs need encrypted network remote control with pairing. Power, volume and playback depend on your TV, audio setup and player. WhereMote can’t send infrared signals.
 
-Basic controls work over your local network. There’s no background analytics. You choose whether to send a diagnostic report after previewing it. WhereMote is an independent, unofficial app.
+Basic controls work over your local network. No background analytics. You can preview an optional diagnostic report in Traditional Chinese before deciding whether to send it. WhereMote is an independent, unofficial app.
 ```
 
 **Google Play short description**
@@ -120,7 +120,7 @@ Control Google TV and compatible Samsung TVs from your phone or tablet.
 ```text
 Where’s the remote? Right in your hand.
 
-Use your Android phone or tablet to control Google TV and compatible Samsung Tizen TVs. WhereMote is free and open source, with no ads or subscriptions. The app interface is currently in Traditional Chinese.
+Use your Android phone or tablet to control Google TV and compatible Samsung Tizen TVs. WhereMote is free and open source, with no ads or subscriptions. The controls follow your language preferences.
 
 Swipe across the pad to browse movies or tap an arrow to move one step. Slide to adjust the volume and use the plus and minus buttons for small changes. Give each TV a familiar name and tap the name at the top to switch rooms.
 
@@ -131,7 +131,7 @@ Connect your device and TV to the same Wi-Fi network and pick your TV. On Google
 
 Google TV requires Android TV Remote Service v2. Samsung TVs need encrypted network remote control with pairing. Samsung mode does not offer power controls on Android. Volume and playback depend on your TV, audio setup and player. WhereMote can’t send infrared signals.
 
-Basic controls work over your local network. There’s no background analytics. You choose whether to send a diagnostic report after previewing it. WhereMote is an independent, unofficial app.
+Basic controls work over your local network. No background analytics. You can preview an optional diagnostic report in Traditional Chinese before deciding whether to send it. WhereMote is an independent, unofficial app.
 ```
 
 ## 截圖標題

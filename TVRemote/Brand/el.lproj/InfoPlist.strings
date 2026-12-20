@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Βρες και κάνε σύζευξη με Google TV και Samsung TV σε αυτό το Wi-Fi ή hotspot, στείλε εντολές remote και συγχρόνισε την αναπαραγωγή όπου υποστηρίζεται.";
+"NSMicrophoneUsageDescription" = "Η φωνητική αναζήτηση στέλνει τη φωνή σου στον βοηθό του συζευγμένου TV. Η Google μπορεί να την επεξεργαστεί. Αυτή η εφαρμογή δεν αποθηκεύει ηχογραφήσεις.";

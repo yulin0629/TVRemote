@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "এই Wi-Fi বা hotspot-এ Google TV ও Samsung TV খুঁজে পেয়ার করুন, রিমোট কমান্ড পাঠান এবং সমর্থিত হলে প্লেব্যাক সিঙ্ক করুন।";
+"NSMicrophoneUsageDescription" = "ভয়েস সার্চ আপনার কণ্ঠ পেয়ার করা TV-র অ্যাসিস্ট্যান্টে পাঠায়। Google এটি প্রক্রিয়া করতে পারে। এই অ্যাপ রেকর্ডিং সংরক্ষণ করে না।";

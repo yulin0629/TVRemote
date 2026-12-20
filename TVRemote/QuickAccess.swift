@@ -36,7 +36,7 @@ enum QuickAccess {
 
     static func enable(_ tv: Television, name: String, volume: Bool) throws {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            throw CommandError("請在系統設定中允許「\(Brand.name)」使用即時動態。")
+            throw CommandError(String(format: String(localized: "enable_live"), Brand.name))
         }
         guard let identity = try RemoteIdentity.load(tv.id), identity.pinnedServer != nil else {
             throw RemoteError.identity
@@ -97,9 +97,9 @@ enum QuickAccess {
         guard let grant = try grant(), grant.expiry > Date(), token == nil || token == grant.token,
               let activity = active(grant.token) else {
             _ = currentTV()
-            throw CommandError("請先開啟「\(Brand.name)」，在「更多」啟用鎖定畫面遙控。")
+            throw CommandError(String(format: String(localized: "enable_lock"), Brand.name))
         }
-        guard !busy else { throw CommandError("電視正在回應，請稍候。") }
+        guard !busy else { throw CommandError(String(localized: "tv_busy")) }
         busy = true
         defer { busy = false }
         let command: TVKey = switch key {

@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "Leia ja seo selles Wi-Fi-s või hotspotis Google TV ja Samsung TV-d, saada kaugjuhtkäsklusi ja sünkrooni esitust seal, kus see on toetatud.";
+"NSMicrophoneUsageDescription" = "Häälotsing saadab su hääle seotud TV assistendile. Google võib seda töödelda. See rakendus ei salvesta salvestisi.";

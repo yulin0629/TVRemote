@@ -30,14 +30,24 @@ final class Report {
       else s.append(r.muted < 0 ? "尚未收到音量回報" : "最近一次" + r.volume());
     } else if (r == null || r.closed) s.append("未連線");
     else if (r.asking) s.append("等待配對碼");
-    else if (r.tv.samsung && Events.SAMSUNG_APPROVAL.equals(r.status)) s.append(Events.SAMSUNG_APPROVAL);
+    else if (r.tv.samsung && r.status == R.string.samsung_approval) s.append(Events.SAMSUNG_APPROVAL);
     else s.append("連線中");
     s.append("\n\n最近 60 秒（最多 120 筆，由新到舊）\n").append(events.history());
     snapshot = s.toString();
   }
 
   void show() {
-    owner.dialog().setTitle("回報問題").setItems(issues, (s, i) -> preview(issues[i])).show();
+    // Show local labels but keep the exact approved report vocabulary.
+    CharSequence[] choices = {
+      owner.getString(R.string.issue_general),
+      owner.getString(R.string.issue_volume),
+      owner.getString(R.string.issue_pairing),
+      owner.getString(R.string.issue_connection),
+      owner.getString(R.string.issue_keys),
+      owner.getString(R.string.issue_playback),
+      owner.getString(R.string.issue_other)
+    };
+    owner.dialog().setTitle(R.string.report_issue).setItems(choices, (s, i) -> preview(issues[i])).show();
   }
 
   void preview(String issue) {
@@ -55,30 +65,30 @@ final class Report {
     AlertDialog.Builder builder =
         owner
             .dialog()
-            .setTitle("回報內容預覽")
+            .setTitle(R.string.report_preview)
             .setView(scroll)
             .setMessage(
-                cloud
-                    ? "按送出後才透過 Cloudflare 傳給開發者。報告加密保存 14 天，不含配對碼、網路位址或輸入文字。"
-                    : "僅分享下方內容，請自行選擇收件人。")
-            .setNegativeButton("關閉", null)
+                (cloud
+                    ? owner.getString(R.string.report_cloud)
+                    : owner.getString(R.string.report_share_only)) + "\n" + owner.getString(R.string.report_format))
+            .setNegativeButton(R.string.close, null)
             .setNeutralButton(
-                "分享",
+                owner.getString(R.string.share),
                 (s, i) ->
                     owner.startActivity(
                         Intent.createChooser(
                             new Intent(Intent.ACTION_SEND)
                                 .setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, text),
-                            "分享診斷紀錄")));
-    if (cloud) builder.setPositiveButton("送出回報", null);
+                            owner.getString(R.string.share_diagnostics))));
+    if (cloud) builder.setPositiveButton(R.string.send_report, null);
     AlertDialog box = builder.show();
     if (!cloud) return;
     Button send = box.getButton(-1);
     send.setOnClickListener(
         v -> {
           send.setEnabled(false);
-          send.setText("傳送中");
+          send.setText(R.string.submitting);
           new Thread(
                   () -> {
                     String id = send(endpoint, text);
@@ -87,11 +97,11 @@ final class Report {
                           if (!box.isShowing() || owner.isDestroyed()) return;
                           if (id == null) {
                             send.setEnabled(true);
-                            send.setText("重試");
-                            box.setMessage("未收到確認，可稍後重試或改用分享。");
+                            send.setText(R.string.retry);
+                            box.setMessage(owner.getString(R.string.no_receipt));
                           } else {
                             send.setVisibility(android.view.View.GONE);
-                            box.setMessage("已收到回報 · " + id);
+                            box.setMessage(owner.getString(R.string.received, id));
                           }
                         });
                   },

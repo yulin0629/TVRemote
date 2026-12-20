@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "WhereMote";
+"CFBundleName" = "WhereMote";
+"NSLocalNetworkUsageDescription" = "מצא ושייך Google TV ו-Samsung TV ברשת Wi-Fi זו או בנקודת גישה זו, שלח פקודות שלט וסנכרן הפעלה כאשר זה נתמך.";
+"NSMicrophoneUsageDescription" = "חיפוש קולי שולח את הקול שלך לעוזר של הטלוויזיה המשוייכת. Google עשויה לעבד אותו. האפליקציה הזו לא שומרת הקלטות.";

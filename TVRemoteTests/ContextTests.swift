@@ -106,6 +106,24 @@ final class ContextTests: XCTestCase {
         XCTAssertNil(library.preferred(nearby: [third]))
     }
 
+    func testRecoveryRespectsCurrentSelectionAndPinnedRoom() {
+        let first = Television(id: "old.local.", name: "Den", host: "old.local.", port: 6466)
+        let last = Television(id: "samsung:one", name: "TV", host: "192.168.1.1", port: 8002)
+        let moved = Television(id: last.id, name: last.name, host: "192.168.1.8", port: last.port)
+        var library = TVLibrary()
+        library.remember(first)
+        library.remember(last)
+        XCTAssertNil(library.recovery(for: last, nearby: [first], allowSwitch: false))
+        XCTAssertEqual(library.recovery(for: last, nearby: [first], allowSwitch: true), first)
+        XCTAssertNil(library.recovery(for: last, nearby: [first, last], allowSwitch: true))
+        XCTAssertEqual(library.recovery(for: last, nearby: [first, moved], allowSwitch: false), moved)
+        library.forget(last)
+        XCTAssertNil(library.recovery(for: last, nearby: [first, moved], allowSwitch: true))
+
+        let changed = Television(id: first.id, name: "Renamed", host: first.host, port: 6467)
+        XCTAssertEqual(library.recovery(for: first, nearby: [changed], allowSwitch: false), changed)
+    }
+
     func testKeyboardRequiresShowRequestAndCapability() throws {
         var session = ControlSession()
         let show = try Message(Wire.bytes(22, Wire.bytes(2, Wire.number(1, 7))))

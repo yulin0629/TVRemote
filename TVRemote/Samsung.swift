@@ -151,8 +151,8 @@ enum SamsungProtocol {
                       value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }) else { throw RemoteError.invalidPacket }
                 return value
             case "ms.channel.unauthorized", "ms.channel.timeOut", "ms.channel.timeout":
-                throw CommandError("三星電視未允許連線。請在電視確認「TVRemote」的要求，再選「重新配對」。")
-            case "ms.error": throw CommandError("三星電視拒絕了這項操作。")
+                throw CommandError(String(localized: "samsung_allow"))
+            case "ms.error": throw CommandError(String(localized: "samsung_action"))
             default: return nil
             }
         }
@@ -177,6 +177,7 @@ final class SamsungRemote {
     var waiting: ((Television) -> Void)?
     var standby: ((SamsungDevice, SamsungGrant) -> Void)?
     var connected: ((Television) -> Void)?
+    private(set) var unreachable = false
     var failure: ((String) -> Void)?
     var sent: ((TVKey, Bool) -> Void)?
 
@@ -218,7 +219,7 @@ final class SamsungRemote {
                 } else {
                     grant = renew ? nil : try SamsungGrant.load(for: device)
                 }
-                guard grant != nil || !savedOnly else { throw CommandError("請重新選擇三星電視並配對。") }
+                guard grant != nil || !savedOnly else { throw CommandError(String(localized: "samsung_select")) }
                 self?.device = device
                 if let grant, device.powerOn == false {
                     self?.standby?(device, grant)
@@ -265,8 +266,12 @@ final class SamsungRemote {
                 }
             } catch {
                 guard !Task.isCancelled else { return }
+                if let error = error as? URLError {
+                    self?.unreachable = [.cannotConnectToHost, .cannotFindHost, .timedOut,
+                                         .networkConnectionLost, .notConnectedToInternet].contains(error.code)
+                }
                 let detail = (error as? LocalizedError)?.errorDescription
-                self?.failure?(detail ?? "三星電視連線失敗，請確認 IP 位址及電視上的連線許可。")
+                self?.failure?(detail ?? String(localized: "samsung_error"))
             }
         }
     }
@@ -282,7 +287,7 @@ final class SamsungRemote {
         start(tv, renew: false, savedOnly: true, watchGrant: grant)
         let deadline = ContinuousClock.now + .seconds(4)
         while !watchReady {
-            guard !watchFailed, ContinuousClock.now < deadline else { throw CommandError("無法連線到三星電視。") }
+            guard !watchFailed, ContinuousClock.now < deadline else { throw CommandError(String(localized: "samsung_connect")) }
             try await Task.sleep(for: .milliseconds(35))
         }
     }
@@ -308,7 +313,7 @@ final class SamsungRemote {
             Task { @MainActor in
                 guard let self, self.socket != nil else { return }
                 self.sent?(key, error == nil)
-                if error != nil { self.failure?("傳送失敗，請重新連線。"); return }
+                if error != nil { self.failure?(String(localized: "send_retry")); return }
                 switch key {
                 case .louder, .quieter, .mute: self.watchAudio(afterKey: true)
                 case .home, .input, .back: self.watchYouTube(afterKey: true)

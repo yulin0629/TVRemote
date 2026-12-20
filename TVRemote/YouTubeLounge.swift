@@ -262,7 +262,7 @@ final class YouTubeLounge: Identifiable {
             } catch LoungeError.unavailable {
                 if self?.channel === link {
                     self?.fail()
-                    self?.notice = "這次 YouTube 未開放進階控制"
+                    self?.notice = String(localized: "youtube_unavailable")
                 }
             } catch {
                 if self?.channel === link { self?.fail() }
@@ -466,7 +466,7 @@ final class YouTubeLounge: Identifiable {
                     if matches(self) { return }
                     if i == 1 || i == 8 { try await link.send("getNowPlaying") }
                 }
-                self.notice = name == "setSubtitlesTrack" ? "電視未確認字幕變更，這部影片可能沒有該語言。" : "電視未確認變更，請稍後再試。"
+                self.notice = name == "setSubtitlesTrack" ? String(localized: "subtitle_failed") : String(localized: "youtube_failed")
             } catch {
                 if self.channel === link { self.fail() }
             }

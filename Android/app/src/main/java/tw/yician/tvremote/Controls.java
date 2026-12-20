@@ -171,7 +171,10 @@ final class Controls {
         paint.setTextSize(13 * unit);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(thumb);
-        canvas.drawText("↔  左右滑動調整音量", w / 2f, (h - paint.ascent() - paint.descent()) / 2, paint);
+        String hint = "↔  " + getContext().getString(R.string.swipe_volume);
+        if (paint.measureText(hint) > w - 2 * r)
+          paint.setTextSize(paint.getTextSize() * Math.max(w - 2 * r, 1) / paint.measureText(hint));
+        canvas.drawText(hint, w / 2f, (h - paint.ascent() - paint.descent()) / 2, paint);
         return;
       }
       float x = w * (level / (float) max);
@@ -382,11 +385,11 @@ final class Controls {
       this.sub = sub;
       setWillNotDraw(false);
       int[] keys = {19, 20, 21, 22, 23};
-      String[] names = {"上", "下", "左", "右", "確認"};
+      int[] names = {R.string.up, R.string.down, R.string.left, R.string.right, R.string.ok};
       String[] icons = {"up", "down", "left", "right", "ok"};
       for (int i = 0; i < 5; i++) {
         final int key = keys[i];
-        Icon b = new Icon(ctx, icons[i], ink, names[i]);
+        Icon b = new Icon(ctx, icons[i], ink, ctx.getString(names[i]));
         b.setOnClickListener(v -> fire(key));
         addView(b);
       }
@@ -429,7 +432,9 @@ final class Controls {
       p.setTypeface(Typeface.DEFAULT);
       p.setColor(sub);
       p.setTextSize(rad * .09f);
-      c.drawText("全區可滑", m, m + rad * .165f, p);
+      String hint = getContext().getString(R.string.swipe);
+      if (p.measureText(hint) > rad * .7f) p.setTextSize(p.getTextSize() * rad * .7f / p.measureText(hint));
+      c.drawText(hint, m, m + rad * .165f, p);
     }
   }
 }
