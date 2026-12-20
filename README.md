@@ -4,6 +4,8 @@
 
 WhereMote (formerly TVRemote) is a free, open-source native iOS and Android remote for Google TV and compatible Samsung Tizen TVs. Basic controls use Android TV Remote Service v2 or Samsung’s local encrypted WebSocket service. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
 
+[支援中心 Support](docs/support.md) · [隱私權政策 Privacy](docs/privacy.md)
+
 [Android 版安裝、操作與建置](Android/README.md) · [iPhone、iPad 與 Apple Watch 專案](TVRemote.xcodeproj) · [中英文商店文案](docs/store-listing.md)
 
 原名「TVRemote 輕觸遙控器」。新版桌面、分享選單和手錶在繁體中文環境顯示「遙控器咧？」，其他語言顯示 WhereMote。操作介面目前使用繁體中文。電視配對時和診斷報告中仍會看到 TVRemote。更新時請直接覆蓋原版，保留配對資料。

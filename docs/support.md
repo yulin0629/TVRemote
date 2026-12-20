@@ -1,0 +1,44 @@
+# 遙控器咧？ WhereMote 支援中心
+
+[English](#support) · [隱私權政策](privacy.md)
+
+**需要幫忙？** 請寄信給開發者 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。請附電視型號、手機系統、App 版本、你做了什麼，以及電視怎麼回應。若已送出診斷，可附回報編號。請勿傳送密碼、配對碼、網路位址或帳號畫面。
+
+## 第一次連線
+
+1. 讓手機或平板和電視連上能彼此通訊的 Wi-Fi。電視不用另外安裝 App。iPhone 或 iPad 請允許「區域網路」權限。
+2. 點左上角「選擇電視」。Google TV 請輸入電視顯示的 6 碼。三星電視請在螢幕上允許自己剛發出的「TVRemote」要求。這是遙控器原本的配對名稱。
+3. 等到綠點和「已連線」出現。點方向鍵移動一格，或在圓盤滑動連續選片。點中央 OK 確認。
+
+支援 Android TV Remote Service v2 的 Google TV／Android TV，以及支援加密網路遙控與授權的三星 Tizen 電視。Apple 裝置需要 iOS 或 iPadOS 17 以上，手錶需要 watchOS 10 以上及配對的 iPhone。Android 手機和平板需要 Android 9 以上。操作介面目前為繁體中文。
+
+## 常見問題
+
+| 狀況 | 可以怎麼做 |
+| --- | --- |
+| 找不到電視 | 確認電視已開機。iPhone 可在「設定 → 隱私權與安全性 → 區域網路」檢查權限。重新搜尋，或點清單底部「找不到電視？」手動輸入電視的區域網路 IP。訪客 Wi-Fi、公共網路或個人熱點可能隔離裝置。 |
+| 換了電視或要刪除配對 | 點左上角電視名稱，再點該台右邊的「⋯」。只想改名稱可選「重新命名」。選「忘記此裝置」會移除這台的本機配對，下次須重新授權。 |
+| 方向鍵有效，音量沒反應 | 請用 App 裡的加減鍵。iPhone 側鍵控制手機音量。Chromecast 可檢查「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，改為控制串流裝置本身也會影響實體遙控器。外接音響可能仍要用原廠遙控器。 |
+| 關機後無法開機 | 待機時電視必須還能接收網路指令。三星需支援並開啟網路喚醒，外接串流裝置可能需要 HDMI-CEC。手機無法發射紅外線。 |
+| 手錶在手機鎖定後不能用 | 更新 iPhone 和手錶到相同版本。先在手機連上電視，再選「⋯ → 手錶背景遙控 → 啟用」。手機要保持開機、能連到手錶和電視，重開機後先解鎖一次。切換或中斷電視會取消授權。 |
+| 找不到字幕或時間軸 | 要看電視和播放器有沒有回報。一般 YouTube 可在支援時調整字幕及倍速。YouTube Kids 和 Netflix 的進階控制有限，仍可試方向鍵和播放鍵。 |
+
+## 回報與刪除資料
+
+發生問題後，請在一分鐘內開啟「⋯ → 回報問題」。沒有連線也能從電視清單底部的「連線協助」進入。先看預覽，再決定要不要送出。也可以直接寄信，不必附診斷。報告在 14 天後到期，如需提前刪除，請用上方信箱私下提供回報編號。
+
+---
+
+## Support
+
+For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yician0629.com). Include your TV model, operating system, app version, what you tried and what happened. A diagnostic report number is optional. Never send passwords, pairing codes, network addresses or screenshots of accounts.
+
+**Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap 選擇電視 at the top left. Enter the six characters shown on Google TV or approve the “TVRemote” request you just initiated on Samsung. Wait for a green dot and 已連線. Tap an arrow to move once, swipe the pad to browse or tap OK to select. The interface is currently in Traditional Chinese.
+
+**Compatibility.** Google TV and Android TV require Android TV Remote Service v2. Samsung Tizen TVs need encrypted network control and pairing. No TV app is required. Use iOS or iPadOS 17 or later, watchOS 10 or later with a paired iPhone, or Android 9 or later.
+
+- **TV missing** — Turn on the TV and check local network access. Use the help row at the bottom of the TV picker to enter the TV’s local IP address. Guest networks and hotspots can isolate devices.
+- **Volume or power** — Use the controls inside the app. iPhone side buttons adjust the phone. Chromecast volume settings, HDMI-CEC, network wake and external speakers affect which commands work. The phone cannot send infrared signals.
+- **Apple Watch** — Keep both apps updated. Connect on iPhone, then choose ⋯ → 手錶背景遙控 → 啟用 for control while the phone is locked. Keep the phone powered on and reachable. Unlock it once after restarting. Switching TVs or disconnecting cancels the grant.
+- **Playback** — Seeking, subtitles and speed controls depend on the TV and player. Some apps only accept basic keys.
+- **Privacy and diagnostics** — To remove a pairing, open the TV picker, tap ⋯ beside the TV and choose 忘記此裝置. Use ⋯ → 回報問題 within a minute of a problem to preview an optional report. Reports expire after 14 days. Email the report number privately for earlier deletion. See our [privacy policy](privacy.md#privacy-policy).

@@ -300,6 +300,8 @@ struct DeviceSheet: View {
                     .font(.callout)
                 settingsLink
                 Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
+                HelpLinks.support
+                HelpLinks.privacy
             }
         }
     }

@@ -481,7 +481,11 @@ struct RemoteView: View {
                     Button("切換輸入來源", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input) }
                 }
             }
-            Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
+            Section {
+                HelpLinks.support
+                HelpLinks.privacy
+                Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }
+            }
         } label: {
             icon("ellipsis")
         }

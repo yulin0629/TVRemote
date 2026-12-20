@@ -60,6 +60,18 @@ private final class ReportUpload: NSObject, URLSessionTaskDelegate {
     }
 }
 
+enum HelpLinks {
+    private static let docs = URL(string: "https://github.com/yulin0629/TVRemote/blob/main/docs/")!
+
+    static var privacy: some View {
+        Link("隱私權政策", destination: docs.appendingPathComponent("privacy.md"))
+    }
+
+    static var support: some View {
+        Link("使用說明與支援", destination: docs.appendingPathComponent("support.md"))
+    }
+}
+
 struct ReportSheet: View {
     let report: IssueReport
     @Environment(\.dismiss) private var dismiss
@@ -99,6 +111,7 @@ struct ReportSheet: View {
                     Picker("遇到的問題", selection: $issue) {
                         ForEach(options, id: \.self) { Text($0) }
                     }.disabled(sending || receipt != nil)
+                    HelpLinks.privacy
                 } footer: {
                     if endpoint != nil {
                         Text("點「送出回報」才會將下方預覽傳給開發者。由 Cloudflare 處理，報告加密保存 14 天，只有開發者能解密。")

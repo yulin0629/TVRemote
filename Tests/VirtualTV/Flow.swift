@@ -55,6 +55,14 @@ final class Routing: XCTestCase {
         }
         app.launch()
         XCTAssertFalse(item("dpad-23").isEnabled)
+        // A user who cannot pair still needs help and the policy before sharing diagnostics.
+        item("more").tap()
+        XCTAssertTrue(item("使用說明與支援").isHittable)
+        XCTAssertTrue(item("隱私權政策").isHittable)
+        item("回報問題").tap()
+        XCTAssertTrue(item("report-preview").exists)
+        XCTAssertTrue(item("隱私權政策").isHittable)
+        item("關閉").tap()
         item("devices").tap()
         item("tv-Google Test").tap()
         let input = item("code")
