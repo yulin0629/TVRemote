@@ -22,26 +22,13 @@ jobs:
       github.actor != 'dependabot[bot]' &&
       (github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run tests with coverage
-        run: |
-          xcodebuild -version
-          xcodebuild -project TVRemote.xcodeproj -scheme TVRemote \
-            -destination "platform=iOS Simulator,name=iPhone 17,OS=26.5" \
-            -enableCodeCoverage YES \
-            -resultBundlePath TestResults.xcresult \
-            -parallel-testing-enabled NO test
-      - name: Convert coverage to SonarQube generic format
-        run: |
-          curl -fsSL "https://raw.githubusercontent.com/SonarSource/sonar-scanning-examples/45e56fd32fb93140d43a41bedd43f8e39d059497/swift-coverage/swift-coverage-example/xccov-to-sonarqube-generic.sh" -o xccov-to-sonarqube-generic.sh
-          echo "615d31603df4c55318d42c251544152bf5f997474310bdb82772d0e768112466  xccov-to-sonarqube-generic.sh" | shasum -a 256 -c -
-          bash xccov-to-sonarqube-generic.sh TestResults.xcresult > sonarqube-generic-coverage.xml
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:

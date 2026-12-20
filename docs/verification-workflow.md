@@ -18,6 +18,12 @@ Tests/verify.sh refactor
 
 `quick` 是預設思路，但命令仍須明確寫出層級。`candidate` 通過後才建立 Release archive。`refactor` 不應在每次小改動時自動執行，因為它會建立多個暫存模擬器並逐一注入故障。
 
+## GitHub 檢查
+
+iOS 工作流程將 iPhone 測試的行覆蓋率放在執行摘要，僅供查找漏測路徑。測試失敗仍會擋下該工作。配對、按鍵傳送和重連依下表驗收，不能用行覆蓋率代替。
+
+SonarQube Cloud 免費方案的內建規則包含 80% 覆蓋率門檻。本專案用 `sonar.coverage.exclusions` 排除覆蓋率計算，保留原始碼掃描、安全性、可靠性、可維護性、重複程式碼與安全熱點審查。其他品質條件失敗或掃描出錯，SonarQube 工作仍會失敗。
+
 ## 依修改選層級
 
 | 修改範圍 | 最低層級 | 另外檢查 |
