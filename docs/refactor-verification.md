@@ -1,6 +1,6 @@
 # 重構前後的驗證
 
-重構前後在相同環境執行 [完整檢查](../Tests/verify-before-refactor.sh)。日常修改可單跑受影響的測試。比對接收端收到的按鍵、目的地、配對次數及畫面狀態。測試數量無法代表這些行為的涵蓋率。
+日常與候選版本先依[驗證流程](verification-workflow.md)選擇層級。只有大型重構或高風險並行變更才執行這裡的完整檢查。重構前後在相同環境執行 [完整檢查](../Tests/verify-before-refactor.sh)。比對接收端收到的按鍵、目的地、配對次數及畫面狀態。測試數量無法代表這些行為的涵蓋率。
 
 ```sh
 Tests/verify-before-refactor.sh
