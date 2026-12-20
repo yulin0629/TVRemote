@@ -26,11 +26,12 @@ Tests/VirtualTV/run.py
 
 改動手勢、送鍵或測試本身時，可執行 `Tests/VirtualTV/run.py --verify-faults`。它在暫存副本逐一注入 OK 漏送、重送、送錯台、短按重送、滑動誤送 OK、長按漏放和慣性跨台。只有 Xcode 在預期的按鍵檢查回報對應差異才算抓到故障。正常版本與還原後的版本都必須通過。完整重構前門檻另會執行 `python3 Tests/mutation.py`，確認測試能殺掉關鍵協定與手勢的故意錯誤。
 
-[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、8080、9197、18217 六個 TCP 連接埠。每次執行會建立並移除專用模擬器，各案例使用不同的 App 識別碼。正常路徑另跑一次[配對與背景恢復測試](refactor-verification.md)，讀取模擬電視的配對碼發出次數及控制連線次數。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。YouTube 連線及標題查詢也限定在測試副本的本機接收端，測試用識別資訊不會送到 YouTube。
+[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、8009、8080、9197、18217 七個 TCP 連接埠及 UDP 18218。每次執行會建立並移除專用模擬器，各案例使用不同的 App 識別碼。正常路徑另跑一次[配對與背景恢復測試](refactor-verification.md)，讀取模擬電視的配對碼發出次數及控制連線次數。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。YouTube 連線及標題查詢也限定在測試副本的本機接收端，測試用識別資訊不會送到 YouTube。
 
 | [畫面操作](../Tests/VirtualTV/Flow.swift) | [接收端](../Tests/VirtualTV/receivers.mjs)應觀察到的結果 |
 |---|---|
 | 首次配對 Google TV | 驗證六碼配對證明及控制連線的客戶端憑證，沒有按鍵 |
+| Google TV 重新連線後拖曳影片進度 | 透過本機 Cast TLS 接收端驗證暫停時往右、往左，播放時再往右。每次放手只收到一筆對應的 `SEEK`，保留播放狀態和原本音量。切換成不可跳轉的直播後收起進度條。測試只替換裝置探索，保留 Cast 憑證與工作階段檢查。 |
 | 切到 Samsung，按一次 OK | 首次核發權杖，只新增一筆 `Samsung Click KEY_ENTER` |
 | 切回 Google TV，按一次 OK | 沿用原憑證，只新增一筆 `Google 23 3` |
 | 再切到 Samsung，按一次 OK | 帶回原權杖，只新增一筆 `Samsung Click KEY_ENTER` |

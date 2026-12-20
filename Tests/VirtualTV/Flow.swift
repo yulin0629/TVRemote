@@ -34,6 +34,46 @@ final class Routing: XCTestCase {
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: match, object: slider)], timeout: 5)
     }
 
+    @MainActor private func checkScrubbing(_ keys: inout [String]) async throws {
+        let track = item("cast-timeline"), toggle = item("media-toggle")
+        XCTAssertEqual(item("cast-title").label, "Cast Test")
+        XCTAssertTrue(track.isHittable)
+        XCTAssertGreaterThanOrEqual(track.frame.height.rounded(), 44)
+        XCTAssertEqual(track.value as? String, "4:42")
+        XCTAssertEqual(toggle.label, "播放")
+
+        func drag(_ from: CGFloat, _ to: CGFloat, playing: Bool) async throws {
+            let start = track.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.5))
+            let end = track.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.5))
+            start.press(forDuration: 0.1, thenDragTo: end)
+            XCTAssertEqual(toggle.label, playing ? "暫停" : "播放")
+            let received = try await events()
+            XCTAssertEqual(received.dropLast(), keys[...])
+            let seek = try XCTUnwrap(received.last).split(separator: " ")
+            XCTAssertEqual(seek.count, 3)
+            XCTAssertEqual(seek[0], "SEEK")
+            // A drop on the 880 s timeline must seek to the same fraction.
+            // Allow for the thumb's end stops, which don't affect the midpoint.
+            let fraction = try XCTUnwrap(Double(seek[1])) / 880
+            XCTAssertEqual(fraction, Double(to), accuracy: to == 0.5 ? 0.005 : 0.025)
+            XCTAssertEqual(seek[2], playing ? "PLAYBACK_START" : "PLAYBACK_PAUSE")
+            keys = received
+        }
+
+        try await drag(0.32, 0.72, playing: false)
+        try await drag(0.72, 0.17, playing: false)
+        toggle.tap()
+        keys.append("Google 126 3")
+        let pausedButton = NSPredicate(format: "label == %@", "暫停")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: pausedButton, object: toggle)], timeout: 5)
+        try await drag(0.17, 0.5, playing: true)
+        toggle.tap()
+        keys.append("Google 127 3")
+        XCTAssertTrue(track.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(toggle.label, "播放")
+        await volume("音量 12，最高 25")
+    }
+
     @MainActor func testLifecycle() async throws {
         continueAfterFailure = false
         func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
@@ -119,6 +159,7 @@ final class Routing: XCTestCase {
         await ready()
         try await check(2, 2)
         app.terminate()
+        app.launchArguments.append("-LabCast")
         app.launch()
         await ready()
         try await check(2, 3)
@@ -153,6 +194,8 @@ final class Routing: XCTestCase {
         item("傳送文字").tap()
         item("完成").tap()
         keys.append("Google text")
+        try await check(2, 3, keys: keys)
+        try await checkScrubbing(&keys)
         try await check(2, 3, keys: keys)
         item("NETFLIX").tap()
         item("netflix-toggle").tap()

@@ -94,6 +94,7 @@ function google(pairing) {
       } else if (message[10]) {
         const key = parse(message[10])
         events.push(['Google', key[1], key[2]].join(' '))
+        if (key[1] === 126 || key[1] === 127) updatePlayer?.(key[1])
         if (key[1] === 26 || key[1] === 224) {
           assert.equal(key[2], 3)
           assert.equal(googleOn, key[1] === 26, 'Do not toggle when asleep or wake an active receiver')
@@ -137,6 +138,73 @@ function google(pairing) {
       }
     })
   })
+}
+
+// Use the existing control connection for play/pause. Cast independently
+// reports the session and acknowledges the timestamp requested by the phone.
+let updatePlayer
+function castReceiver(socket) {
+  assert(pairedPeer)
+  const media = 'urn:x-cast:com.google.cast.media'
+  const receiver = 'urn:x-cast:com.google.cast.receiver'
+  const transport = 'movie-session'
+  let buffer = Buffer.alloc(0), position = 282, playing = false, live = false
+  const text = (key, value) => field(key, Buffer.from(value))
+  function send(source, namespace, body) {
+    const data = concat(number(1, 0), text(2, source), text(3, 'sender-0'),
+      text(4, namespace), number(5, 0), text(6, JSON.stringify(body)))
+    const size = Buffer.alloc(4)
+    size.writeUInt32BE(data.length)
+    socket.write(concat(size, data))
+  }
+  function status() {
+    send(transport, media, { type: 'MEDIA_STATUS', status: [{
+      mediaSessionId: 73, currentTime: position, playerState: playing ? 'PLAYING' : 'PAUSED',
+      supportedMediaCommands: live ? 1 : 3,
+      media: { streamType: live ? 'LIVE' : 'BUFFERED', duration: 880, metadata: { title: 'Cast Test' } }
+    }] })
+  }
+  function handle(message) {
+    const namespace = message[4].toString(), target = message[3].toString()
+    const body = JSON.parse(message[6])
+    if (namespace === receiver && body.type === 'GET_STATUS') {
+      assert.equal(target, 'receiver-0')
+      send(target, receiver, { type: 'RECEIVER_STATUS', status: {
+        applications: [{ displayName: 'YouTube', transportId: transport, namespaces: [{ name: media }] }]
+      } })
+    }
+    if (namespace !== media) return
+    assert.equal(target, transport)
+    if (body.type === 'SEEK') {
+      assert(!live && body.mediaSessionId === 73)
+      assert(Number.isFinite(body.currentTime) && body.currentTime >= 0 && body.currentTime <= 880)
+      position = body.currentTime
+      events.push(['SEEK', Math.round(position), body.resumeState].join(' '))
+    } else assert.equal(body.type, 'GET_STATUS')
+    status()
+  }
+  // The fixture changes to a live stream after the final pause.
+  function key(code) {
+    playing = code === 126
+    live = code === 127
+    status()
+  }
+  updatePlayer = key
+  socket.on('close', () => { if (updatePlayer === key) updatePlayer = undefined })
+  socket.on('data', bytes => {
+    buffer = concat(buffer, bytes)
+    while (buffer.length >= 4) {
+      const size = buffer.readUInt32BE()
+      assert(size > 0 && size <= 65536)
+      if (buffer.length < size + 4) return
+      handle(parse(buffer.subarray(4, 4 + size)))
+      buffer = buffer.subarray(4 + size)
+    }
+  })
+}
+if (process.argv.includes('--cast')) {
+  const cast = tls.createServer({ key: readFileSync('cast.key'), cert: readFileSync('cast.pem') }, castReceiver)
+  await new Promise(resolve => cast.listen(8009, '127.0.0.1', resolve))
 }
 
 const duid = 'uuid:' + randomUUID()

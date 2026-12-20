@@ -9,6 +9,7 @@ import shutil
 import subprocess as sp
 import tempfile
 import time
+import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -57,7 +58,23 @@ def prepare(work):
                               host: "127.0.0.1", port: 6466)]''' + text[end:]
     start = text.index("        guard let address = IPv4Address(host)")
     end = text.index("        return Television(", start)
-    discovery.write_text(text[:start] + '        guard host == "127.0.0.1" else { return nil }\n' + text[end:])
+    text = text[:start] + '        guard host == "127.0.0.1" else { return nil }\n' + text[end:]
+    # Substitute only discovery. The normal Cast connection still verifies the
+    # receiver UUID from its TLS certificate, on the authenticated Remote peer.
+    cast_id = uuid.uuid4()
+    start = text.index("\n", text.index("    func castTarget(at host:"))
+    end = text.index("\n    }", start)
+    text = text[:start] + '''
+        guard CommandLine.arguments.contains("-LabCast"), host == NWEndpoint.Host("127.0.0.1") else { return nil }
+        return CastTarget(lab: host)''' + text[end:]
+    discovery.write_text(text + f'''
+extension CastTarget {{
+    init(lab: NWEndpoint.Host) {{
+        host = lab
+        id = UUID(uuidString: "{cast_id}")!
+    }}
+}}
+''')
     search = work / "TVRemote/SamsungSearch.swift"
     text = replace_once(search.read_text(), "let ip = localPeer(device.tv.host)", "let ip = UInt32(exactly: 0x7F000001)")
     text = replace_once(text, "address(ip, port: 9)", "address(ip, port: 18218)")
@@ -84,9 +101,9 @@ def prepare(work):
         generator = work / "xcodegen/bin/xcodegen"
     sp.run([generator, "generate", "--spec", "lab.yml"], cwd=work, check=True)
     sp.run(["npm", "ci", "--no-audit", "--no-fund", "--ignore-scripts"], cwd=work, check=True)
-    for stem in ("cert", "other"):
+    for stem, name in [("cert", "localhost"), ("other", "localhost"), ("cast", str(cast_id))]:
         sp.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                "-subj", "/CN=localhost", "-keyout", f"{stem}.key", "-out", f"{stem}.pem"],
+                "-subj", f"/CN={name}", "-keyout", f"{stem}.key", "-out", f"{stem}.pem"],
                cwd=work, check=True, stderr=sp.PIPE)
 
 
@@ -135,7 +152,10 @@ def run_case(work, device, case):
         (work / "TVRemote/Remote.swift").write_text(source(case))
     ready = work / "ready"
     ready.unlink(missing_ok=True)
-    with sp.Popen(["node", "receivers.mjs"], cwd=work) as server:
+    command = ["node", "receivers.mjs"]
+    if case == "lifecycle":
+        command.append("--cast")
+    with sp.Popen(command, cwd=work) as server:
         try:
             while not ready.exists():
                 if server.poll() is not None or time.monotonic() - started > 10:
