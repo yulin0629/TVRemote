@@ -84,6 +84,51 @@ enum SamsungSearch {
         return addr
     }
 
+    // Only unicast to the same freshly verified, directly attached TV.
+    // iOS broadcast would require a separate multicast entitlement.
+    private static func wakeTarget(_ device: SamsungDevice, _ grant: SamsungGrant) -> (UInt32, Data)? {
+        guard device.powerOn == false, device.certificate == grant.certificate,
+              let mac = device.wakeAddress ?? grant.wakeAddress,
+              let packet = wakePacket(mac), let ip = localPeer(device.tv.host) else { return nil }
+        return (ip, packet)
+    }
+
+    static func powerReport(_ device: SamsungDevice, grant: SamsungGrant) -> ControlSession {
+        .samsung(powerOn: device.powerOn, canWake: wakeTarget(device, grant) != nil)
+    }
+
+    static func wake(_ device: SamsungDevice, grant: SamsungGrant) throws {
+        guard let (ip, packet) = wakeTarget(device, grant) else {
+            throw CommandError("無法使用網路開機。請確認三星的「透過行動裝置開機」設定。")
+        }
+        let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
+        guard fd >= 0 else { throw RemoteError.unsupported }
+        defer { Darwin.close(fd) }
+        var target = address(ip, port: 9)
+        let sent = withUnsafePointer(to: &target) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { destination in
+                packet.withUnsafeBytes { bytes in
+                    sendto(fd, bytes.baseAddress, bytes.count, MSG_DONTWAIT, destination,
+                           socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+        }
+        guard sent == packet.count else { throw CommandError("無法送出開機要求，請檢查 Wi-Fi。") }
+    }
+
+    static func wakePacket(_ mac: Data) -> Data? {
+        guard mac.count == 6, let first = mac.first, first & 1 == 0, mac.contains(where: { $0 != 0 }) else { return nil }
+        var bytes = Data(repeating: 0xff, count: 6)
+        for _ in 0..<16 { bytes.append(mac) }
+        return bytes
+    }
+
+    private static func localPeer(_ host: String) -> UInt32? {
+        guard Television.samsungAddress(host) != nil else { return nil }
+        let ip = inet_addr(host).bigEndian
+        return LAN.attached().contains { $0.peers.contains(ip) } ? ip : nil
+    }
+
     static func search(found: @escaping @MainActor @Sendable (Television) -> Void) async {
         // Prefer a small hotspot bridge when Wi-Fi and tethering coexist.
         for lan in LAN.attached().sorted(by: { $0.peers.count < $1.peers.count }).prefix(2) {

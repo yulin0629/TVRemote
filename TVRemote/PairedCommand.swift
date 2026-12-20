@@ -1,6 +1,6 @@
 import Foundation
 
-/// A bounded connection for a single user action outside the main remote.
+/// A bounded connection outside the main remote. Only the Watch can send a short burst.
 /// No pairing, background keepalive, retries, or fallback to a different TV.
 @MainActor
 final class PairedCommand {
@@ -9,6 +9,7 @@ final class PairedCommand {
     private(set) var control = ControlSession()
     private var delivered = false
     private var sent = false
+    var isReady: Bool { control.started && failure == nil }
     var onForeground: ((String?) -> Void)?
     var peer: Channel { channel }
 
@@ -33,9 +34,22 @@ final class PairedCommand {
     }
 
     func send(_ packet: Data, requiring feature: Features) async throws {
-        guard !sent, control.started, control.features.contains(feature) else { throw RemoteError.unsupported }
-        try Task.checkCancellation()
+        guard !sent else { throw RemoteError.unsupported }
         sent = true
+        try await write(packet, requiring: feature)
+    }
+
+    func sendWatchKey(_ key: TVKey) async throws {
+        let audio = [.louder, .quieter, .mute].contains(key)
+        let feature: Features = audio ? .volume : key.isPower ? .power : .keys
+        guard (key == .wake) == (control.powerOn == false) else { throw RemoteError.unsupported }
+        try await write(key.packet, requiring: feature)
+    }
+
+    private func write(_ packet: Data, requiring feature: Features) async throws {
+        guard isReady, control.features.contains(feature) else { throw RemoteError.unsupported }
+        try Task.checkCancellation()
+        delivered = false
         channel.send(packet) { [weak self] ok in
             if ok { self?.delivered = true }
             else { self?.failure = "傳送失敗，請確認電視連線。" }

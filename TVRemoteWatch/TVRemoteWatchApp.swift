@@ -10,6 +10,7 @@ struct TVRemoteWatchApp: App {
             WatchRemoteView(session: session)
                 .onChange(of: phase, initial: true) { _, phase in
                     if phase == .active { session.start() }
+                    else { session.pause() }
                 }
         }
     }

@@ -42,6 +42,8 @@ struct RemoteView: View {
     @State private var volumeHelp = false
     @State private var quickHelp = false
     @State private var watchHelp = false
+    @State private var watchTarget: UUID?
+    @AppStorage("offeredWatchAccess") private var offeredWatchAccess = false
     @State private var youtubeHelp = false
     @AppStorage("inlineYouTube") private var youtubeInline = false
     @Environment(\.colorScheme) private var scheme
@@ -76,7 +78,10 @@ struct RemoteView: View {
                     if let error = remote.error ?? remote.voice.notice {
                         Text(error).font(.callout).foregroundStyle(.red).multilineTextAlignment(.center)
                     }
-                    if wide {
+                    if remote.standby {
+                        standbyPanel
+                            .frame(minHeight: max(175, height - vertical * 2 - 52 - padGap - (remote.error == nil ? 0 : 85)))
+                    } else if wide {
                         HStack(spacing: compact ? 20 : 36) {
                             primaryControl(size: size)
                             controls(gap: gap)
@@ -108,11 +113,21 @@ struct RemoteView: View {
         } message: {
             Text("在 Google TV 開啟「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，選擇 Chromecast 或串流裝置本身。這也會改變實體遙控器控制的音量。部分電視與外接音響仍需用原廠遙控器。")
         }
+        .task(id: watchOffer) {
+            guard let target = watchOffer else { return }
+            do { try await Task.sleep(for: .milliseconds(650)) } catch { return }
+            guard !Task.isCancelled, watchOffer == target else { return }
+            offerWatch()
+        }
+        .onChange(of: remote.watchSelection) { watchHelp = false }
         .alert("鎖定 iPhone 後仍可用手錶遙控？", isPresented: $watchHelp) {
-            Button("啟用") { remote.toggleWatch() }
+            Button("啟用") {
+                guard watchTarget == remote.watchSelection, remote.watchID == nil else { return }
+                remote.toggleWatch()
+            }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("只授權目前這台電視。iPhone 會在本機鑰匙圈另存鎖定時可用的配對資料，收到手錶按鍵才連線。切換電視、中斷連線或從「更多」關閉時移除。")
+            Text("開啟手錶遙控器時，iPhone 會在背景連到這台電視。鎖定時可用的配對資料只存在這支 iPhone 的鑰匙圈。切換電視、手動中斷或在「更多」關閉就會移除。")
         }
         .alert("啟用鎖定畫面遙控？", isPresented: $quickHelp) {
             Button("啟用") { remote.toggleQuick() }
@@ -150,6 +165,9 @@ struct RemoteView: View {
         .onChange(of: remote.control.appPackage) { _, _ in
             if remote.control.keyboardRequest == 0 { keyboard = false }
         }
+        .onChange(of: remote.standby) { _, sleeping in
+            if sleeping { devices = false; keyboard = false; youtubeSheet = nil }
+        }
         .onChange(of: remote.state) { _, state in
             if state == .online { devices = false }
             if state != .online { keyboard = false }
@@ -157,8 +175,49 @@ struct RemoteView: View {
         }
     }
 
+    private var watchOffer: UUID? {
+        guard remote.hasWatch, !offeredWatchAccess, remote.online, !remote.inBackground, !remote.standby,
+              remote.watchID == nil, !devices, !keyboard, report == nil, youtubeSheet == nil,
+              !watchHelp, !volumeHelp, !quickHelp, !youtubeHelp else { return nil }
+        return remote.watchSelection
+    }
+
+    private func offerWatch() {
+        offeredWatchAccess = true
+        watchTarget = remote.watchSelection
+        watchHelp = true
+    }
+
+    private var standbyPanel: some View {
+        VStack(spacing: 24) {
+            if remote.control.canWake != false {
+                Button {
+                    feedback += 1
+                    remote.send(.wake)
+                } label: {
+                    VStack(spacing: 16) {
+                        Image(systemName: "power").font(.system(size: 48, weight: .medium))
+                            .frame(width: 122, height: 122).background(face, in: Circle())
+                            .foregroundStyle(scheme == .dark ? Color.mint : accent)
+                        Text("開機").font(.title2.bold())
+                    }
+                }
+                .accessibilityLabel("開機")
+                .disabled(remote.powerBusy)
+                Text(remote.isSamsung ? "需要電視支援網路開機" : "外接螢幕須支援 HDMI-CEC 才能一起開機")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } else {
+                Image(systemName: "tv").font(.system(size: 48)).foregroundStyle(.secondary)
+                Text("無法使用網路開機").font(.title2.bold())
+                Text("請用電視電源鍵開機，再點「重連」。").foregroundStyle(.secondary)
+            }
+            moreMenu
+        }
+        .multilineTextAlignment(.center)
+    }
+
     private var statusText: String {
-        guard remote.online else { return remote.status }
+        guard remote.online, !remote.standby, !remote.powerBusy else { return remote.status }
         if remote.isSamsung { return remote.youtube == nil ? "已連線 · Samsung" : "已連線 · YouTube" }
         switch remote.voice.state {
         case .waiting: return "等待電視開啟語音…"
@@ -191,7 +250,7 @@ struct RemoteView: View {
                             Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold))
                         }
                         HStack(spacing: 5) {
-                            Circle().fill(remote.online ? Color.green : .secondary).frame(width: 7, height: 7)
+                            Circle().fill(remote.standby ? Color.orange : remote.online ? .green : .secondary).frame(width: 7, height: 7)
                             Text(statusText).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
                         }
                     }
@@ -200,8 +259,9 @@ struct RemoteView: View {
             Spacer(minLength: 0)
             if remote.state == .offline, let tv = remote.selected {
                 Button("重連") { remote.reconnect(tv) }.font(.headline).padding(12).background(face, in: Capsule())
-            } else if remote.online && remote.control.features.contains(.power) {
-                key(.power, "power", "電源", color: .red).frame(height: 52)
+                    .disabled(remote.powerBusy)
+            } else if remote.online && !remote.standby && remote.control.features.contains(.power) {
+                key(.power, "power", "電源", color: .red).frame(height: 52).disabled(remote.powerBusy)
             }
         }
     }
@@ -384,7 +444,7 @@ struct RemoteView: View {
 
     private var moreMenu: some View {
         Menu {
-            if remote.online && !hasPlayer && !remote.isSamsung {
+            if remote.online && !remote.standby && !hasPlayer && !remote.isSamsung {
                 Section("手動控制播放") {
                     if !netflix { Button("播放或暫停", systemImage: "playpause.fill", action: togglePlayback) }
                     Button("倒轉", systemImage: "backward.fill") { press(.rewind) }
@@ -406,14 +466,17 @@ struct RemoteView: View {
             if remote.watchID != nil {
                 Button("關閉手錶背景遙控", systemImage: "applewatch.slash") { remote.toggleWatch() }
             } else if remote.online && UIDevice.current.userInterfaceIdiom == .phone {
-                Button("手錶背景遙控", systemImage: "applewatch") { watchHelp = true }
+                Button("手錶背景遙控", systemImage: "applewatch") { offerWatch() }
             }
             if remote.quickEnabled {
                 Button("結束鎖定畫面遙控", systemImage: "lock.slash") { remote.toggleQuick() }
-            } else if remote.online && !remote.isSamsung {
+            } else if remote.online && !remote.standby && !remote.isSamsung {
                 Button("鎖定畫面遙控", systemImage: "lock.rectangle") { quickHelp = true }
             }
-            if remote.online {
+            if remote.online && !remote.standby {
+                if !remote.control.features.contains(.power) {
+                    Text("電視未提供電源控制")
+                }
                 Section("需電視支援網路按鍵或 HDMI-CEC") {
                     Button("切換輸入來源", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input) }
                 }

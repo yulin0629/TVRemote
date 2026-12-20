@@ -59,7 +59,8 @@ def prepare(work):
     end = text.index("        return Television(", start)
     discovery.write_text(text[:start] + '        guard host == "127.0.0.1" else { return nil }\n' + text[end:])
     search = work / "TVRemote/SamsungSearch.swift"
-    text = search.read_text()
+    text = replace_once(search.read_text(), "let ip = localPeer(device.tv.host)", "let ip = UInt32(exactly: 0x7F000001)")
+    text = replace_once(text, "address(ip, port: 9)", "address(ip, port: 18218)")
     start = text.index("\n", text.index("    static func search(found:"))
     end = text.index("\n    }", start)
     search.write_text(text[:start] + '''

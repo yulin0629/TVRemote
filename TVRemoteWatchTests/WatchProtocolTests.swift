@@ -11,6 +11,72 @@ final class WatchProtocolTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(WatchCommandEnvelope.self, from: data), envelope)
     }
 
+    @MainActor
+    func testPowerNeverWaitsBehindAnotherTap() async {
+        let tv = WatchTVSnapshot(name: "客廳", status: .online,
+            capabilities: WatchCapabilities(values: [.navigation, .power]), selectionGeneration: UUID())
+        let transport = MockWatchTransport(reachable: true, snapshot: WatchSnapshot(tv: tv))
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        transport.holdFirst = true
+        let first = Task { await model.send(.ok) }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while transport.requests.isEmpty && .now < deadline { await Task.yield() }
+        let finish = transport.held
+        transport.holdFirst = false
+        let second = await model.send(.power)
+        finish?(.indeterminate)
+        _ = await first.value
+        XCTAssertEqual(second, .rejected(.busy))
+        XCTAssertEqual(transport.requests.map(\.command), [.ok])
+    }
+
+    @MainActor
+    func testStandbyOnlyOffersWakeAndUnreachableNeverWakes() async {
+        var tv = WatchTVSnapshot(name: "客廳", status: .offline, capabilities: WatchCapabilities(values: [.power]),
+                                 selectionGeneration: UUID(), onDemand: true, powerOn: false, canWake: false)
+        let transport = MockWatchTransport(reachable: true, snapshot: WatchSnapshot(tv: tv))
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        for key in [WatchCommand.ok, .power, .wake, .volumeUp] { _ = await model.send(key) }
+        XCTAssertTrue(transport.requests.isEmpty)
+        tv.canWake = true
+        tv.unavailable = true
+        transport.storedSnapshot = WatchSnapshot(tv: tv)
+        model.start()
+        _ = await model.send(.wake)
+        XCTAssertTrue(transport.requests.isEmpty)
+        tv.unavailable = false
+        transport.storedSnapshot = WatchSnapshot(tv: tv)
+        model.start()
+        _ = await model.send(.wake)
+        _ = await model.send(.wake)
+        XCTAssertEqual(transport.requests.map(\.command), [.wake])
+        model.pause()
+    }
+
+    @MainActor
+    func testPowerAndVolumeCannotOverlapEvenIfWristLowers() async {
+        let tv = WatchTVSnapshot(name: "客廳", status: .online, capabilities: WatchCapabilities(values: [.volume, .power]),
+                                 selectionGeneration: UUID(), powerOn: true)
+        let transport = MockWatchTransport(reachable: true, snapshot: WatchSnapshot(tv: tv))
+        let model = WatchSessionModel(transport: transport)
+        model.start()
+        transport.holdFirst = true
+        let first = Task { await model.send(.power) }
+        let deadline = ContinuousClock.now + .seconds(2)
+        while transport.requests.isEmpty && .now < deadline { await Task.yield() }
+        let finish = transport.held
+        model.pause()
+        model.start()
+        let second = await model.send(.volumeUp)
+        finish?(.indeterminate)
+        _ = await first.value
+        XCTAssertEqual(second, .rejected(.busy))
+        XCTAssertEqual(transport.requests.map(\.command), [.power])
+        model.pause()
+    }
+
     func testDeliveryStatesRoundTrip() throws {
         for result in [WatchDelivery.delivered, .offline, .indeterminate, .rejected(.staleSelection)] {
             XCTAssertEqual(try JSONDecoder().decode(WatchDelivery.self, from: JSONEncoder().encode(result)), result)

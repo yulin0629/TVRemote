@@ -12,6 +12,9 @@ final class WatchSessionModel {
     private var latest: WatchCommandID?
     var busy: Bool { pending > 0 }
     private var started = false
+    private var active = false
+    private(set) var changingPower = false
+    @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
     private let transport: WatchSessionTransport
 
     init(transport: WatchSessionTransport? = nil) {
@@ -19,7 +22,9 @@ final class WatchSessionModel {
     }
 
     func start() {
+        active = true
         delivery = nil
+        defer { recheck() }
         if started {
             transport.refresh()
             return
@@ -30,8 +35,38 @@ final class WatchSessionModel {
         update(transport.snapshot() ?? WatchSnapshot(tv: nil))
     }
 
+    func pause() {
+        active = false
+        pendingRefresh?.cancel()
+        pendingRefresh = nil
+        // Lowering the wrist cancels the read-back timer, not the phone request.
+        if !busy { changingPower = false }
+    }
+
+    // While the wrist is up, retry status only. Never hold a key for later.
+    private func recheck(afterPower expected: Bool? = nil) {
+        guard active else { return }
+        pendingRefresh?.cancel()
+        let selection = snapshot.tv?.selectionGeneration
+        pendingRefresh = Task { [weak self] in
+            for delay in [900, 1500, 3000] {
+                do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
+                guard let self, self.active, !Task.isCancelled else { return }
+                if let expected {
+                    self.changingPower = false
+                    guard self.snapshot.tv?.selectionGeneration == selection,
+                          self.snapshot.tv?.powerOn != expected else { return }
+                } else if self.phoneReachable && self.snapshot.tv?.canSend == true { return }
+                if !self.busy { self.transport.refresh() }
+            }
+        }
+    }
+
     private func update(_ latest: WatchSnapshot) {
-        if snapshot != latest || phoneReachable != transport.isReachable { delivery = nil }
+        if snapshot != latest || phoneReachable != transport.isReachable || delivery == .rejected(.busy) {
+            delivery = nil
+        }
+        if !busy && snapshot.tv?.selectionGeneration != latest.tv?.selectionGeneration { changingPower = false }
         snapshot = latest
         phoneReachable = transport.isReachable
     }
@@ -39,6 +74,8 @@ final class WatchSessionModel {
     func send(_ command: WatchCommand) async -> WatchDelivery {
         // An interactive reply can lag the tap by seconds. Do not block the
         // next tap behind it, or replay anything when the link recovers.
+        let power = command == .power || command == .wake
+        guard !changingPower, !(busy && power) else { return .rejected(.busy) }
         guard pending < 4 else {
             delivery = .rejected(.busy)
             return .rejected(.busy)
@@ -52,6 +89,9 @@ final class WatchSessionModel {
             delivery = .rejected(.tvSessionUnavailable)
             return .rejected(.tvSessionUnavailable)
         }
+        guard tv.standby == (command == .wake), !power || tv.capabilities.powerAvailable,
+              command != .wake || tv.canWake != false else { return .rejected(.unsupported) }
+        if power { changingPower = true }
         let envelope = WatchCommandEnvelope(id: WatchCommandID(), selectionGeneration: tv.selectionGeneration, command: command)
         latest = envelope.id
         pending += 1
@@ -59,9 +99,16 @@ final class WatchSessionModel {
         let result = await withCheckedContinuation { continuation in
             transport.request(envelope) { continuation.resume(returning: $0) }
         }
-        guard latest == envelope.id, snapshot.tv?.selectionGeneration == tv.selectionGeneration else { return result }
+        guard active, latest == envelope.id, snapshot.tv?.selectionGeneration == tv.selectionGeneration else {
+            if power { changingPower = false }
+            return result
+        }
         delivery = result
-        if result == .offline || result == .rejected(.staleSelection) || result == .rejected(.tvSessionUnavailable) {
+        if power {
+            recheck(afterPower: command == .wake)
+        }
+        if result == .offline || result == .rejected(.staleSelection) || result == .rejected(.tvSessionUnavailable) ||
+            result == .rejected(.busy) {
             transport.refresh()
         }
         return result
@@ -144,6 +191,9 @@ private final class WCWatchSessionTransport: NSObject, WatchSessionTransport, WC
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        Task { @MainActor in self.receiveContext() }
+        // Context is a fallback. It may describe an earlier power state.
+        Task { @MainActor in
+            if self.isReachable { self.refresh() } else { self.receiveContext() }
+        }
     }
 }

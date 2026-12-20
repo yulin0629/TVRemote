@@ -309,6 +309,23 @@ final class Routing: XCTestCase {
         item("more").tap()
         XCTAssertTrue(item("手錶背景遙控").exists)
         XCTAssertFalse(app.buttons["關閉手錶背景遙控"].exists)
+        // Return from the menu without sending a key. Each transition must
+        // come from the receiver, including the empty Google standby frame.
+        item("手錶背景遙控").tap()
+        app.alerts.buttons["取消"].firstMatch.tap()
+        for (name, sleep, wake) in [("Google Test", "Google 26 3", "Google 224 3"),
+                                    ("Samsung Test", "Samsung Click KEY_POWER", "Samsung wake")] {
+            if name == "Samsung Test" { select(name) }
+            await ready(name)
+            item("電源").tap()
+            expected.append(sleep)
+            XCTAssertTrue(app.buttons["開機"].waitForExistence(timeout: 10))
+            try await check()
+            app.buttons["開機"].tap()
+            expected.append(wake)
+            await ready(name)
+            try await check()
+        }
         app.terminate()
         try await check()
     }

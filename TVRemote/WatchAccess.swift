@@ -42,26 +42,92 @@ struct WatchGrant: Codable {
     }
 }
 
+// One short interaction can span several Watch messages. Never reuse a
+// channel after the grant changes or iOS suspends us past its deadline.
 @MainActor
-extension WatchGrant {
-    // A user action opens one authenticated connection. There is no background
-    // discovery or persistent socket, and a failed command is never replayed.
-    func perform(_ key: TVKey, valid: @MainActor () -> Bool) async throws -> ControlSession {
-        switch credential {
-        case .google(let identity):
-            let channel = try PairedCommand(tv: tv, identity: identity)
-            defer { channel.close() }
-            try await channel.connect()
-            guard valid() else { throw CancellationError() }
-            let audio = [.louder, .quieter, .mute].contains(key)
-            let feature: Features = audio ? .volume : key == .power ? .power : .keys
-            try await channel.send(key.packet, requiring: feature)
-            if audio { try? await Task.sleep(for: .milliseconds(140)) }
-            return channel.control
-        case .samsung(let grant):
-            let client = SamsungRemote()
-            defer { client.close() }
-            return try await client.performWatchKey(key, tv: tv, grant: grant, valid: valid)
+final class WatchLink {
+    private var google: PairedCommand?
+    private var samsung: SamsungRemote?
+    private var owner: UUID?
+    private var expiry: Task<Void, Never>?
+    private var deadline = ContinuousClock.now
+
+    func close() {
+        expiry?.cancel()
+        expiry = nil
+        owner = nil
+        google?.close()
+        google = nil
+        samsung?.close()
+        samsung = nil
+    }
+
+    func invalidateUnless(_ authorization: UUID?) {
+        if owner != authorization || .now >= deadline { close() }
+    }
+
+    private func expireAfterBurst() {
+        expiry?.cancel()
+        deadline = .now + .seconds(3)
+        expiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            self?.close()
+        }
+    }
+
+    // A nil key only reads the receiver. Never retry a failed write.
+    func perform(_ key: TVKey?, grant: WatchGrant, valid: @MainActor () -> Bool) async throws -> ControlSession {
+        invalidateUnless(grant.authorization)
+        if key?.isPower == true { close() }
+        owner = grant.authorization
+        expiry?.cancel()
+        deadline = .now + .seconds(6)
+        do {
+            let result: ControlSession
+            switch grant.credential {
+            case .google(let identity):
+                if google?.isReady != true {
+                    google?.close()
+                    let channel = try PairedCommand(tv: grant.tv, identity: identity)
+                    google = channel
+                    try await channel.connect()
+                }
+                guard valid(), let google else { throw CancellationError() }
+                if let key {
+                    try await google.sendWatchKey(key)
+                    if [.louder, .quieter, .mute, .power, .wake].contains(key) {
+                        try? await Task.sleep(for: .milliseconds(140))
+                    }
+                }
+                result = google.control
+            case .samsung(let token):
+                if key == nil || key == .wake {
+                    let device = try await SamsungRemote.verifiedDevice(grant.tv, grant: token)
+                    guard valid() else { throw CancellationError() }
+                    if key == .wake, device.powerOn == false {
+                        try SamsungSearch.wake(device, grant: token)
+                    }
+                    result = SamsungSearch.powerReport(device, grant: token)
+                } else if let key {
+                    // A power toggle always gets a new identity + standby check.
+                    if samsung?.watchReady != true {
+                        samsung?.close()
+                        let client = SamsungRemote()
+                        samsung = client
+                        try await client.connectWatch(grant.tv, grant: token)
+                    }
+                    guard valid(), let samsung else { throw CancellationError() }
+                    result = try await samsung.watchKey(key)
+                } else {
+                    throw RemoteError.unsupported
+                }
+            }
+            if key?.isPower == true || result.powerOn == false { close() }
+            else { expireAfterBurst() }
+            return result
+        } catch {
+            close()
+            throw error
         }
     }
 }

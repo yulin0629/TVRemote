@@ -139,6 +139,7 @@ private extension UInt8 {
 }
 
 enum TVKey: Int {
+    case wake = 224
     case home = 3, back = 4, up = 19, down = 20, left = 21, right = 22, ok = 23
     case louder = 24, quieter = 25, power = 26, enter = 66, delete = 67
     case play = 126, pause = 127
@@ -146,6 +147,7 @@ enum TVKey: Int {
 
     enum Action: Int { case longStart = 1, longEnd = 2, tap = 3 }
 
+    var isPower: Bool { self == .power || self == .wake }
     var packet: Data { packet(.tap) }
 
     func packet(_ action: Action) -> Data {
@@ -168,6 +170,8 @@ struct Features: OptionSet {
 struct ControlSession {
     private(set) var features: Features = []
     private(set) var started = false
+    private(set) var powerOn: Bool?
+    private(set) var canWake: Bool?
     private(set) var isMuted: Bool?
     private(set) var volumeUnavailable = false
     private(set) var volumeLevel: Int?
@@ -180,9 +184,12 @@ struct ControlSession {
     private var focusedField: Int?
     private var batchCounters = (ime: 0, field: 0)
 
-    static var samsung: Self {
+    static func samsung(powerOn: Bool?, canWake: Bool? = nil) -> Self {
         var state = Self()
         state.features = [.keys, .volume]
+        if powerOn != nil { state.features.insert(.power) }
+        state.powerOn = powerOn
+        state.canWake = canWake
         state.started = true
         return state
     }
@@ -242,7 +249,18 @@ struct ControlSession {
         if let batch = try message.child(21) {
             batchCounters = (batch.numbers[1] ?? 0, batch.numbers[2] ?? 0)
         }
-        if message.fields[40] != nil && features.contains(.keys) { started = true }
+        // RemoteStart is also the wake/sleep report. An empty protobuf
+        // message encodes false. The control socket stays ready in standby.
+        if let report = try message.child(40), features.contains(.keys) {
+            started = true
+            if features.contains(.power) {
+                switch report.numbers[1] ?? 0 {
+                case 0: powerOn = false
+                case 1: powerOn = true
+                default: powerOn = nil
+                }
+            }
+        }
         return nil
     }
 

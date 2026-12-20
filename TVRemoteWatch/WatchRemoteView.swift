@@ -13,7 +13,8 @@ struct WatchRemoteView: View {
     private let slate = Color(red: 0.22, green: 0.24, blue: 0.26)
     private var tv: WatchTVSnapshot? { session.snapshot.tv }
     private var problem: String? {
-        switch session.delivery {
+        if tv?.unavailable == true { return "電視沒有回應" }
+        return switch session.delivery {
         case .offline: "無法連接 iPhone"
         case .rejected(.tvSessionUnavailable): "電視沒有回應"
         case .rejected(.busy): "上一鍵仍在處理中"
@@ -38,6 +39,10 @@ struct WatchRemoteView: View {
                     information
                         .padding(.horizontal, 12).padding(.bottom, bottom)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if tv?.standby == true {
+                    standby
+                        .padding(.horizontal, 12).padding(.bottom, bottom)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     Spacer(minLength: 0)
                     pad(width: size.width, diameter: min(size.height - top - bottom - bar - 7, size.width * 0.72))
@@ -60,7 +65,7 @@ struct WatchRemoteView: View {
         .digitalCrownRotation(detent: $crown, from: -10000, through: 10000, by: 1,
                               sensitivity: .high, isContinuous: true)
         .onChange(of: crown) { old, new in
-            guard ready, hasVolume, !details, phase == .active, abs(new - old) < 100,
+            guard ready, hasVolume, !details, tv?.standby != true, !session.changingPower, phase == .active, abs(new - old) < 100,
                   ContinuousClock.now >= nextDetent else { return }
             // Pace a continuous turn, never accumulate steps after the crown stops.
             nextDetent = .now + .milliseconds(tv?.onDemand == true ? 500 : 220)
@@ -75,28 +80,62 @@ struct WatchRemoteView: View {
     }
 
     private func header(width: CGFloat, height: CGFloat) -> some View {
-        Button { details.toggle() } label: {
-            HStack(spacing: 4) {
-                if details {
-                    Image(systemName: "chevron.left")
-                    Text("遙控器")
-                } else {
-                    Circle().fill(ready ? (tv?.status == .online ? mint : Color.orange) : .gray)
-                        .frame(width: 6, height: 6)
-                    Text(verbatim: shortName).lineLimit(1).minimumScaleFactor(0.84).truncationMode(.tail)
-                    if ready { Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)) }
+        let power = ready && !details && tv?.standby != true && tv?.capabilities.powerAvailable == true
+        return HStack(spacing: 2) {
+            if power {
+                Button { send(.power) } label: {
+                    Image(systemName: "power")
+                        .font(.system(size: height * 0.47, weight: .bold))
+                        .foregroundStyle(Color(red: 1, green: 0.39, blue: 0.35))
+                        .frame(width: height * 0.82, height: height * 0.82)
+                        .background(Color.red.opacity(0.17), in: Circle())
+                        .frame(width: height, height: height).contentShape(Rectangle())
                 }
+                .disabled(session.busy || session.changingPower)
+                .accessibilityLabel("電源")
             }
-            .font(.system(size: 13, weight: .medium, design: .rounded))
-            .offset(y: max(0, (width - 164) * 0.12))
-            .frame(maxWidth: width * 0.51, minHeight: height, alignment: .leading)
-            .contentShape(Rectangle())
+            Button { details.toggle() } label: {
+                HStack(spacing: 3) {
+                    if details {
+                        Image(systemName: "chevron.left")
+                        Text("遙控器")
+                    } else {
+                        Text(verbatim: shortName).lineLimit(1).minimumScaleFactor(0.76).allowsTightening(true)
+                        if ready { Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(mint) }
+                    }
+                }
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .disabled(!ready)
+            .accessibilityLabel(details ? "回到遙控器" : tv?.name ?? "TVRemote")
+            .accessibilityValue(ready ? tv?.standby == true ? "待機中" : "可遙控" : "未連線")
         }
-        .disabled(!ready)
-        .accessibilityLabel(details ? "回到遙控器" : tv?.name ?? "TVRemote")
-        .accessibilityValue(ready ? tv?.status == .online ? "已連線" : "按鍵時連線" : "未連線")
-        .padding(.leading, width * 0.105)
+        .offset(y: max(0, (width - 164) * 0.12))
+        .padding(.leading, width * (power ? 0.074 : 0.12))
+        .frame(width: width * 0.64, height: height)
         .frame(width: width, height: height, alignment: .leading)
+    }
+
+    @ViewBuilder private var standby: some View {
+        VStack(spacing: 6) {
+            Text("待機中").font(.footnote).foregroundStyle(.secondary)
+            if tv?.canWake != false {
+                Button { send(.wake) } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: "power").font(.system(size: 33, weight: .semibold))
+                            .frame(width: 74, height: 74).foregroundStyle(.black).background(mint, in: Circle())
+                        Text(session.changingPower ? "確認中…" : "開機").font(.headline)
+                    }
+                }
+                .accessibilityLabel("開機")
+                .disabled(session.busy || session.changingPower)
+            } else {
+                Text("請用電視電源鍵開機").font(.headline).multilineTextAlignment(.center)
+                Button("重新連線") { session.start() }.foregroundStyle(mint).frame(minHeight: 38)
+            }
+        }
     }
 
     private var shortName: String {
@@ -107,7 +146,7 @@ struct WatchRemoteView: View {
 
     private var recoveryHint: String {
         if problem != nil { return "檢查連線後再按一次。重試不會重送按鍵。" }
-        if session.phoneReachable { return "鎖定時要使用，請先在「⋯」啟用手錶背景遙控。" }
+        if session.phoneReachable { return "手機版「⋯」可啟用手錶背景遙控。" }
         return "確認手機在附近，重開機後請先解鎖一次。"
     }
 
@@ -115,19 +154,23 @@ struct WatchRemoteView: View {
         VStack(spacing: 6) {
             if ready, let tv {
                 Text(verbatim: tv.name).font(.headline).lineLimit(2).minimumScaleFactor(0.76)
-                Text(tv.status == .online ? "已連線" : "按鍵時透過 iPhone 連線")
+                Text(tv.standby ? "待機中" : tv.status == .online ? "已連線" : "透過 iPhone 遙控")
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
-                HStack(spacing: 8) {
-                    if tv.capabilities.inputAvailable {
-                        tool(.input, "rectangle.portrait.and.arrow.forward", "輸入來源")
-                    }
-                    if tv.capabilities.powerAvailable { tool(.power, "power", "電源") }
+                if !tv.capabilities.powerAvailable {
+                    Text("電視未提供電源控制").font(.caption2).foregroundStyle(.secondary)
                 }
-                .frame(height: 44)
+                if tv.standby {
+                    Button("重新連線") { details = false; session.start() }.foregroundStyle(mint).frame(minHeight: 38)
+                } else if tv.capabilities.inputAvailable {
+                    Button { send(.input) } label: {
+                        Label("輸入來源", systemImage: "rectangle.portrait.and.arrow.forward")
+                            .font(.footnote).frame(maxWidth: .infinity, minHeight: 40).background(graphite, in: Capsule())
+                    }
+                }
             } else {
                 Image(systemName: session.phoneReachable ? "tv" : "iphone.slash")
                     .font(.title2).foregroundStyle(.secondary)
-                Text(problem ?? (session.phoneReachable ? "請在 iPhone 連上電視" : "正在尋找 iPhone"))
+                Text(problem ?? (session.phoneReachable ? "請先連上電視" : "無法連接 iPhone"))
                     .font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                 Text(recoveryHint)
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(3).minimumScaleFactor(0.8)
@@ -138,11 +181,12 @@ struct WatchRemoteView: View {
         }.multilineTextAlignment(.center)
     }
 
-    private func tool(_ key: WatchCommand, _ icon: String, _ text: String) -> some View {
-        Button { send(key) } label: {
-            Label(text, systemImage: icon).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, minHeight: 40).background(graphite, in: Capsule())
-        }.disabled(key == .power && session.busy)
+    @ViewBuilder private func playback(_ size: CGFloat) -> some View {
+        if let playing = tv?.playing {
+            symbol(playing ? .pause : .play, playing ? "pause.fill" : "play.fill", playing ? "暫停" : "播放", size)
+        } else {
+            symbol(.playPause, "playpause.fill", "播放／暫停", size)
+        }
     }
 
     private func pad(width: CGFloat, diameter: CGFloat) -> some View {
@@ -167,7 +211,7 @@ struct WatchRemoteView: View {
                 symbol(.play, "play.fill", "播放", step).offset(x: -side, y: step * 1.08)
                 symbol(.pause, "pause.fill", "暫停", step).offset(x: side, y: step * 1.08)
             } else if tv?.capabilities.values.contains(.playback) == true {
-                symbol(.playPause, "playpause.fill", "播放／暫停", step).offset(x: -side, y: step * 1.08)
+                playback(step).offset(x: -side, y: step * 1.08)
                 if tv?.capabilities.inputAvailable == true {
                     symbol(.input, "rectangle.portrait.and.arrow.forward", "輸入來源", step).offset(x: side, y: step * 1.08)
                 }

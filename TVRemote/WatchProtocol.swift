@@ -8,6 +8,7 @@ struct WatchCommandID: Codable, Equatable, Hashable, Sendable {
 enum WatchDirection: String, Codable, CaseIterable, Sendable { case up, down, left, right }
 
 enum WatchCommand: Codable, Equatable, Sendable {
+    case wake
     case direction(WatchDirection)
     case ok, back, home, playPause, play, pause, volumeUp, volumeDown, mute, power, input
 }
@@ -43,8 +44,14 @@ struct WatchTVSnapshot: Codable, Equatable, Sendable {
     var volume: Int?
     var muted: Bool?
     var separatePlayback: Bool?
+    var powerOn: Bool?
+    var playing: Bool?
+    var canWake: Bool?
+    var unavailable: Bool?
 
-    var canSend: Bool { status == .online || onDemand == true }
+    var standby: Bool { powerOn == false && capabilities.powerAvailable }
+
+    var canSend: Bool { unavailable != true && (status == .online || onDemand == true || standby) }
 }
 
 struct WatchSnapshot: Codable, Equatable, Sendable {

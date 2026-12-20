@@ -187,6 +187,54 @@ extension ContextTests {
 }
 
 extension ContextTests {
+    func testOnlyAnExplicitPowerReportChangesStandby() throws {
+        var session = ControlSession()
+        let sleep = try Message(Wire.bytes(40, Data()))
+        _ = try session.receive(Message(Wire.bytes(1, Wire.number(1, 2))))
+        _ = try session.receive(sleep)
+        XCTAssertTrue(session.started)
+        XCTAssertNil(session.powerOn)
+        _ = try session.receive(Message(Wire.bytes(1, Wire.number(1, 34))))
+        for (data, expected) in [(Wire.number(1, 1), true), (Data(), false),
+                                 (Wire.number(1, 0), false), (Wire.number(1, 1), true)] {
+            _ = try session.receive(Message(Wire.bytes(40, data)))
+            XCTAssertEqual(session.powerOn, expected)
+            XCTAssertTrue(session.started)
+        }
+        _ = try session.receive(Message(Wire.bytes(40, Wire.number(1, 4))))
+        XCTAssertNil(session.powerOn)
+        XCTAssertEqual(try Message(TVKey.wake.packet).child(10)?.numbers[1], 224)
+    }
+
+    func testSamsungPowerAndWakeTarget() throws {
+        let mac = "02:10:20:30:40:50"
+        func report(_ status: String, wired: Bool = false) throws -> SamsungDevice {
+            let data = try JSONSerialization.data(withJSONObject: [
+                "device": ["OS": "Tizen", "duid": UUID().uuidString, "TokenAuthSupport": "true",
+                           "networkType": wired ? "wired" : "wireless", "wifiMac": mac, "PowerState": status],
+                "isSupport": #"{"remote_available":true,"remote_fourDirections":true}"#
+            ])
+            return try SamsungDevice(data: data, host: "192.168.1.8", certificate: Data([1]))
+        }
+        XCTAssertNil(try report("unknown").powerOn)
+        XCTAssertFalse(ControlSession.samsung(powerOn: nil).features.contains(.power))
+        XCTAssertEqual(try report("ON").powerOn, true)
+        let asleep = try report("standby")
+        XCTAssertEqual(asleep.powerOn, false)
+        XCTAssertNil(try report("off", wired: true).wakeAddress)
+        let bytes = try XCTUnwrap(asleep.wakeAddress)
+        let packet = try XCTUnwrap(SamsungSearch.wakePacket(bytes))
+        XCTAssertEqual(packet, Data(repeating: 0xff, count: 6) + Data(Array(repeating: Array(bytes), count: 16).joined()))
+        let other = SamsungGrant(certificate: Data([2]), token: "unused")
+        XCTAssertFalse(SamsungSearch.powerReport(asleep, grant: other).canWake == true)
+        for malformed in ["00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff", "01:23:45:67:89:0a", "xx:xx:xx:xx:xx:xx",
+                          "02:10:20:30:40:50:60", "02:10-20:30-40:50", "02:10:20:30:40:5"] {
+            XCTAssertNil(SamsungDevice.mac(malformed), malformed)
+        }
+        let old = try JSONDecoder().decode(SamsungGrant.self, from: Data(#"{"certificate":"AQ==","token":"test"}"#.utf8))
+        XCTAssertNil(old.wakeAddress)
+    }
+
     func testSamsungIdentitySurvivesAddressChangeAndKeepsShareGoogleOnly() throws {
         let id = UUID().uuidString
         func device(_ host: String, allowsArrows: Bool) throws -> Television {
@@ -286,7 +334,10 @@ extension ContextTests {
             XCTAssertEqual(params["DataOfCmd"], "KEY_RIGHT")
         }
         XCTAssertNil(SamsungProtocol.key(.playPause, action: .tap))
-        XCTAssertNil(SamsungProtocol.key(.power, action: .tap))
+        XCTAssertTrue(ControlSession.samsung(powerOn: true).features.contains(.power))
+        XCTAssertTrue(SamsungProtocol.key(.power, action: .tap)?.contains("KEY_POWER") == true)
+        XCTAssertNil(SamsungProtocol.key(.power, action: .longStart))
+        XCTAssertNil(SamsungProtocol.key(.power, action: .longEnd))
     }
 }
 

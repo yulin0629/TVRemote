@@ -76,6 +76,7 @@ final class Remote {
     private(set) var watchID = (try? WatchGrant.read())?.tv.id
     private(set) var inBackground = true
     private(set) var watchSelection = UUID()
+    var hasWatch = false
 
     func toggleWatch() {
         do {
@@ -141,7 +142,7 @@ final class Remote {
 
     func toggleVoice() {
         stopDrift()
-        guard online, control.features.contains(.voice), let channel else { return }
+        guard online, !standby, control.features.contains(.voice), let channel else { return }
         endHold()
         error = nil
         voice.toggle { [weak channel] in channel?.send($0) }
@@ -180,7 +181,7 @@ final class Remote {
     }
 
     private func updateCast() {
-        let target = online ? channel?.peerHost.flatMap { discovery.castTarget(at: $0) } : nil
+        let target = online && !standby ? channel?.peerHost.flatMap { discovery.castTarget(at: $0) } : nil
         guard castTarget != target else { return }
         castTarget = target
         if let target { playback.connect(target) } else { playback.close() }
@@ -213,9 +214,14 @@ final class Remote {
     private var handshake = PairingHandshake()
     private var reconnectWhenActive = false
 
+    private var powerTask: Task<Void, Never>?
+    var powerBusy: Bool { powerTask != nil }
+    var standby: Bool { control.powerOn == false && control.features.contains(.power) }
     var online: Bool { state == .online }
     var busy: Bool { state != .offline && !online }
     var status: String {
+        if powerBusy { return "確認電源狀態中…" }
+        if standby { return "待機中" }
         switch state {
         case .offline: return "未連線"
         case .connecting: return "連線中"
@@ -256,6 +262,8 @@ final class Remote {
         stopDrift()
         timing = RemoteTiming()
         devices.cancelRestore()
+        powerTask?.cancel()
+        powerTask = nil
         pairingTask?.cancel()
         pairingTask = nil
         timeout?.cancel()
@@ -307,10 +315,13 @@ final class Remote {
                 self?.state = .pairing
                 self?.deadline(60)
             }
+            client.standby = { [weak self] device, grant in
+                self?.showStandby(device, grant: grant)
+            }
             client.connected = { [weak self] target in
                 guard let self else { return }
                 self.selected = target
-                self.control = .samsung
+                self.control = .samsung(powerOn: self.samsung?.device?.powerOn)
                 self.connected(target)
             }
             client.audioChanged = { [weak self] level, maximum, muted in
@@ -325,7 +336,12 @@ final class Remote {
                 self.samsungYouTube?.close()
                 self.samsungYouTube = screen.map(YouTubeLounge.init(screen:))
             }
-            client.failure = { [weak self] in self?.disconnect($0) }
+            client.failure = { [weak self] reason in
+                // A Samsung closes its socket on sleep. Let the pending
+                // read-back decide between standby and a connection failure.
+                guard let self, !self.powerBusy else { return }
+                self.disconnect(reason)
+            }
             client.sent = { [weak self] key, success in
                 self?.diagnostics.record(success ? .sent(key) : .sendFailed)
             }
@@ -375,8 +391,17 @@ final class Remote {
                     return
                 }
                 let previous = self.control.appPackage
+                let wasAsleep = self.standby
                 if let reply = try self.control.receive(message) { self.channel?.send(reply) }
-                if self.online, self.control.features.contains(.voice) {
+                if wasAsleep != self.standby {
+                    self.powerTask?.cancel()
+                    self.powerTask = nil
+                    self.error = nil
+                    self.stopDrift()
+                    self.endHold()
+                    self.updateCast()
+                }
+                if self.online, !self.standby, self.control.features.contains(.voice) {
                     try self.voice.receive(message)
                 } else if self.voice.state != .idle {
                     self.voice.stop()
@@ -463,7 +488,7 @@ final class Remote {
     }
 
     func beginHold(_ key: TVKey) {
-        guard online else { return }
+        guard online, !standby, !powerBusy else { return }
         voice.stop()
         error = nil
         input.beginHold(key)
@@ -471,18 +496,78 @@ final class Remote {
 
     func endHold() { input.endHold() }
 
-    func send(_ key: TVKey) {
+    func send(_ key: TVKey, fromWatch generation: UUID? = nil) {
         stopDrift()
-        guard online else { return }
+        guard !powerBusy, online || (standby && key == .wake) else { return }
+        guard !standby || key == .wake else { return }
         error = nil
         endHold()
         voice.stop()
-        input.tap(key)
+        if key.isPower { changePower(key, fromWatch: generation) }
+        else { input.tap(key) }
+    }
+
+    private func showStandby(_ device: SamsungDevice, grant: SamsungGrant) {
+        disconnect()
+        selected = device.tv
+        control = SamsungSearch.powerReport(device, grant: grant)
+        reconnectWhenActive = true
+    }
+
+    private func changePower(_ key: TVKey, fromWatch generation: UUID?) {
+        guard let tv = selected, control.features.contains(.power), (key == .wake) == standby else { return }
+        if !tv.samsung { transmit(key, .tap) }
+        powerTask = Task { [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            defer { if !Task.isCancelled { self.powerTask = nil } }
+            if tv.samsung { await self.changeSamsungPower(key, tv: tv, fromWatch: generation) }
+            else {
+                // Never retry a toggle. RemoteStart is the only power feedback.
+                try? await Task.sleep(for: .milliseconds(850))
+                if !Task.isCancelled, self.standby == (key == .wake) {
+                    self.error = "尚未收到電源狀態，請確認電視畫面。"
+                }
+            }
+        }
+    }
+
+    private func changeSamsungPower(_ key: TVKey, tv: Television, fromWatch generation: UUID?) async {
+        do {
+            guard let grant = try LocalCredential.read(SamsungGrant.self, service: SamsungGrant.service, id: tv.id)
+            else { throw RemoteError.identity }
+            let device = try await SamsungRemote.verifiedDevice(tv, grant: grant)
+            try Task.checkCancellation()
+            if let generation, watchSelection != generation { return }
+            if key == .wake {
+                guard device.powerOn == false else { reconnect(tv); return }
+                try SamsungSearch.wake(device, grant: grant)
+            } else {
+                if device.powerOn == false { showStandby(device, grant: grant); return }
+                guard device.powerOn == true else { throw RemoteError.unsupported }
+                input.tap(.power)
+            }
+            // A write is not a state change. Retry only the status read.
+            for delay in [500, 1000, 2000] {
+                try await Task.sleep(for: .milliseconds(delay))
+                guard let report = try? await SamsungRemote.verifiedDevice(tv, grant: grant),
+                      !Task.isCancelled else { continue }
+                if key == .wake && report.powerOn == true { reconnect(tv); return }
+                if key == .power && report.powerOn == false { showStandby(report, grant: grant); return }
+            }
+            try Task.checkCancellation()
+            if key == .wake {
+                error = "無法確認開機。請檢查電視的「透過行動裝置開機」設定。"
+            } else {
+                disconnect("無法確認電源狀態，請檢查電視後重連。")
+            }
+        } catch {
+            if !Task.isCancelled { disconnect("電視未回應或身分變更，請重新連線。") }
+        }
     }
 
     func launch(_ link: String) {
         stopDrift()
-        guard online, control.features.contains(.links) else { return }
+        guard online, !standby, control.features.contains(.links) else { return }
         error = nil
         endHold()
         voice.stop()
@@ -491,7 +576,7 @@ final class Remote {
     }
 
     func type(_ value: String) {
-        guard online, control.features.contains(.ime), !value.isEmpty else { return }
+        guard online, !standby, control.features.contains(.ime), !value.isEmpty else { return }
         error = nil
         diagnostics.record(.keyboard)
         channel?.send(control.text(value))

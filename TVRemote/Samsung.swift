@@ -5,6 +5,8 @@ import Security
 struct SamsungDevice {
     let tv: Television
     let certificate: Data
+    let powerOn: Bool?
+    let wakeAddress: Data?
 
     init(data: Data, host: String, certificate: Data) throws {
         guard !certificate.isEmpty, data.count <= 65536,
@@ -24,6 +26,24 @@ struct SamsungDevice {
         tv = Television(id: "samsung:" + id.uuidString, name: name.isEmpty ? "Samsung TV" : String(name.prefix(64)),
                         host: host, port: 8002)
         self.certificate = certificate
+        switch (device["PowerState"] as? String)?.lowercased() {
+        case "on": powerOn = true
+        case "standby", "off": powerOn = false
+        default: powerOn = nil
+        }
+        // Only the active adapter can wake this receiver. Some TVs mask
+        // the address or expose just their Wi-Fi adapter while using LAN.
+        let wired = (device["networkType"] as? String)?.lowercased() == "wired"
+        wakeAddress = Self.mac(device[wired ? "wiredMac" : "wifiMac"] as? String)
+    }
+
+    static func mac(_ value: String?) -> Data? {
+        guard let value, value.utf8.count == 17 else { return nil }
+        let parts = value.split(separator: value.contains("-") ? "-" : ":", omittingEmptySubsequences: false)
+        guard parts.count == 6 else { return nil }
+        let bytes = parts.compactMap { $0.count == 2 && $0.allSatisfy(\.isHexDigit) ? UInt8($0, radix: 16) : nil }
+        guard bytes.count == 6, bytes[0] & 1 == 0, bytes.contains(where: { $0 != 0 }) else { return nil }
+        return Data(bytes)
     }
 
     private static func supported(_ value: Any?) -> Bool {
@@ -34,6 +54,7 @@ struct SamsungDevice {
 struct SamsungGrant: Codable {
     let certificate: Data
     let token: String
+    var wakeAddress: Data?
     static let service = "TVRemote.samsung"
 
     static func load(for device: SamsungDevice) throws -> Self? {
@@ -101,6 +122,7 @@ enum SamsungProtocol {
         case .quieter: name = "VOLDOWN"
         case .mute: name = "MUTE"
         case .input: name = "SOURCE"
+        case .power where action == .tap: name = "POWER"
         case .play: name = "PLAY"
         case .pause: name = "PAUSE"
         case .fastForward: name = "FF"
@@ -142,6 +164,7 @@ final class SamsungRemote {
     private var socket: URLSessionWebSocketTask?
     private var session: URLSession?
     private var reader: Task<Void, Never>?
+    private(set) var device: SamsungDevice?
     private var status: SamsungStatus?
     private var audioTask: Task<Void, Never>?
     private var appTask: Task<Void, Never>?
@@ -152,6 +175,7 @@ final class SamsungRemote {
     var audioChanged: ((Int?, Int?, Bool?) -> Void)?
     var screenChanged: ((String?) -> Void)?
     var waiting: ((Television) -> Void)?
+    var standby: ((SamsungDevice, SamsungGrant) -> Void)?
     var connected: ((Television) -> Void)?
     var failure: ((String) -> Void)?
     var sent: ((TVKey, Bool) -> Void)?
@@ -173,6 +197,12 @@ final class SamsungRemote {
         return try SamsungDevice(data: data, host: host, certificate: cert)
     }
 
+    static func verifiedDevice(_ tv: Television, grant: SamsungGrant) async throws -> SamsungDevice {
+        let device = try await identify(host: tv.host, timeout: 2)
+        guard device.tv.id == tv.id, device.certificate == grant.certificate else { throw RemoteError.changedTV }
+        return device
+    }
+
     func start(_ tv: Television, renew: Bool, savedOnly: Bool, watchGrant: SamsungGrant? = nil) {
         reader = Task { [weak self] in
             do {
@@ -189,6 +219,11 @@ final class SamsungRemote {
                     grant = renew ? nil : try SamsungGrant.load(for: device)
                 }
                 guard grant != nil || !savedOnly else { throw CommandError("請重新選擇三星電視並配對。") }
+                self?.device = device
+                if let grant, device.powerOn == false {
+                    self?.standby?(device, grant)
+                    return
+                }
                 if grant == nil { self?.waiting?(device.tv) }
                 let auth = grant.map { "&token=" + $0.token } ?? ""
                 guard let url = URL(string: "wss://\(tv.host):8002/api/v2/channels/samsung.remote.control?name=VFZSZW1vdGU=\(auth)") else {
@@ -215,11 +250,12 @@ final class SamsungRemote {
                     guard let token = try event.authorizedToken(previous: grant?.token), !ready else { continue }
                     guard delegate.certificate == device.certificate else { throw RemoteError.changedTV }
                     if watchGrant != nil {
+                        ready = true
                         self?.status = SamsungStatus(host: device.tv.host, session: session)
                         self?.connected?(device.tv)
-                        return
+                        continue
                     }
-                    try LocalCredential.write(SamsungGrant(certificate: device.certificate, token: token),
+                    try LocalCredential.write(SamsungGrant(certificate: device.certificate, token: token, wakeAddress: device.wakeAddress),
                                               service: SamsungGrant.service, id: device.tv.id)
                     ready = true
                     self?.connected?(device.tv)
@@ -235,25 +271,31 @@ final class SamsungRemote {
         }
     }
 
-    // The one-shot path uses the same pinned handshake. It never asks to pair,
-    // rewrites the main token, or starts the foreground polling tasks.
-    func performWatchKey(_ key: TVKey, tv: Television, grant: SamsungGrant,
-                         valid: @MainActor () -> Bool) async throws -> ControlSession {
-        guard let message = SamsungProtocol.key(key, action: .tap) else { throw RemoteError.unsupported }
-        var failed = false
-        failure = { _ in failed = true }
+    // The Watch never pairs or starts the foreground polling tasks. The
+    // reader remains active so a closed socket can invalidate the burst.
+    private var watchFailed = false
+    var watchReady: Bool { status != nil && !watchFailed }
+
+    func connectWatch(_ tv: Television, grant: SamsungGrant) async throws {
+        failure = { [weak self] _ in self?.watchFailed = true }
+        standby = { [weak self] _, _ in self?.watchFailed = true }
         start(tv, renew: false, savedOnly: true, watchGrant: grant)
-        let deadline = ContinuousClock.now + .seconds(5)
-        while status == nil {
-            guard !failed, ContinuousClock.now < deadline else { throw CommandError("無法連線到三星電視。") }
+        let deadline = ContinuousClock.now + .seconds(4)
+        while !watchReady {
+            guard !watchFailed, ContinuousClock.now < deadline else { throw CommandError("無法連線到三星電視。") }
             try await Task.sleep(for: .milliseconds(35))
         }
-        guard let socket, let status, valid() else { throw CancellationError() }
+    }
+
+    func watchKey(_ key: TVKey) async throws -> ControlSession {
+        guard watchReady, let socket, let status, let message = SamsungProtocol.key(key, action: .tap)
+        else { throw RemoteError.unsupported }
+        guard key != .power || device?.powerOn == true else { throw RemoteError.unsupported }
         try await socket.send(.string(message))
-        var result = ControlSession.samsung
+        var result = ControlSession.samsung(powerOn: key == .power ? nil : device?.powerOn)
         if [.louder, .quieter, .mute].contains(key) {
             try? await Task.sleep(for: .milliseconds(140))
-            let maximum = await status.volumeMaximum()
+            if maximum == nil { maximum = await status.volumeMaximum() }
             let sample = await status.audio(maximum: maximum)
             result.updateSamsungAudio(level: sample.level, maximum: maximum, muted: sample.muted)
         }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomInt, randomUUID, X509Certificate } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createSocket } from 'node:dgram'
 import http from 'node:http'
 import https from 'node:https'
 import tls from 'node:tls'
@@ -9,6 +10,7 @@ import { WebSocketServer } from 'ws'
 const credentials = { key: readFileSync('cert.key'), cert: readFileSync('cert.pem') }
 const events = []
 let challenge = ''
+let googleOn = true, samsungOn = true
 let pairedPeer
 let volume = 12, muted = false
 const sessions = { challenges: 0, controls: 0 }
@@ -92,6 +94,12 @@ function google(pairing) {
       } else if (message[10]) {
         const key = parse(message[10])
         events.push(['Google', key[1], key[2]].join(' '))
+        if (key[1] === 26 || key[1] === 224) {
+          assert.equal(key[2], 3)
+          assert.equal(googleOn, key[1] === 26, 'Do not toggle when asleep or wake an active receiver')
+          googleOn = key[1] === 224
+          send(field(40, googleOn ? number(1, 1) : Buffer.alloc(0)))
+        }
         if (key[1] === 24) volume = Math.min(25, volume + 1)
         else if (key[1] === 25) volume = Math.max(0, volume - 1)
         else if (key[1] === 164) muted = !muted
@@ -112,7 +120,7 @@ function google(pairing) {
         assert.equal(parse(message[1])[1], 623)
         send(field(2))
       } else if (message[2]) {
-        send(field(40, number(1, 1)))
+        send(field(40, googleOn ? number(1, 1) : Buffer.alloc(0)))
         reportVolume()
       }
     }
@@ -135,7 +143,8 @@ const duid = 'uuid:' + randomUUID()
 const samsung = https.createServer(credentials, (req, res) => {
   assert.equal(req.url, '/api/v2/')
   res.end(JSON.stringify({
-    device: { OS: 'Tizen', name: 'Samsung Test', duid, TokenAuthSupport: 'true' },
+    device: { OS: 'Tizen', name: 'Samsung Test', duid, TokenAuthSupport: 'true',
+      PowerState: samsungOn ? 'on' : 'standby', networkType: 'wireless', wifiMac: '02:11:22:33:44:55' },
     isSupport: JSON.stringify({ remote_available: 'true', remote_fourDirections: 'true' })
   }))
 })
@@ -154,6 +163,12 @@ ws.on('connection', (client, req) => {
     assert.equal(params.TypeOfRemote, 'SendRemoteKey')
     assert.equal(params.Option, 'false')
     events.push(['Samsung', params.Cmd, params.DataOfCmd].join(' '))
+    if (params.DataOfCmd === 'KEY_POWER') {
+      assert.equal(params.Cmd, 'Click')
+      assert.equal(samsungOn, true, 'Never use a toggle to wake a sleeping TV')
+      samsungOn = false
+      client.close()
+    }
     if (params.DataOfCmd === 'KEY_VOLUP') level++
     if (params.DataOfCmd === 'KEY_VOLDOWN') level--
     if (params.DataOfCmd === 'KEY_MUTE') silent = !silent
@@ -246,4 +261,14 @@ const journal = http.createServer((req, res) => {
 for (const [server, port] of [[google(true), 6467], [control, 6466], [samsung, 8002], [rendering, 9197], [dial, 8080], [journal, 18217]]) {
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
 }
+// The disposable simulator build redirects only the Samsung wake datagram
+// to an unprivileged port on loopback. Never broadcast from a test.
+const wake = createSocket('udp4')
+wake.on('message', data => {
+  assert.equal(data.toString('hex'), 'ff'.repeat(6) + '021122334455'.repeat(16))
+  assert.equal(samsungOn, false)
+  events.push('Samsung wake')
+  samsungOn = true
+})
+await new Promise(resolve => wake.bind(18218, '127.0.0.1', resolve))
 writeFileSync('ready', '')

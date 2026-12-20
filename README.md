@@ -10,7 +10,7 @@ TVRemote is an open-source native iOS and Android remote for Google TV and compa
 
 ## Apple Watch
 
-需要 watchOS 10 以上和配對的 iPhone。在 [TestFlight](https://testflight.apple.com/) 先更新 iPhone 版，再從 TVRemote 詳細資訊安裝或更新手錶版。請兩邊一起更新到第 33 版以上。新版 iPhone 會拒絕沒有傳送時間的舊版手錶按鍵。
+需要 watchOS 10 以上和配對的 iPhone。在 [TestFlight](https://testflight.apple.com/) 先更新 iPhone 版，再從 TVRemote 詳細資訊安裝或更新手錶版。請兩邊一起更新到第 34 版以上。新版 iPhone 會拒絕沒有傳送時間的舊版手錶按鍵。
 
 1. 在 iPhone 開啟 TVRemote 並連上電視。手錶同一頁就能操作方向、OK、返回、首頁和播放。按底部的「－」「＋」或轉動數位錶冠調整電視音量，點喇叭切換靜音。只有電視回報音量才會顯示數字。
 2. 想鎖定 iPhone 後繼續操作，在手機點「⋯ → 手錶背景遙控 → 啟用」。iPhone 須開機、能與手錶通訊，並連上電視所在的區域網路。手機重開機後先解鎖一次。沒有啟用時，請讓手機版保持在前景。

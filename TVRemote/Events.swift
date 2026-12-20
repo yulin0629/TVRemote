@@ -60,6 +60,7 @@ private extension TVKey {
         case .louder: "音量＋"
         case .quieter: "音量－"
         case .mute: "靜音"
+        case .wake: "開機"
         case .power: "電源"
         case .home: "首頁"
         case .back: "返回"
