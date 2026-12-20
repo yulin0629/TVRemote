@@ -176,6 +176,18 @@ ws.on('connection', (client, req) => {
   })
 })
 
+// Switching TVs can cancel a status request while its body is still in flight.
+async function requestBody(req) {
+  let body = ''
+  try {
+    for await (const bytes of req) body += bytes
+  } catch (error) {
+    if (error.code === 'ECONNRESET' && !req.complete) return null
+    throw error
+  }
+  return body
+}
+
 // A Samsung can return local status without accepting unpaired remote commands.
 const rendering = http.createServer(async (req, res) => {
   assert(token)
@@ -188,8 +200,8 @@ const rendering = http.createServer(async (req, res) => {
   const action = req.headers.soapaction
   const field = action === `"${ns}#GetVolume"` ? 'Volume' : 'Mute'
   assert.equal(action, `"${ns}#Get${field}"`)
-  let body = ''
-  for await (const bytes of req) body += bytes
+  const body = await requestBody(req)
+  if (body === null) return
   assert(body.includes(`<u:Get${field} xmlns:u="${ns}"><InstanceID>0</InstanceID><Channel>Master</Channel>`))
   const value = field === 'Volume' ? level : Number(silent)
   res.end(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><u:Get${field}Response xmlns:u="${ns}"><Current${field}>${value}</Current${field}></u:Get${field}Response></s:Body></s:Envelope>`)
@@ -204,8 +216,8 @@ const dial = http.createServer((req, res) => {
 let loungeOpens = 0
 async function lounge(req, res, url) {
   assert(token && youtube)
-  let body = ''
-  for await (const bytes of req) body += bytes
+  const body = await requestBody(req)
+  if (body === null) return
   const form = new URLSearchParams(body)
   const frame = (...events) => {
     const data = JSON.stringify(events)
