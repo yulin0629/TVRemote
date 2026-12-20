@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>TVRemote 輕觸遙控器</string>
+	<string>WhereMote</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>TVRemote 輕觸遙控器</string>
+	<string>WhereMote</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -36,7 +36,7 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>搜尋並配對同一個 Wi-Fi 或個人熱點上的 Google TV 和三星電視，傳送遙控按鍵，並在支援的裝置同步播放狀態。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。TVRemote 不保存錄音。</string>
+	<string>點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。本 App 不保存錄音。</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>ReportHost</key>

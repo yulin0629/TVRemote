@@ -627,7 +627,7 @@ public final class MainActivity extends Activity implements Remote.Listener {
         != PackageManager.PERMISSION_GRANTED) {
       dialog()
           .setTitle("語音搜尋")
-          .setMessage("點麥克風後，將你的語音傳到電視上的 Google 語音助理。再次點按可停止，最長 10 秒。TVRemote 不保存錄音。")
+          .setMessage("點麥克風後，將你的語音傳到電視上的 Google 語音助理。再次點按可停止，最長 10 秒。本 App 不保存錄音。")
           .setPositiveButton(
               "繼續",
               (d, i) ->

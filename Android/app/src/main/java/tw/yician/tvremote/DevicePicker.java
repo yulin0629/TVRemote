@@ -192,7 +192,7 @@ final class DevicePicker {
     AlertDialog box =
         ui.dialog()
             .setTitle(samsung ? "三星電視" : "手動連線")
-            .setMessage(samsung ? "輸入電視的區網 IP，並在電視上允許 TVRemote。" : null)
+            .setMessage(samsung ? "輸入電視的區網 IP。電視顯示「TVRemote」時，請選「允許」。" : null)
             .setView(address)
             .setNegativeButton("取消", null)
             .setPositiveButton("連線", null)

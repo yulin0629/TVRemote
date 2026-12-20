@@ -46,7 +46,7 @@ final class VoiceSearch {
         }
     }
 
-    private static let denied = "請在「設定」允許 TVRemote 使用麥克風。"
+    private static let denied = "請在「設定」允許「\(Brand.name)」使用麥克風。"
 
     func request(send: @escaping (Data) -> Void) {
         guard state == .idle else { return }

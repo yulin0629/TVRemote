@@ -151,7 +151,7 @@ enum SamsungProtocol {
                       value.utf8.allSatisfy({ $0 >= 48 && $0 <= 57 }) else { throw RemoteError.invalidPacket }
                 return value
             case "ms.channel.unauthorized", "ms.channel.timeOut", "ms.channel.timeout":
-                throw CommandError("三星電視未允許連線。請在電視確認 TVRemote 的要求，再選「重新配對」。")
+                throw CommandError("三星電視未允許連線。請在電視確認「TVRemote」的要求，再選「重新配對」。")
             case "ms.error": throw CommandError("三星電視拒絕了這項操作。")
             default: return nil
             }

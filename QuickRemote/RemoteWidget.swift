@@ -21,7 +21,7 @@ private struct RemoteLiveWidget: Widget {
                 HStack {
                     Label(context.attributes.room, systemImage: "tv").privacySensitive().lineLimit(1)
                     Spacer()
-                    Text(context.state.failure ? "傳送失敗" : "TVRemote").foregroundStyle(.secondary)
+                    Text(context.state.failure ? "傳送失敗" : Brand.name).foregroundStyle(.secondary)
                 }
                 .font(.subheadline.weight(.medium))
                 actions(context)

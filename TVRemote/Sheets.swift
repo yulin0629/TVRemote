@@ -292,11 +292,11 @@ struct DeviceSheet: View {
                 if !address.isEmpty && manualTarget == nil {
                     Text(samsung ? "請輸入區域網路的 IPv4 位址，例如 192.168.1.20。" : "請輸入有效的 IP 位址。")
                 } else if samsung {
-                    Text("在三星電視的「網路狀態」查看 IP 位址，連線時請在電視上允許 TVRemote。")
+                    Text("在三星電視的「網路狀態」查看 IP 位址。電視顯示「TVRemote」時，請選「允許」。")
                 }
             }
             Section("找不到電視？") {
-                Text("請確認電視已開機，並連上同一個 Wi-Fi 或這部裝置的個人熱點。請在設定中允許 TVRemote 存取區域網路，然後返回清單重新搜尋。")
+                Text("請確認電視已開機，並連上同一個 Wi-Fi 或這部裝置的個人熱點。請在設定中允許「\(Brand.name)」存取區域網路，然後返回清單重新搜尋。")
                     .font(.callout)
                 settingsLink
                 Button("回報問題", systemImage: "exclamationmark.bubble") { report = IssueReport(remote: remote) }

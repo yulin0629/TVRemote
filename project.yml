@@ -27,15 +27,15 @@ targets:
     info:
       path: TVRemote/Info.plist
       properties:
-        CFBundleDisplayName: TVRemote 輕觸遙控器
-        CFBundleName: TVRemote 輕觸遙控器
+        CFBundleDisplayName: WhereMote
+        CFBundleName: WhereMote
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         ReportHost: "$(TVREMOTE_REPORT_HOST)"
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: "搜尋並配對同一個 Wi-Fi 或個人熱點上的 Google TV 和三星電視，傳送遙控按鍵，並在支援的裝置同步播放狀態。"
-        NSMicrophoneUsageDescription: "點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。TVRemote 不保存錄音。"
+        NSMicrophoneUsageDescription: "點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。本 App 不保存錄音。"
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSBonjourServices: ["_androidtvremote2._tcp", "_googlecast._tcp", "_airplay._tcp"]
@@ -49,6 +49,7 @@ targets:
     platform: iOS
     sources:
       - QuickRemote
+      - TVRemote/Brand
       - TVRemote/QuickActions.swift
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: "$(TVREMOTE_BUNDLE_ID).QuickRemote"
@@ -58,7 +59,7 @@ targets:
     info:
       path: QuickRemote/Info.plist
       properties:
-        CFBundleDisplayName: TVRemote
+        CFBundleDisplayName: WhereMote
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -68,6 +69,7 @@ targets:
     platform: iOS
     sources:
       - Share
+      - TVRemote/Brand
       - TVRemote/Channel.swift
       - TVRemote/Identity.swift
       - TVRemote/Wire.swift
@@ -89,7 +91,7 @@ targets:
     info:
       path: Share/Info.plist
       properties:
-        CFBundleDisplayName: TVRemote
+        CFBundleDisplayName: WhereMote
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
@@ -113,6 +115,7 @@ targets:
     platform: watchOS
     sources:
       - TVRemoteWatch
+      - TVRemote/Brand
       - TVRemote/WatchProtocol.swift
       - TVRemote/Assets.xcassets
     settings:
@@ -120,7 +123,7 @@ targets:
       TARGETED_DEVICE_FAMILY: "4"
       WATCHOS_DEPLOYMENT_TARGET: "10.0"
       GENERATE_INFOPLIST_FILE: YES
-      INFOPLIST_KEY_CFBundleDisplayName: TVRemote
+      INFOPLIST_KEY_CFBundleDisplayName: WhereMote
       INFOPLIST_KEY_WKCompanionAppBundleIdentifier: "$(TVREMOTE_BUNDLE_ID)"
   TVRemoteWatchTests:
     type: bundle.unit-test

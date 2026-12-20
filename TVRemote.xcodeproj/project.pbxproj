@@ -31,15 +31,18 @@
 		3884B600AF8542F045A17EF9 /* SamsungStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CCBACF4727C8EDC9A42E2C7 /* SamsungStatus.swift */; };
 		3AAEA73361A6233B35106696 /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D696F1D7A10CE4BADEA6FB26 /* WatchBridge.swift */; };
 		3BD845E4BE013DA0FA3FF6A0 /* YouTubeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67F250B082D7235D4B15634 /* YouTubeSheet.swift */; };
+		3C4311479AB7FEEDC757F72A /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 60231B912835004F8D887356 /* InfoPlist.strings */; };
 		44C37826D751916813FF8BDC /* Samsung.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC70BF3B2B41A3FA4ACC5653 /* Samsung.swift */; };
 		4A7BB144AC919F90E8FD11BE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 56E0A9BFB7367858DD0AB3E5 /* PrivacyInfo.xcprivacy */; };
 		4B1B58D25511658BEEFB489E /* SendVideo.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F2A137C4B3C676BF2C0459FC /* SendVideo.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4F6F27EB18FD9B0FF713D7AB /* TVRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A46E339FC62F654E112631 /* TVRemoteApp.swift */; };
 		4FEB72DA8C63A12BE5AE2398 /* TVLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41725602B80D562AE51F5AAD /* TVLibrary.swift */; };
+		5787DFF8C62F285722476A80 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 60231B912835004F8D887356 /* InfoPlist.strings */; };
 		5BDEF40F0E47F3214B24A7FB /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2239F65CB70BEE9F6C2FE2F /* Diagnostics.swift */; };
 		68A366767008C07D7F0E394D /* Events.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A167AF3413E149BD76751F /* Events.swift */; };
 		6D4B569A49328EB516F0AC06 /* ContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C83918BC90C6F340EBAA48 /* ContextTests.swift */; };
 		7625D941EA9004AADEE4FF60 /* WatchSessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E2486A8FE240EF9B624733 /* WatchSessionModel.swift */; };
+		7A5D38F03E533A16448112A5 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
 		7C0B16A58732E45AA992486C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7710BFB4F02645288E5B22EE /* Assets.xcassets */; };
 		7DC782F5F7189BAFBD30B21E /* SamsungSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09491CAB249AAEFB59C142A6 /* SamsungSearch.swift */; };
 		85CCE8D9169BDCE643977124 /* QuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A2C3BE5F6116AA997AFBD96 /* QuickActions.swift */; };
@@ -53,15 +56,20 @@
 		AAC1F7D17C75089EB747CAE6 /* Events.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A167AF3413E149BD76751F /* Events.swift */; };
 		B943B42204641CB65DAE2AD0 /* TVLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41725602B80D562AE51F5AAD /* TVLibrary.swift */; };
 		BF9154E24E7896A2CEC9658D /* TVRemoteWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 7C5760824B37D1E17BF6FFCC /* TVRemoteWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C13967BFD67D8B43B0B5F08B /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
 		C3FF045C84BDF08B05FC6147 /* PairedDevices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A7302A99AFCC34D1F96CC0 /* PairedDevices.swift */; };
 		C8A929C97E1BD5ABF8081281 /* CastPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */; };
 		CDBA342707CF54EAD50E50B9 /* SharedVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */; };
 		D8813F03C3E071976228EF5D /* PairedCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */; };
+		DC0B200C3FC6DD988DEE4184 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
+		E3BE2151D3C2DBE296759C01 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 60231B912835004F8D887356 /* InfoPlist.strings */; };
+		E5411D9AC303C8EDDC3AA5A5 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
 		EB2B655D5C6A7CE1E0E5ADC1 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AA5878466EE299DCA2ED75 /* Identity.swift */; };
 		F1AEFEA6D720F6EB5A06302D /* Keyboard.tsv in Resources */ = {isa = PBXBuildFile; fileRef = AF21220191DB040D8452EA40 /* Keyboard.tsv */; };
 		F419F07D2AAC775EF0965D59 /* TVRemoteWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 694E9AB0BC40B0246E8E91DE /* TVRemoteWatchApp.swift */; };
 		F503EA355FA14715C6C82F7A /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F8E21A290A84DE2791A6AF /* Sheets.swift */; };
 		F779D8363D2860B99F5ADB69 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC67274C1384E8FAF3F84A6C /* Motion.swift */; };
+		FCD52EED9055EE9B7336238B /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 60231B912835004F8D887356 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -156,11 +164,14 @@
 		94A46E339FC62F654E112631 /* TVRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVRemoteApp.swift; sourceTree = "<group>"; };
 		94AA5878466EE299DCA2ED75 /* Identity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identity.swift; sourceTree = "<group>"; };
 		A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVideo.swift; sourceTree = "<group>"; };
+		A2D670FC2DCB874CA73C33CE /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A75B7D46380F46B79FB3EA2A /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		AE481915C3AE2346B58D206D /* YouTubeActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeActions.swift; sourceTree = "<group>"; };
 		AF21220191DB040D8452EA40 /* Keyboard.tsv */ = {isa = PBXFileReference; path = Keyboard.tsv; sourceTree = "<group>"; };
 		B2239F65CB70BEE9F6C2FE2F /* Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diagnostics.swift; sourceTree = "<group>"; };
 		B27214AE42E9EB8A1163B834 /* Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Discovery.swift; sourceTree = "<group>"; };
 		B5D81D9300445997999E3EF5 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		B8876378F86CF19888E147A8 /* Brand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Brand.swift; sourceTree = "<group>"; };
 		BF8188B45C432EDBDEA0E813 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		C10D17122B94CB585D1D9F24 /* TVRemoteWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TVRemoteWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C312E9C7FC9B612C7292F1D0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -182,6 +193,15 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		00CDE47D99FCC73AAB5C5630 /* Brand */ = {
+			isa = PBXGroup;
+			children = (
+				B8876378F86CF19888E147A8 /* Brand.swift */,
+				60231B912835004F8D887356 /* InfoPlist.strings */,
+			);
+			path = Brand;
+			sourceTree = "<group>";
+		};
 		094975E68A6DDA2334570010 /* TVRemote */ = {
 			isa = PBXGroup;
 			children = (
@@ -216,6 +236,7 @@
 				AE481915C3AE2346B58D206D /* YouTubeActions.swift */,
 				624F2EFA70B514D78501D4AA /* YouTubeLounge.swift */,
 				D67F250B082D7235D4B15634 /* YouTubeSheet.swift */,
+				00CDE47D99FCC73AAB5C5630 /* Brand */,
 			);
 			path = TVRemote;
 			sourceTree = "<group>";
@@ -347,6 +368,7 @@
 			buildConfigurationList = DBE98A5C8937B127BD9CB12C /* Build configuration list for PBXNativeTarget "QuickRemote" */;
 			buildPhases = (
 				6B4CEDEF5CD0AE74FDF216D3 /* Sources */,
+				FA1413AC9D51CAC2B4D6710C /* Resources */,
 			);
 			buildRules = (
 			);
@@ -405,6 +427,7 @@
 			buildConfigurationList = 80E8EE46EF8792F38F6F689F /* Build configuration list for PBXNativeTarget "SendVideo" */;
 			buildPhases = (
 				DC82643E14493F28DC226D48 /* Sources */,
+				8992E13391FBA52EACAF8843 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -452,6 +475,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hant",
 			);
 			mainGroup = 992F40EEB2C6F75A66329BF1;
 			minimizedProjectReferenceProxies = 1;
@@ -476,6 +500,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				042608C79850DDE7D7D8D339 /* Assets.xcassets in Resources */,
+				FCD52EED9055EE9B7336238B /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8992E13391FBA52EACAF8843 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E3BE2151D3C2DBE296759C01 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -492,7 +525,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				7C0B16A58732E45AA992486C /* Assets.xcassets in Resources */,
+				5787DFF8C62F285722476A80 /* InfoPlist.strings in Resources */,
 				4A7BB144AC919F90E8FD11BE /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FA1413AC9D51CAC2B4D6710C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3C4311479AB7FEEDC757F72A /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -503,6 +545,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DC0B200C3FC6DD988DEE4184 /* Brand.swift in Sources */,
 				F419F07D2AAC775EF0965D59 /* TVRemoteWatchApp.swift in Sources */,
 				1C7B0EF2401FB078B16A16E6 /* WatchProtocol.swift in Sources */,
 				A0E910A3D4519E86E8D59A32 /* WatchRemoteView.swift in Sources */,
@@ -514,6 +557,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E5411D9AC303C8EDDC3AA5A5 /* Brand.swift in Sources */,
 				A40D84FEE360AB3271E507DB /* CastPlayback.swift in Sources */,
 				353236BD5A2AC96A3A8F4E11 /* Channel.swift in Sources */,
 				5BDEF40F0E47F3214B24A7FB /* Diagnostics.swift in Sources */,
@@ -557,6 +601,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7A5D38F03E533A16448112A5 /* Brand.swift in Sources */,
 				0090D1FEF237C12A1FE43B3B /* QuickActions.swift in Sources */,
 				941B07A2C3B9BBDBB41311ED /* RemoteWidget.swift in Sources */,
 			);
@@ -575,6 +620,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C13967BFD67D8B43B0B5F08B /* Brand.swift in Sources */,
 				C8A929C97E1BD5ABF8081281 /* CastPlayback.swift in Sources */,
 				2F2EC5E0AE894F34C135BFBA /* Channel.swift in Sources */,
 				236C24061D50423BCA415B9C /* Discovery.swift in Sources */,
@@ -618,6 +664,18 @@
 			targetProxy = BED8D98D6EAAA385ED75798A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		60231B912835004F8D887356 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A2D670FC2DCB874CA73C33CE /* en */,
+				A75B7D46380F46B79FB3EA2A /* zh-Hant */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		2BEC5CDAED92E68D627E7844 /* Release */ = {
@@ -762,7 +820,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TVRemote;
+				INFOPLIST_KEY_CFBundleDisplayName = WhereMote;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(TVREMOTE_BUNDLE_ID)";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TVREMOTE_BUNDLE_ID).watchkitapp";
 				SDKROOT = watchos;
@@ -833,7 +891,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = TVRemote;
+				INFOPLIST_KEY_CFBundleDisplayName = WhereMote;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "$(TVREMOTE_BUNDLE_ID)";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(TVREMOTE_BUNDLE_ID).watchkitapp";
 				SDKROOT = watchos;

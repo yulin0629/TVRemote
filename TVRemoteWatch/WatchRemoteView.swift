@@ -109,7 +109,7 @@ struct WatchRemoteView: View {
                 .contentShape(Rectangle())
             }
             .disabled(!ready)
-            .accessibilityLabel(details ? "回到遙控器" : tv?.name ?? "TVRemote")
+            .accessibilityLabel(details ? "回到遙控器" : tv?.name ?? Brand.name)
             .accessibilityValue(ready ? tv?.standby == true ? "待機中" : "可遙控" : "未連線")
         }
         .offset(y: max(0, (width - 164) * 0.12))
@@ -139,7 +139,7 @@ struct WatchRemoteView: View {
     }
 
     private var shortName: String {
-        guard let name = tv?.name else { return "TVRemote" }
+        guard let name = tv?.name else { return Brand.name }
         let text = name.hasPrefix("[TV] ") ? String(name.dropFirst(5)) : name
         return text.hasPrefix("Samsung ") ? "Samsung" : text
     }

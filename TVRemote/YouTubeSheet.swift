@@ -86,7 +86,7 @@ struct YouTubeSheet: View {
     private var kidsControls: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Text("兒童模式下，TVRemote 只能使用電視按鍵，無法設定倍速、字幕或待播清單。")
+                Text("兒童模式下只能使用電視按鍵，無法設定倍速、字幕或待播清單。")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 12) {

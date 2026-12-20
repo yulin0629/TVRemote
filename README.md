@@ -1,36 +1,38 @@
-# TVRemote 輕觸遙控器
+# 遙控器咧？ · WhereMote TV Remote
 
-用 iPhone、iPad、Android 手機或平板遙控 Google TV 和支援加密網路遙控的三星 Tizen 電視。支援 iOS 與 iPadOS 17 以上，以及 Android 9 以上。無廣告、訂閱或背景分析。基本遙控只使用區域網路。
+找不到遙控器？用 iPhone、iPad、Android 手機或平板就能操作 Google TV 和相容的三星 Tizen 電視。也能透過配對的 iPhone 用 Apple Watch 遙控。支援 iOS 與 iPadOS 17 以上，以及 Android 9 以上。無廣告、訂閱或背景分析。基本遙控只使用區域網路。
 
-TVRemote is an open-source native iOS and Android remote for Google TV and compatible Samsung Tizen TVs. Basic controls use Android TV Remote Service v2 or Samsung’s local encrypted WebSocket service. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
+WhereMote (formerly TVRemote) is a free, open-source native iOS and Android remote for Google TV and compatible Samsung Tizen TVs. Basic controls use Android TV Remote Service v2 or Samsung’s local encrypted WebSocket service. Optional YouTube settings connect directly to YouTube. No ads, subscriptions or background analytics. Testers can opt to send a previewed diagnostic report to the developer.
 
-[Android 版安裝、操作與建置](Android/README.md) · [iPhone 與 iPad 專案](TVRemote.xcodeproj)
+[Android 版安裝、操作與建置](Android/README.md) · [iPhone、iPad 與 Apple Watch 專案](TVRemote.xcodeproj) · [中英文商店文案](docs/store-listing.md)
+
+原名「TVRemote 輕觸遙控器」。新版桌面、分享選單和手錶在繁體中文環境顯示「遙控器咧？」，其他語言顯示 WhereMote。操作介面目前使用繁體中文。電視配對時和診斷報告中仍會看到 TVRemote。更新時請直接覆蓋原版，保留配對資料。
 
 以下操作以 iPhone 和 iPad 為例。電視支援哪些功能，會影響畫面上的按鈕。
 
 ## Apple Watch
 
-需要 watchOS 10 以上和配對的 iPhone。在 [TestFlight](https://testflight.apple.com/) 先更新 iPhone 版，再從 TVRemote 詳細資訊安裝或更新手錶版。請兩邊一起更新到第 34 版以上。新版 iPhone 會拒絕沒有傳送時間的舊版手錶按鍵。
+需要 watchOS 10 以上和配對的 iPhone。在 [TestFlight](https://testflight.apple.com/) 先更新 iPhone 版，再從同一個 App 的詳細資訊安裝或更新手錶版。請確認兩邊的版本一致。新版 iPhone 會拒絕沒有傳送時間的舊版手錶按鍵。
 
-1. 在 iPhone 開啟 TVRemote 並連上電視。手錶同一頁就能操作方向、OK、返回、首頁和播放。按底部的「－」「＋」或轉動數位錶冠調整電視音量，點喇叭切換靜音。只有電視回報音量才會顯示數字。
+1. 在 iPhone 開啟「遙控器咧？」並連上電視。手錶同一頁就能操作方向、OK、返回、首頁和播放。按底部的「－」「＋」或轉動數位錶冠調整電視音量，點喇叭切換靜音。只有電視回報音量才會顯示數字。
 2. 想鎖定 iPhone 後繼續操作，在手機點「⋯ → 手錶背景遙控 → 啟用」。iPhone 須開機、能與手錶通訊，並連上電視所在的區域網路。手機重開機後先解鎖一次。沒有啟用時，請讓手機版保持在前景。
-3. 綠點表示手機已連上電視。橘點表示按鍵時才透過 iPhone 連線。點左上角的電視名稱可看完整名稱、輸入來源和裝置支援的電源鍵。按鍵沒有反應時，回手機確認連線，再點手錶的「重試」。這只會更新狀態，不會補送按鍵。
+3. 綠點表示手機已連上電視。橘點表示按鍵時才透過 iPhone 連線。點上方的電視名稱可看完整名稱和輸入來源。支援電源控制時，電源鍵會出現在電視名稱旁。按鍵沒有反應時，回手機確認連線，再點手錶的「重試」。這只會更新狀態，不會補送按鍵。
 
 背景遙控只授權一台電視。要停止，點 iPhone 的「⋯ → 關閉手錶背景遙控」。切換電視、重新配對、手動中斷或忘記這台電視也會取消授權。這項設定與 iPhone 的鎖定畫面遙控分開。
 
 ## 第一次連線
 
-只需在手機或平板安裝 TVRemote。電視不必安裝額外程式或開啟偵錯。手機和電視要在能互通的區域網路，並允許 App 存取區域網路。
+只需在手機或平板安裝「遙控器咧？」。電視不必安裝額外程式或開啟偵錯。手機和電視要在能互通的區域網路，並允許 App 存取區域網路。
 
 ### 三星 Tizen 電視
 
 1. 點左上角「選擇電視」，在清單點選三星電視。如果電視連到你的個人熱點，也可以從這裡搜尋。系統要允許 App 和熱點上的裝置互通，電視才會出現在清單裡。搜尋不會自動配對。
-2. 初次連線時，若電視要求授權，請在電視上允許這次的 TVRemote 請求。成功後 App 會記住電視。若熱點重新分配 IP，請在清單按「重新搜尋」。仍找不到時，點清單底部的「找不到電視？」或「手動輸入 IP」，選 Samsung，輸入電視「網路狀態」顯示的區網 IPv4 位址。
+2. 初次連線時，若電視要求授權，請確認是剛才發出的「TVRemote」連線要求，再選「允許」。成功後 App 會記住電視。若熱點重新分配 IP，請在清單按「重新搜尋」。仍找不到時，點清單底部的「找不到電視？」或「手動輸入 IP」，選 Samsung，輸入電視「網路狀態」顯示的區網 IPv4 位址。
 3. 等左上角顯示綠點和「已連線」。使用圓盤點按、滑動或長按。「播放」和「暫停」分開送出。「更多」可以切換輸入來源。實際效果取決於機型、商用管理設定與播放器。
 4. 在 App 的電視音量區點加減、左右滑動或點喇叭靜音。iPhone 側鍵仍調整系統音量。電視有回報音量範圍和目前音量時，滑桿會顯示刻度和數字。沒有回報時仍可相對調整，以電視顯示為準。
-5. 在電視開啟 YouTube。電視提供有效的連線資訊後，首頁鍵和「⋯」之間會出現「YouTube」。點一下開啟設定，面板只顯示 YouTube 有回報的功能。若電視回報 [YouTube Kids](https://support.google.com/youtubekids/answer/9618031?hl=zh-Hant) 且拒絕進階控制，面板會保留播放、暫停與電視音量。電視切回一般 YouTube 後，點「重新偵測 YouTube 模式」即可再檢查。TVRemote 不會切換設定檔或更動家長監護設定。
+5. 在電視開啟 YouTube。電視提供有效的連線資訊後，首頁鍵和「⋯」之間會出現「YouTube」。點一下開啟設定，面板只顯示 YouTube 有回報的功能。若電視回報 [YouTube Kids](https://support.google.com/youtubekids/answer/9618031?hl=zh-Hant) 且拒絕進階控制，面板會保留播放、暫停與電視音量。電視切回一般 YouTube 後，點「重新偵測 YouTube 模式」即可再檢查。本 App 不會切換設定檔或更動家長監護設定。
 
-目前只支援有加密遙控、權杖授權和四向按鍵的 Tizen 機型。三星模式沒有電源、語音、文字輸入、App 捷徑、播放狀態、分享點播或 iPhone 即時動態與控制中心按鍵。Apple Watch 可另行啟用背景遙控。Android 操作方式見 [Android 說明](Android/README.md)。
+目前只支援有加密遙控、權杖授權和四向按鍵的 Tizen 機型。支援的機型可從 App 關機。待機時能否開機，取決於電視的網路喚醒功能與設定。三星模式沒有語音、文字輸入、App 捷徑、播放狀態、分享點播或 iPhone 即時動態與控制中心按鍵。Apple Watch 可另行啟用背景遙控。Android 操作方式見 [Android 說明](Android/README.md)。
 
 ### Google TV
 
@@ -81,8 +83,8 @@ TVRemote is an open-source native iOS and Android remote for Google TV and compa
 
 ## Google TV 在 iPhone、iPad 的系統操作
 
-- 在 YouTube 影片點「分享」，從系統分享選單選 TVRemote。首次使用可能要點「更多」。確認目標電視後，選「立即播放」或「加入待播清單」。立即播放會送出這部影片的標準連結，實際開啟由電視決定。待播需要電視正在播放 YouTube，收到清單回報才顯示成功。升級後請先在主程式連線一次。
-- 連線後點「⋯ → 鎖定畫面遙控」。即時動態提供播放／暫停和支援的音量鍵。iOS、iPadOS 18 以上可到控制中心新增 TVRemote 按鈕。開啟後，能拿到手機的人可能也能操作這台電視。系統和鎖定設定仍可能要求驗證。每次最多 8 小時，切換電視、重新配對或手動中斷會結束。也可以從「⋯」提早結束。沒有背景常駐連線。
+- 在 YouTube 影片點「分享」，從系統分享選單選「遙控器咧？」或 WhereMote。首次使用可能要點「更多」。確認目標電視後，選「立即播放」或「加入待播清單」。立即播放會送出這部影片的標準連結，實際開啟由電視決定。待播需要電視正在播放 YouTube，收到清單回報才顯示成功。升級後請先在主程式連線一次。
+- 連線後點「⋯ → 鎖定畫面遙控」。即時動態提供播放／暫停和支援的音量鍵。iOS、iPadOS 18 以上可到控制中心新增「遙控器咧？」或 WhereMote 的按鈕。開啟後，能拿到手機的人可能也能操作這台電視。系統和鎖定設定仍可能要求驗證。每次最多 8 小時，切換電視、重新配對或手動中斷會結束。也可以從「⋯」提早結束。沒有背景常駐連線。
 - 一般配對保留在裝置解鎖時可讀的鑰匙圈。主動啟用鎖定畫面遙控或手錶背景遙控時，各自在這台裝置的鑰匙圈另存一份配對資料，重開機後首次解鎖才可在背景讀取。鎖定畫面指令會核對即時動態與期限。App 觀察到結束或下次回前景檢查時清除這份副本。手錶背景遙控則保留到取消授權，手錶不會取得配對憑證。
 - 離開電視所在的網路後，鎖定畫面卡片可能暫時保留。App 回到前景並確認重連失敗後，會結束這台電視的鎖定畫面遙控。回家後如需使用，請重新啟用這項功能。
 
@@ -119,7 +121,7 @@ xcodebuild -project TVRemote.xcodeproj -scheme TVRemote -destination 'platform=i
 
 遇到問題後，請在一分鐘內點「⋯ → 回報問題」。連不上時也可以從「選擇電視」底部進入「連線協助」，再點「回報問題」。選取問題類型、確認預覽，點「送出回報」。看到回報編號就表示已收件。若未收到確認，可稍後再試或用「分享診斷紀錄」自行選收件人。若要透過 TestFlight 回饋，可在分享選單拷貝，再貼到回饋欄位。
 
-TVRemote 不保存錄音，語音和 Cast 片名都不會加入診斷。開啟回報頁時，App 會擷取最近 60 秒內最多 120 筆事件。預覽包含版本、連線狀態、相對時間、按鍵種類和電視回報的音量等資訊。「手機已送出」只表示手機完成傳送，無法證明喇叭音量有改變。回報音量問題時，請在訊息中補充聲音是從電視還是外接音響播放。
+本 App 不保存錄音，語音和 Cast 片名都不會加入診斷。開啟回報頁時，App 會擷取最近 60 秒內最多 120 筆事件。預覽包含版本、連線狀態、相對時間、按鍵種類和電視回報的音量等資訊。「手機已送出」只表示手機完成傳送，無法證明喇叭音量有改變。回報音量問題時，請在訊息中補充聲音是從電視還是外接音響播放。
 
 本機事件只存在記憶體，重新啟動 App 後清空。報告不含裝置名稱、IP、Wi-Fi 名稱、配對碼、輸入文字或影片資訊。只有按「送出回報」才會透過 HTTPS 將預覽文字交給 Cloudflare Workers 處理。連線會涉及 IP 等網路資訊，收件服務不將這些資訊寫入報告。報告加密存入 KV，14 天後到期，開發者在自己的 Mac 解密。若改用系統分享，由你選擇的服務處理，保存期限依該服務而定。
 
@@ -127,4 +129,4 @@ TVRemote 不保存錄音，語音和 Cast 片名都不會加入診斷。開啟�
 
 歡迎回報電視型號、Android TV Remote Service 版本、操作步驟和實際結果。請先移除配對碼、IP 位址、憑證、帳號與私人畫面。
 
-本專案採用 [MIT License](LICENSE)。TVRemote 為獨立開發的非官方專案。產品名稱和商標屬於各自的權利人。
+本專案採用 [MIT License](LICENSE)。WhereMote 為獨立開發的非官方專案。產品名稱和商標屬於各自的權利人。

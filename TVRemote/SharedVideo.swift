@@ -17,7 +17,7 @@ struct SharedVideo: Equatable {
     @MainActor
     func deliver(to tv: Television, queue: Bool) async throws -> String {
         guard let identity = try RemoteIdentity.load(tv.id) else {
-            throw CommandError("請先開啟 TVRemote，完成電視配對。")
+            throw CommandError("請先開啟「\(Brand.name)」完成電視配對。")
         }
         let connection = try PairedCommand(tv: tv, identity: identity)
         let discovery = Discovery()

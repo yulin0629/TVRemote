@@ -74,7 +74,7 @@ private struct ShareView: View {
             let input = (item as? URL)?.absoluteString ?? (item as? String) ?? ""
             guard let parsed = SharedVideo(input) else { throw CommandError("請分享 YouTube 影片連結。") }
             library = try TVLibrary.shared()
-            guard let last = library.known.first else { throw CommandError("請先在 TVRemote 連線到 Google TV。三星電視不支援分享點播。") }
+            guard let last = library.known.first else { throw CommandError("請先在「\(Brand.name)」連線到 Google TV。三星電視不支援分享點播。") }
             selected = last.id
             video = parsed
         } catch { message = error.localizedDescription }
