@@ -10,8 +10,8 @@ usage() {
   cat <<'EOF'
 用法：Tests/verify.sh quick|candidate|refactor
 
-quick      日常改動，跑靜態檢查、回報服務、Android 主機測試和 Watch 測試
-candidate  TestFlight 候選，另跑 iPhone、iPad 和虛擬電視正常流程
+quick      日常改動，跑靜態檢查、回報服務、Android 主機測試、iPhone 和 Watch 測試
+candidate  TestFlight 候選，另跑 iPad 和虛擬電視正常流程
 refactor   重構前後完整門檻，包含故障注入與變異測試
 
 可用環境變數：
@@ -63,14 +63,14 @@ watch_test() {
 run_stage git_diff_check git diff --check HEAD
 run_stage python_compile python3 -X "pycache_prefix=$tmp/cache" -m compileall -q Tests
 run_stage reports node --test Reports/worker.test.mjs
-run_stage android_host ./Android/test.sh
 TVREMOTE_IOS_DEVICE="${TVREMOTE_IOS_DEVICE:-iPhone 17}"
 TVREMOTE_IPAD_DEVICE="${TVREMOTE_IPAD_DEVICE:-iPad (A16)}"
 TVREMOTE_WATCH_DEVICE="${TVREMOTE_WATCH_DEVICE:-Apple Watch SE 3 (40mm)}"
+run_stage android_host ./Android/test.sh
+ios_test ios_iphone_tests "$TVREMOTE_IOS_DEVICE"
 watch_test
 
 if [[ "$mode" == candidate ]]; then
-  ios_test ios_iphone_tests "$TVREMOTE_IOS_DEVICE"
   ios_test ios_ipad_tests "$TVREMOTE_IPAD_DEVICE"
   run_stage virtual_tv_baseline env PYTHONDONTWRITEBYTECODE=1 python3 Tests/VirtualTV/run.py
 elif [[ "$mode" == refactor ]]; then

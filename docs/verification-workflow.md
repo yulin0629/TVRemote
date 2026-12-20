@@ -6,8 +6,8 @@
 
 | 層級 | 何時使用 | 內容 | 目標耗時 |
 | --- | --- | --- | --- |
-| `quick` | 一般程式碼、畫面或單一協定改動 | Git 差異格式、Python 語法、回報服務、Android 主機測試、Apple Watch 測試 | 秒到 1 分鐘 |
-| `candidate` | TestFlight 或 Firebase 候選版本 | `quick` 加 iPhone、iPad、虛擬電視正常流程 | 幾分鐘 |
+| `quick` | 一般程式碼、畫面或單一協定改動 | Git 差異格式、Python 語法、回報服務、Android 主機測試、iPhone 和 Apple Watch 測試 | 約 1 分鐘 |
+| `candidate` | TestFlight 或 Firebase 候選版本 | `quick` 加 iPad 和虛擬電視正常流程 | 幾分鐘 |
 | `refactor` | 大型重構、並行狀態、配對或輸入協定變更 | 現有完整門檻，包含故障注入、變異測試和所有平台檢查 | 約 10 分鐘以上 |
 
 ```sh
