@@ -51,9 +51,10 @@ SonarQube Cloud 免費方案的內建規則包含 80% 覆蓋率門檻。本專�
 
 1. 執行 `Tests/verify.sh candidate`。
 2. 確認 `git status --short` 沒有未預期修改，並確認版本號同步。
-3. 建立 Release archive，檢查主 App、Watch App 和 Extensions 的版本與簽章。
-4. 先確認本機有可用的 iOS Distribution 憑證。沒有憑證時停止，不重複上傳，也不把開發簽章誤當成可上傳簽章。
-5. 上傳後分開記錄 Apple 的 `uploaded`、`PROCESSING` 和 `IN_BETA_TESTING` 狀態。只有最後一個狀態且親友群組正確，才算 TestFlight 更新完成。
+3. 建立 Release 封存。核對主程式、手錶和兩個延伸功能的識別碼、版本、顯示名稱與簽章。若同版有多份封存，指定受測的完整路徑。
+4. 查詢 App Store Connect 的建置版本與上傳紀錄。若已有建置版本、收件時間或處理中的上傳，追蹤原紀錄，避免重傳。若查無建置版本，且沒有上傳紀錄或所有紀錄都是 `AWAITING_UPLOAD` 且 `uploadedDate` 為空，先確認沒有其他上傳正在進行，再驗證封存。若有失敗紀錄，先查明原因。
+5. 需要上傳時，先用已登入的 Xcode 帳號驗證封存。自動簽章可使用 [Apple 雲端管理的憑證](https://developer.apple.com/help/account/certificates/cloud-managed-certificates/)，本機憑證清單無法單獨判定能否發佈。用 `xcodebuild -exportArchive`（匯出選項設為 `method=validation`）或 Organizer 驗證，成功後才上傳同一份封存。驗證失敗時先查帳號、鑰匙圈與簽章權限。
+6. 保留上傳成功的封存及對應 dSYM。核對 Apple 收件、處理與外部測試狀態。確認 `IN_BETA_TESTING`、原親友群組、繁中測試說明和通知設定。實機是否已安裝新版要另外確認。
 
 正式商店提交不是候選驗證的自動延伸。它還需要公開隱私政策、支援網址、商店資料、素材、資料安全聲明與實體裝置驗收，並需要另外的發布授權。
 
