@@ -221,6 +221,17 @@ final class Routing: XCTestCase {
         app.launch()
         await ready()
         try await check(1, 3, keys: expected)
+
+        // Stay in the app this time. The last standby report can outlive the TV socket.
+        chooseLayout("dynamic")
+        item("電源").tap()
+        let wake = item("開機")
+        XCTAssertTrue(app.staticTexts["需要電視支援網路開機"].exists)
+        wake.tap()
+        let earlyError = app.staticTexts["尚未收到電源狀態，請確認電視畫面。"]
+        XCTAssertFalse(earlyError.waitForExistence(timeout: 1.2))
+        await ready()
+        try await check(1, 4, keys: expected + ["Google 26 3", "Google 224 3", "Sony wake"])
     }
 
     @MainActor func testPairing() async throws {

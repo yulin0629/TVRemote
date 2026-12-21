@@ -12,6 +12,7 @@ const events = []
 let challenge = ''
 const sony = process.argv.includes('--sony')
 let googleOn = true, samsungOn = true
+let standbyWithSocket = false
 let pairedPeer
 let volume = 12, muted = false
 const sessions = { challenges: 0, controls: 0 }
@@ -100,6 +101,10 @@ function google(pairing) {
         if (key[1] === 26 || key[1] === 224) {
           assert.equal(key[2], 3)
           assert.equal(googleOn, key[1] === 26, 'Do not toggle when asleep or wake an active receiver')
+          // A sleeping BRAVIA can leave a control socket open but silent.
+          // Ignore the key until the adapter wakes. The next handshake reports power.
+          if (sony && key[1] === 26) standbyWithSocket = true
+          if (standbyWithSocket && key[1] === 224) return
           googleOn = key[1] === 224
           send(field(40, googleOn ? number(1, 1) : Buffer.alloc(0)))
         }
@@ -353,8 +358,13 @@ wake.on('message', data => {
   if (sony) {
     assert.equal(data.toString('hex'), 'ff'.repeat(6) + '001122334455'.repeat(16))
     assert.equal(googleOn, false)
-    assert.equal(control.listening, false)
     events.push('Sony wake')
+    if (standbyWithSocket) {
+      standbyWithSocket = false
+      googleOn = true
+      return
+    }
+    assert.equal(control.listening, false)
     setTimeout(() => control.listen(6466, '127.0.0.1'), 650)
     return
   }

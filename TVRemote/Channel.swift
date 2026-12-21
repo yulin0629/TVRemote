@@ -40,9 +40,12 @@ final class Channel {
     var onReady: ((Data) -> Void)?
     var onMessage: ((Message) throws -> Void)?
     private(set) var unreachable = false
+    // A dropped established socket can be retried for the same TV's power
+    // readback. Unlike a DNS failure, it must not trigger a different TV.
+    private(set) var interrupted = false
     var waitingForNetwork: Bool {
         if case .waiting = connection.state { return true }
-        return unreachable
+        return unreachable || interrupted
     }
     var onFailure: ((String) -> Void)?
 
@@ -112,7 +115,10 @@ final class Channel {
             MainActor.assumeIsolated {
                 guard let self, !self.closed else { return }
                 processed?(error == nil)
-                if error != nil { self.fail(String(localized: "send_retry")) }
+                if error != nil {
+                    self.interrupted = true
+                    self.fail(String(localized: "send_retry"))
+                }
             }
         })
     }
@@ -128,8 +134,10 @@ final class Channel {
                             try self.onMessage?(Message(frame))
                         }
                     }
-                    if done || error != nil { self.fail(String(localized: "disconnected")) }
-                    else { self.receive() }
+                    if done || error != nil {
+                        self.interrupted = true
+                        self.fail(String(localized: "disconnected"))
+                    } else { self.receive() }
                 } catch {
                     self.fail(error.localizedDescription)
                 }

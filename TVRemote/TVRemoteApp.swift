@@ -85,7 +85,7 @@ struct RemoteView: View {
             VStack(spacing: m.gap) {
                 header
                     .frame(height: m.header)
-                if remote.standby && !classic {
+                if remote.showingStandby && !classic {
                     standbyPanel(compact: geometry.size.height < 450)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if m.wide {
@@ -261,7 +261,7 @@ struct RemoteView: View {
                         Image(systemName: "chevron.down").font(.footnote.bold())
                     }
                     HStack(spacing: 6) {
-                        Circle().fill(remote.standby ? Color.orange : remote.online ? .green : .secondary)
+                        Circle().fill(remote.showingStandby ? Color.orange : remote.online ? .green : .secondary)
                             .frame(width: 7, height: 7)
                         Text(statusText).font(.footnote).foregroundStyle(ink.opacity(0.78))
                             .lineLimit(1).minimumScaleFactor(0.68)
@@ -285,10 +285,10 @@ struct RemoteView: View {
                         .font(.headline).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 11)
                         .frame(minHeight: 44).background(face, in: Capsule()).disabled(remote.powerBusy)
                 }
-            } else if remote.standby && !classic {
+            } else if remote.showingStandby && !classic {
                 moreButton(label: false).frame(width: 48, height: 46)
             } else {
-                let wake = remote.standby
+                let wake = remote.showingStandby
                 let supported = remote.control.features.contains(.power) && (!wake || remote.control.canWake != false)
                 Button {
                     guard supported, !remote.powerBusy else { return }
@@ -335,8 +335,15 @@ struct RemoteView: View {
                         Text(remote.powerBusy ? "checking_power" : "turn_on").font(.title2.bold())
                     }
                 }.accessibilityLabel("turn_on").disabled(remote.powerBusy)
-                Text(remote.isSamsung ? String(localized: "wake_support") : String(localized: "cec"))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                if remote.isSony {
+                    if remote.error == nil {
+                        Text(remote.powerBusy ? "waiting_tv" : "wake_support")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(remote.isSamsung ? String(localized: "wake_support") : String(localized: "cec"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
             } else {
                 Label("no_wake", systemImage: "tv").font(.title2.bold())
                 Text("power_retry").foregroundStyle(.secondary)
