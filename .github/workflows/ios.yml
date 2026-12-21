@@ -11,21 +11,50 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  select:
+    name: Select affected targets
+    runs-on: ubuntu-24.04
+    outputs:
+      scripts: ${{ steps.scope.outputs.scripts }}
+      locale: ${{ steps.scope.outputs.locale }}
+      reports: ${{ steps.scope.outputs.reports }}
+      android: ${{ steps.scope.outputs.android }}
+      iphone: ${{ steps.scope.outputs.iphone }}
+      watch: ${{ steps.scope.outputs.watch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: Tests/verify.sh ci --base "$BASE"
+
   portable:
-    name: Android APK and diagnostics
+    name: Portable checks
+    needs: select
+    if: >-
+      needs.select.outputs.scripts == 'true' || needs.select.outputs.locale == 'true' ||
+      needs.select.outputs.reports == 'true' || needs.select.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: python3 Tests/check-localizations.py
-      - run: node --test Reports/worker.test.mjs
+      - if: needs.select.outputs.scripts == 'true'
+        run: python3 -B Tests/test_verify.py
+      - if: needs.select.outputs.locale == 'true'
+        run: python3 Tests/check-localizations.py
+      - if: needs.select.outputs.reports == 'true'
+        run: node --test Reports/worker.test.mjs
       - name: Build with a disposable test key
+        if: needs.select.outputs.android == 'true'
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
@@ -35,6 +64,8 @@ jobs:
           ./Android/test.sh --apk
 
   test:
+    needs: select
+    if: needs.select.outputs.iphone == 'true'
     name: Test on ${{ matrix.device }}
     runs-on: macos-26
     timeout-minutes: 20
@@ -64,6 +95,8 @@ jobs:
             jq -er '.[] | select(.name == "TVRemote.app") |
               "iPhone 主程式行覆蓋率（僅供參考） \(.coveredLines) / \(.executableLines) 行"' >> "$GITHUB_STEP_SUMMARY"
   watch:
+    needs: select
+    if: needs.select.outputs.watch == 'true'
     name: Test Apple Watch target
     runs-on: macos-26
     timeout-minutes: 20

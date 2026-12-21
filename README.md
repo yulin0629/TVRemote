@@ -101,7 +101,7 @@ WhereMote (formerly TVRemote) is a free, open-source native iOS and Android remo
 
 ## 建置與測試
 
-驗證依修改風險分三層。日常修改執行 `Tests/verify.sh quick`，候選版本執行 `Tests/verify.sh candidate`，大型重構或配對、背景、狀態機變更執行 `Tests/verify.sh refactor`。每層的範圍、證據格式和限制見[驗證流程](docs/verification-workflow.md)。
+日常執行 `Tests/verify.sh quick`，依異動選擇檢查。單項驗收可用 `python3 -B Tests/VirtualTV/run.py --case playback`。iOS 候選執行 `Tests/verify.sh candidate`，Android 執行 `Tests/verify.sh android`，大型重構前後執行 `Tests/verify.sh refactor`。封存前審查與證據重用見[驗證流程](docs/verification-workflow.md)。
 
 用 Xcode 開啟 [TVRemote.xcodeproj](TVRemote.xcodeproj)，選取 TVRemote 和 iPhone 或 iPad 模擬器即可執行。專案已包含共用 Scheme，正常建置不需要先安裝 XcodeGen。
 

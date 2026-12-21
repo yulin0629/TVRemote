@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the iPhone switching contract without touching a real television."""
+"""Exercise selected iPhone controls on isolated, local TV receivers."""
 import argparse
 import json
 import re
@@ -13,6 +13,15 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+TESTS = {
+    "baseline": "testPadAfterSwitch",
+    "lifecycle": "testLifecycle",
+    "pairing": "testPairing",
+    "google-volume": "testGoogleVolume",
+    "samsung-volume": "testSamsungVolume",
+    "playback": "testPlayback",
+    "switching": "testSwitching",
+}
 FIRST = '["Samsung Click KEY_ENTER"]'
 FAULTS = {
     "drop": "[]",
@@ -148,12 +157,12 @@ def source(case):
 def run_case(work, device, case):
     started = time.monotonic()
     print(f"{case}: starting", flush=True)
-    if case not in ("baseline", "lifecycle"):
+    if case not in TESTS:
         (work / "TVRemote/Remote.swift").write_text(source(case))
     ready = work / "ready"
     ready.unlink(missing_ok=True)
     command = ["node", "receivers.mjs"]
-    if case == "lifecycle":
+    if case in ("lifecycle", "playback"):
         command.append("--cast")
     with sp.Popen(command, cwd=work) as server:
         try:
@@ -162,7 +171,7 @@ def run_case(work, device, case):
                     raise RuntimeError("Receivers failed to start")
                 time.sleep(0.1)
             bundle = work / f"{case}.xcresult"
-            test = "testLifecycle" if case == "lifecycle" else "testPadAfterSwitch"
+            test = TESTS.get(case, "testPadAfterSwitch")
             with (work / "test.log").open("w") as log:
                 result = sp.run([
                     "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "VirtualTV",
@@ -199,7 +208,10 @@ def run_case(work, device, case):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify-faults", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", choices=TESTS, action="append",
+                           help="Repeat for several flows on one disposable simulator. Default: baseline + lifecycle.")
+    selection.add_argument("--verify-faults", action="store_true")
     args = parser.parse_args()
     started = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="virtual-tv-") as folder:
@@ -210,8 +222,8 @@ def main():
                                  text=True).strip()
         try:
             sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=150)
-            run_case(work, device, "baseline")
-            run_case(work, device, "lifecycle")
+            for case in dict.fromkeys(args.case or ("baseline", "lifecycle")):
+                run_case(work, device, case)
             if args.verify_faults:
                 for case in [*FAULTS, "queued", *GESTURE_FAULTS, "restored"]:
                     run_case(work, device, case)

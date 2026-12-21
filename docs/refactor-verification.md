@@ -44,6 +44,6 @@ Tests/verify-before-refactor.sh
 - 變更 Android 播放或重連時，在專用模擬器執行 [check-speed.sh](../Android/tests/check-speed.sh)。檢查播放工作階段、直播、廣告、換片、重試和舊連線失效。測試直接觸發重試回呼，未量測排程時間。另在隔離的接收端中斷 Cast，保持 Google TV 遙控連線，確認播放資訊能恢復。切台或中斷後，先前的重試不得搶回連線。
 - 變更裝置儲存時，使用已配對環境的暫時複本或專用測試裝置。覆蓋安裝後冷啟動兩次，檢查是否無須配對即可讀到電視狀態。刪除一台虛擬裝置後重開，其他配對仍須有效。
 
-[GitHub 工作流程](../.github/workflows/ios.yml) 在 Ubuntu 建置測試 APK、執行 Android 主機測試及本機診斷服務測試，同時在 macOS 執行兩種 iOS 模擬器的專案測試。虛擬電視及變異測試留在本機完整檢查。另查當次提交的 CodeQL 結果。
+[GitHub 工作流程](../.github/workflows/ios.yml) 依異動選擇 Ubuntu 的 Android、驗證工具、語系或診斷服務檢查，以及 macOS 的 iPhone 或 Watch 測試。iPad 留在本機候選驗收。虛擬電視及變異測試留在本機完整檢查。另查當次提交的 CodeQL 結果。
 
 虛擬電視使用本機迴路，未驗證 Bonjour、SSDP、實體觸控、鎖定畫面與分享延伸功能、Android 實機、韌體、HDMI、音響、長時間資源消耗或 Netflix 原生播放狀態。效能比較須另固定裝置、網路與操作序列。

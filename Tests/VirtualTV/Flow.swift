@@ -81,29 +81,136 @@ final class Routing: XCTestCase {
         await volume("音量 12，最高 25")
     }
 
+    @MainActor private func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
+        let sessions = try await read("sessions")
+        let actual = try await events()
+        XCTAssertEqual(try JSONDecoder().decode([String: Int].self, from: sessions),
+                       ["challenges": challenges, "controls": controls])
+        XCTAssertEqual(actual, keys)
+    }
+
+    @MainActor private func foreground() {
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+        let devices = app.buttons["devices"]
+        XCTAssertTrue(devices.waitForExistence(timeout: 5) && devices.isHittable)
+    }
+
+    @MainActor private func pin(_ name: String) async throws {
+        var request = URLRequest(url: URL(string: "http://127.0.0.1:18217/pin/" + name)!)
+        request.httpMethod = "POST"
+        let (data, _) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), name)
+    }
+
+    @MainActor private func select(_ name: String) {
+        item("devices").tap()
+        item("tv-" + name).tap()
+    }
+
+    @MainActor private func pairGoogle() async throws {
+        select("Google Test")
+        let input = item("code")
+        let code = String(decoding: try await read("challenge"), as: UTF8.self)
+        XCTAssertEqual(code.count, 6)
+        input.tap()
+        input.typeText(code)
+        item("確認配對").tap()
+        XCTAssertTrue(input.waitForNonExistence(timeout: 8))
+        await ready("Google Test")
+    }
+
+    @MainActor private func checkGoogleVolume(_ keys: inout [String], challenges: Int, controls: Int) async throws {
+        let original = "音量 12，最高 25"
+        let higher = "音量 13，最高 25"
+        await volume(original)
+        item("volume-slider").tap()
+        try await check(challenges, controls, keys: keys)
+        for (label, code, feedback) in [("提高音量", 24, higher), ("降低音量", 25, original),
+                                       ("靜音", 164, "靜音"), ("取消靜音", 164, original)] {
+            item(label).tap()
+            keys.append("Google \(code) 3")
+            await volume(feedback)
+            try await check(challenges, controls, keys: keys)
+        }
+        // One notch in each direction, away from the current thumb.
+        for (delta, code, feedback) in [(1.0, 24, higher), (-1.0, 25, original)] {
+            let slider = item("volume-slider")
+            let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: delta * max(10, slider.frame.width / 25), dy: 0))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            keys.append("Google \(code) 3")
+            await volume(feedback)
+            try await check(challenges, controls, keys: keys)
+        }
+    }
+
+    @MainActor private func checkPlayback(_ keys: inout [String], classic: [CGPoint], challenges: Int, controls: Int) async throws {
+        item("transport-forward").tap()
+        item("transport-back").tap()
+        keys += ["SEEK 292 PLAYBACK_PAUSE", "SEEK 282 PLAYBACK_PAUSE"]
+        chooseLayout("dynamic")
+        try await check(challenges, controls, keys: keys)
+        // Artwork and the revealed pad must both send OK, never a playback key.
+        let track = item("cast-timeline").frame
+        let top = item("devices").frame.maxY
+        let center = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: track.midX, dy: (top + track.minY) / 2))
+        center.tap()
+        center.tap()
+        keys += ["Google 23 3", "Google 23 3"]
+        try await check(challenges, controls, keys: keys)
+        try await checkScrubbing(&keys)
+        chooseLayout("classic")
+        XCTAssertEqual(centers(), classic)
+        XCTAssertFalse(item("transport-forward").isEnabled)
+        try await check(challenges, controls, keys: keys)
+        item("NETFLIX").tap()
+        item("netflix-toggle").tap()
+        XCTAssertFalse(item("transport-back").isEnabled)
+        keys += ["Google Netflix", "Google 85 3"]
+        try await check(challenges, controls, keys: keys)
+        XCTAssertEqual(item("dpad-23").frame.midX, classic[0].x)
+        XCTAssertEqual(item("netflix-toggle").frame.midY, classic[1].y)
+    }
+
+    @MainActor private func centers() -> [CGPoint] {
+        let anchors = ["dpad-23", "media-toggle", "volume-slider"]
+        return anchors.map { let frame = item($0).frame; return CGPoint(x: frame.midX, y: frame.midY) }
+    }
+
+    @MainActor func testGoogleVolume() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        var keys = [String]()
+        try await checkGoogleVolume(&keys, challenges: 1, controls: 1)
+    }
+
+    @MainActor func testPlayback() async throws {
+        continueAfterFailure = false
+        app.launchArguments.append("-LabCast")
+        app.launch()
+        try await pairGoogle()
+        let forward = item("transport-forward")
+        if !forward.isEnabled {
+            let enabled = NSPredicate(format: "enabled == true")
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: enabled, object: forward)], timeout: 8)
+        }
+        var keys = [String]()
+        try await checkPlayback(&keys, classic: centers(), challenges: 1, controls: 1)
+    }
+
+    @MainActor func testPairing() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await lifecycle(includeControls: false)
+    }
+
     @MainActor func testLifecycle() async throws {
         continueAfterFailure = false
-        func check(_ challenges: Int, _ controls: Int, keys: [String] = []) async throws {
-            let sessions = try await read("sessions")
-            let actual = try await events()
-            XCTAssertEqual(try JSONDecoder().decode([String: Int].self, from: sessions),
-                           ["challenges": challenges, "controls": controls])
-            XCTAssertEqual(actual, keys)
-        }
-        func foreground() {
-            XCUIDevice.shared.press(.home)
-            XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
-            app.activate()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
-            let devices = app.buttons["devices"]
-            XCTAssertTrue(devices.waitForExistence(timeout: 5) && devices.isHittable)
-        }
-        func pin(_ name: String) async throws {
-            var request = URLRequest(url: URL(string: "http://127.0.0.1:18217/pin/" + name)!)
-            request.httpMethod = "POST"
-            let (data, _) = try await URLSession.shared.data(for: request)
-            XCTAssertEqual(String(decoding: data, as: UTF8.self), name)
-        }
         // Run the offline help flow in English, then pair with the original Chinese labels.
         let originalLanguage = app.launchArguments
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -131,6 +238,10 @@ final class Routing: XCTestCase {
         XCTAssertTrue(item("report-preview").exists)
         XCTAssertTrue(item("隱私權政策").isHittable)
         item("關閉").tap()
+        try await lifecycle(includeControls: true)
+    }
+
+    @MainActor private func lifecycle(includeControls: Bool) async throws {
         item("devices").tap()
         item("tv-Google Test").tap()
         let input = item("code")
@@ -150,15 +261,7 @@ final class Routing: XCTestCase {
         XCTAssertFalse(item("dpad-23").isEnabled)
         try await check(1, 0)
 
-        item("devices").tap()
-        item("tv-Google Test").tap()
-        let retry = item("code")
-        let fresh = String(decoding: try await read("challenge"), as: UTF8.self)
-        XCTAssertEqual(fresh.count, 6)
-        retry.tap()
-        retry.typeText(fresh)
-        item("確認配對").tap()
-        await ready()
+        try await pairGoogle()
         try await check(2, 1)
         try await pin("other")
         foreground()
@@ -170,80 +273,33 @@ final class Routing: XCTestCase {
         await ready()
         try await check(2, 2)
         app.terminate()
-        app.launchArguments.append("-LabCast")
+        if includeControls { app.launchArguments.append("-LabCast") }
         app.launch()
         await ready()
         try await check(2, 3)
-        let anchors = ["dpad-23", "media-toggle", "volume-slider"]
-        func centers() -> [CGPoint] {
-            anchors.map { let frame = item($0).frame; return CGPoint(x: frame.midX, y: frame.midY) }
-        }
-        let classic = centers()
-        item("dpad-23").tap()
-        var keys = ["Google 23 3"]
-        let original = "音量 12，最高 25"
-        let higher = "音量 13，最高 25"
-        await volume(original)
-        item("volume-slider").tap()
-        try await check(2, 3, keys: keys)
-        for (label, code, feedback) in [("提高音量", 24, higher), ("降低音量", 25, original),
-                                       ("靜音", 164, "靜音"), ("取消靜音", 164, original)] {
-            item(label).tap()
-            keys.append("Google \(code) 3")
-            await volume(feedback)
+        var keys = [String]()
+        if includeControls {
+            let classic = centers()
+            item("dpad-23").tap()
+            keys.append("Google 23 3")
+            try await checkGoogleVolume(&keys, challenges: 2, controls: 3)
+            item("more").tap()
+            item("鍵盤").tap()
+            let field = item("輸入文字")
+            field.tap()
+            field.typeText("test42")
+            item("傳送文字").tap()
+            item("完成").tap()
+            keys.append("Google text")
+            try await check(2, 3, keys: keys)
+            try await checkPlayback(&keys, classic: classic, challenges: 2, controls: 3)
+            item("返回").tap()
+            item("首頁").tap()
+            item("more").tap()
+            item("切換輸入來源").tap()
+            keys += ["Google 4 3", "Google 3 3", "Google 178 3"]
             try await check(2, 3, keys: keys)
         }
-        // One notch in each direction, away from the current thumb.
-        for (delta, code, feedback) in [(1.0, 24, higher), (-1.0, 25, original)] {
-            let slider = item("volume-slider")
-            let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
-            let end = start.withOffset(CGVector(dx: delta * max(10, slider.frame.width / 25), dy: 0))
-            start.press(forDuration: 0.05, thenDragTo: end)
-            keys.append("Google \(code) 3")
-            await volume(feedback)
-            try await check(2, 3, keys: keys)
-        }
-        item("more").tap()
-        item("鍵盤").tap()
-        let field = item("輸入文字")
-        field.tap()
-        field.typeText("test42")
-        item("傳送文字").tap()
-        item("完成").tap()
-        keys.append("Google text")
-        try await check(2, 3, keys: keys)
-        item("transport-forward").tap()
-        item("transport-back").tap()
-        keys += ["SEEK 292 PLAYBACK_PAUSE", "SEEK 282 PLAYBACK_PAUSE"]
-        chooseLayout("dynamic")
-        try await check(2, 3, keys: keys)
-        // Artwork and the revealed pad must both send OK, never a playback key.
-        let track = item("cast-timeline").frame
-        let top = item("devices").frame.maxY
-        let center = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: track.midX, dy: (top + track.minY) / 2))
-        center.tap()
-        center.tap()
-        keys += ["Google 23 3", "Google 23 3"]
-        try await check(2, 3, keys: keys)
-        try await checkScrubbing(&keys)
-        chooseLayout("classic")
-        XCTAssertEqual(centers(), classic)
-        XCTAssertFalse(item("transport-forward").isEnabled)
-        try await check(2, 3, keys: keys)
-        item("NETFLIX").tap()
-        item("netflix-toggle").tap()
-        XCTAssertFalse(item("transport-back").isEnabled)
-        keys += ["Google Netflix", "Google 85 3"]
-        try await check(2, 3, keys: keys)
-        XCTAssertEqual(item("dpad-23").frame.midX, classic[0].x)
-        XCTAssertEqual(item("netflix-toggle").frame.midY, classic[1].y)
-        item("返回").tap()
-        item("首頁").tap()
-        item("more").tap()
-        item("切換輸入來源").tap()
-        keys += ["Google 4 3", "Google 3 3", "Google 178 3"]
-        try await check(2, 3, keys: keys)
         item("devices").tap()
         item("管理Google Test").tap()
         item("中斷連線").tap()
@@ -266,17 +322,75 @@ final class Routing: XCTestCase {
         try await check(3, 3, keys: keys)
     }
 
+    @MainActor private func checkSamsungVolume(_ expected: inout [String]) async throws {
+        await volume("音量 11，最高 100")
+        let initialOpens = try await read("lounge-opens")
+        XCTAssertEqual(String(decoding: initialOpens, as: UTF8.self), "0")
+        item("youtube-settings").tap()
+        XCTAssertTrue(item("YouTube Kids").exists)
+        XCTAssertFalse(app.buttons["rate-1.0"].exists)
+        XCTAssertFalse(app.textFields["queue-link"].exists)
+        item("kids-pause").tap()
+        item("kids-play").tap()
+        item("降低音量").tap()
+        await volume("音量 10，最高 100")
+        item("提高音量").tap()
+        await volume("音量 11，最高 100")
+        expected += ["PAUSE", "PLAY", "VOLDOWN", "VOLUP"].map { "Samsung Click KEY_" + $0 }
+        try await delivery(expected)
+        item("youtube-done").tap()
+        XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(item("dpad-23").isEnabled)
+        item("youtube-settings").tap()
+        XCTAssertTrue(item("這次 YouTube 未開放進階控制").exists)
+        item("重新連線").tap()
+        XCTAssertTrue(item("rate-1.0").isHittable)
+        XCTAssertTrue(item("youtube-autoplay").exists)
+        item("youtube-done").tap()
+        XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
+        let opens = try await read("lounge-opens")
+        XCTAssertEqual(String(decoding: opens, as: UTF8.self), "3")
+        for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
+                              ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("取消靜音", "MUTE"), ("播放", "PLAY"),
+                              ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {
+            if code == "SOURCE" { item("more").tap() }
+            item(label).tap()
+            expected.append("Samsung Click KEY_" + code)
+            try await delivery(expected)
+            if code == "HOME" { XCTAssertTrue(app.buttons["youtube-settings"].waitForNonExistence(timeout: 6)) }
+            if code == "VOLUP" { await volume("音量 12，最高 100") }
+            if code == "VOLDOWN" { await volume("音量 11，最高 100") }
+            if code == "MUTE" { await volume(label == "靜音" ? "靜音" : "音量 11，最高 100") }
+        }
+    }
+
+    @MainActor private func delivery(_ expected: [String]) async throws {
+        let actual = try await events()
+        XCTAssertEqual(actual, expected, "DELIVERY expected=\(expected) received=\(actual)")
+    }
+
+    @MainActor func testSamsungVolume() async throws {
+        continueAfterFailure = false
+        app.launch()
+        select("Samsung Test")
+        await ready("Samsung Test")
+        var keys = [String]()
+        try await checkSamsungVolume(&keys)
+        try await check(0, 0, keys: keys)
+    }
+
+    @MainActor func testSwitching() async throws {
+        continueAfterFailure = false
+        try await switchTVs(includeControls: false)
+    }
+
     @MainActor func testPadAfterSwitch() async throws {
         continueAfterFailure = false
-        func select(_ name: String) {
-            item("devices").tap()
-            item("tv-" + name).tap()
-        }
+        try await switchTVs(includeControls: true)
+    }
+
+    @MainActor private func switchTVs(includeControls: Bool) async throws {
         var expected = [String]()
-        func check() async throws {
-            let actual = try await events()
-            XCTAssertEqual(actual, expected, "DELIVERY expected=\(expected) received=\(actual)")
-        }
 
         // The repeat count depends on device speed. Require a nonempty prefix
         // of taps in the right direction and an exact ending for edge holds.
@@ -298,15 +412,7 @@ final class Routing: XCTestCase {
         }
 
         app.launch()
-        select("Google Test")
-        let input = item("code")
-        let code = String(decoding: try await read("challenge"), as: UTF8.self)
-        XCTAssertEqual(code.count, 6)
-        input.tap()
-        input.typeText(code)
-        item("確認配對").tap()
-        XCTAssertTrue(input.waitForNonExistence(timeout: 8))
-        await ready("Google Test")
+        try await pairGoogle()
 
         let samsung = ("Samsung Test", "Samsung Click KEY_ENTER")
         let google = ("Google Test", "Google 23 3")
@@ -319,55 +425,17 @@ final class Routing: XCTestCase {
                 try await Task.sleep(for: .milliseconds(550))
                 try await movement("SWITCH", tap: index == 1 ? "Samsung Click KEY_RIGHT" : "Google 22 3")
             }
-            try await check()
+            try await delivery(expected)
             item("dpad-23").tap()
             expected.append(key)
             try await Task.sleep(for: .seconds(1))
-            try await check()
+            try await delivery(expected)
             if index == 1 {
                 XCTAssertFalse(app.buttons["youtube-settings"].exists)
                 await volume("音量 12，最高 25")
             }
             if index == 2 {
-                await volume("音量 11，最高 100")
-                let initialOpens = try await read("lounge-opens")
-                XCTAssertEqual(String(decoding: initialOpens, as: UTF8.self), "0")
-                item("youtube-settings").tap()
-                XCTAssertTrue(item("YouTube Kids").exists)
-                XCTAssertFalse(app.buttons["rate-1.0"].exists)
-                XCTAssertFalse(app.textFields["queue-link"].exists)
-                item("kids-pause").tap()
-                item("kids-play").tap()
-                item("降低音量").tap()
-                await volume("音量 10，最高 100")
-                item("提高音量").tap()
-                await volume("音量 11，最高 100")
-                expected += ["PAUSE", "PLAY", "VOLDOWN", "VOLUP"].map { "Samsung Click KEY_" + $0 }
-                try await check()
-                item("youtube-done").tap()
-                XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
-                XCTAssertTrue(item("dpad-23").isEnabled)
-                item("youtube-settings").tap()
-                XCTAssertTrue(item("這次 YouTube 未開放進階控制").exists)
-                item("重新連線").tap()
-                XCTAssertTrue(item("rate-1.0").isHittable)
-                XCTAssertTrue(item("youtube-autoplay").exists)
-                item("youtube-done").tap()
-                XCTAssertTrue(app.buttons["youtube-done"].waitForNonExistence(timeout: 5))
-                let opens = try await read("lounge-opens")
-                XCTAssertEqual(String(decoding: opens, as: UTF8.self), "3")
-                for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
-                                      ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("取消靜音", "MUTE"), ("播放", "PLAY"),
-                                      ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {
-                    if code == "SOURCE" { item("more").tap() }
-                    item(label).tap()
-                    expected.append("Samsung Click KEY_" + code)
-                    try await check()
-                    if code == "HOME" { XCTAssertTrue(app.buttons["youtube-settings"].waitForNonExistence(timeout: 6)) }
-                    if code == "VOLUP" { await volume("音量 12，最高 100") }
-                    if code == "VOLDOWN" { await volume("音量 11，最高 100") }
-                    if code == "MUTE" { await volume(label == "靜音" ? "靜音" : "音量 11，最高 100") }
-                }
+                if includeControls { try await checkSamsungVolume(&expected) }
                 break
             }
 
@@ -379,7 +447,7 @@ final class Routing: XCTestCase {
             for (id, direction) in directions {
                 item("dpad-\(id)").tap()
                 expected.append(tap(id, direction))
-                try await check()
+                try await delivery(expected)
             }
             item("dpad-21").press(forDuration: 0.95)
             try await movement("REPEAT", tap: tap(21, "LEFT"), minimum: 2)
@@ -395,6 +463,7 @@ final class Routing: XCTestCase {
             drag(1, 0)
             print("PAD \(name) \(started.duration(to: .now))")
         }
+        guard includeControls else { return }
         // An authorized Samsung may be missing from discovery on restart.
         // The other saved TV must not silently become the Watch destination.
         item("more").tap()
@@ -426,7 +495,7 @@ final class Routing: XCTestCase {
             item("電源").tap()
             expected.append(sleep)
             XCTAssertTrue(app.buttons["開機"].waitForExistence(timeout: 10))
-            try await check()
+            try await delivery(expected)
             if name == "Samsung Test" {
                 XCTAssertFalse(app.descendants(matching: .any)["volume-slider"].exists)
                 XCTAssertFalse(app.descendants(matching: .any)["dpad-23"].exists)
@@ -434,7 +503,7 @@ final class Routing: XCTestCase {
             app.buttons["開機"].tap()
             expected.append(wake)
             await ready(name)
-            try await check()
+            try await delivery(expected)
         }
         chooseLayout("classic")
         // Reuse the same saved pairing in an RTL locale. Check real hit targets
@@ -456,7 +525,7 @@ final class Routing: XCTestCase {
         raise.tap()
         await volume("الصوت 11 من 100")
         expected += ["Samsung Click KEY_VOLDOWN", "Samsung Click KEY_VOLUP"]
-        try await check()
+        try await delivery(expected)
         app.terminate()
     }
 }
