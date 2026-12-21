@@ -289,3 +289,4 @@
 "scan_code" = "Skannaa pariliitoskoodi";
 "manual_code" = "Syötä käsin";
 "camera_unavailable" = "Kamera ei ole käytettävissä";
+"sony_wake_help" = "Ota etäkäynnistys käyttöön television verkkoasetuksista. Yhdistä kerran television ollessa päällä ja yritä uudelleen.";

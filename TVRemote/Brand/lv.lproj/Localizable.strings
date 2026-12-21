@@ -289,3 +289,4 @@
 "scan_code" = "Skenēt savienošanas kodu";
 "manual_code" = "Ievadīt manuāli";
 "camera_unavailable" = "Kamera nav pieejama";
+"sony_wake_help" = "Televizora tīkla iestatījumos ieslēdziet attālo palaišanu. Vienreiz izveidojiet savienojumu ar ieslēgtu televizoru un mēģiniet vēlreiz.";

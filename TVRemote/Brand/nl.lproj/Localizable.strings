@@ -289,3 +289,4 @@
 "scan_code" = "Koppelcode scannen";
 "manual_code" = "Handmatig invoeren";
 "camera_unavailable" = "Camera niet beschikbaar";
+"sony_wake_help" = "Schakel starten op afstand in bij de netwerkinstellingen van de tv. Verbind één keer met de tv aan en probeer het opnieuw.";

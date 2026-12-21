@@ -21,6 +21,7 @@ TESTS = {
     "samsung-volume": "testSamsungVolume",
     "playback": "testPlayback",
     "switching": "testSwitching",
+    "sony-wake": "testSonyWake",
 }
 FIRST = '["Samsung Click KEY_ENTER"]'
 FAULTS = {
@@ -63,7 +64,8 @@ def prepare(work):
     text = discovery.read_text()
     start = text.index("        let search = NetServiceBrowser()")
     end = text.index("\n    }", start)
-    text = text[:start] + '''        devices = [Television(id: "google", name: "Google Test",
+    text = text[:start] + '''        if CommandLine.arguments.contains("-LabAsleep") { devices = []; return }
+        devices = [Television(id: "google", name: "Google Test",
                               host: "127.0.0.1", port: 6466)]''' + text[end:]
     start = text.index("        guard let address = IPv4Address(host)")
     end = text.index("        return Television(", start)
@@ -84,8 +86,17 @@ extension CastTarget {{
     }}
 }}
 ''')
+    # A synthetic link-local adapter for the pinned loopback peer. Only a
+    # receiver identifying itself as Sony will remember it for explicit wake.
+    sony = work / "TVRemote/SonyWake.swift"
+    text = replace_once(sony.read_text(),
+                        "guard let addresses = resolvedAddresses(for: tv) else { return nil }",
+                        '''let addresses: Set<Data> = [Data([127, 0, 0, 1]),
+            Data([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 2, 0x11, 0x22, 0xff, 0xfe, 0x33, 0x44, 0x55])]''')
+    sony.write_text(text)
     search = work / "TVRemote/SamsungSearch.swift"
     text = replace_once(search.read_text(), "let ip = localPeer(device.tv.host)", "let ip = UInt32(exactly: 0x7F000001)")
+    text = replace_once(text, "let ip = localPeer(host)", 'let ip = host == "127.0.0.1" ? UInt32(0x7F000001) : nil')
     text = replace_once(text, "address(ip, port: 9)", "address(ip, port: 18218)")
     start = text.index("\n", text.index("    static func search(found:"))
     end = text.index("\n    }", start)
@@ -164,6 +175,8 @@ def run_case(work, device, case):
     command = ["node", "receivers.mjs"]
     if case in ("lifecycle", "playback"):
         command.append("--cast")
+    if case == "sony-wake":
+        command.append("--sony")
     with sp.Popen(command, cwd=work) as server:
         try:
             while not ready.exists():

@@ -101,6 +101,18 @@ enum SamsungSearch {
         guard let (ip, packet) = wakeTarget(device, grant) else {
             throw CommandError(String(localized: "cannot_wake"))
         }
+        try sendWake(ip: ip, packet: packet)
+    }
+
+    static func wakeSony(_ endpoint: SonyWake.Endpoint) throws {
+        let host = endpoint.host
+        guard let packet = wakePacket(endpoint.mac), let ip = localPeer(host) else {
+            throw CommandError(String(localized: "wake_send"))
+        }
+        try sendWake(ip: ip, packet: packet)
+    }
+
+    private static func sendWake(ip: UInt32, packet: Data) throws {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { throw RemoteError.unsupported }
         defer { Darwin.close(fd) }

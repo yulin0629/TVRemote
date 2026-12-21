@@ -272,10 +272,19 @@ struct RemoteView: View {
             }.accessibilityIdentifier("devices")
             Spacer(minLength: 0)
             if usable && remote.control.features.contains(.voice) { voiceButton }
-            if remote.state == .offline && !remote.standby, let tv = remote.selected {
-                Button("retry_connection") { remote.reconnect(tv) }
-                    .font(.headline).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 11)
-                    .frame(minHeight: 44).background(face, in: Capsule()).disabled(remote.powerBusy)
+            if (remote.state == .offline && !remote.standby) || remote.showSavedPower, let tv = remote.selected {
+                if remote.showSavedPower {
+                    Button { remote.wakeSaved(tv) } label: {
+                        Image(systemName: "power").font(.title3.bold()).frame(width: 46, height: 46)
+                            .foregroundStyle(.white).background(Color(red: 0.13, green: 0.47, blue: 0.38), in: Circle())
+                    }
+                    .accessibilityLabel("turn_on").accessibilityIdentifier("wake-saved")
+                }
+                if remote.state == .offline {
+                    Button("retry_connection") { remote.reconnect(tv) }
+                        .font(.headline).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 11)
+                        .frame(minHeight: 44).background(face, in: Capsule()).disabled(remote.powerBusy)
+                }
             } else if remote.standby && !classic {
                 moreButton(label: false).frame(width: 48, height: 46)
             } else {

@@ -289,3 +289,4 @@
 "scan_code" = "Scanează codul de asociere";
 "manual_code" = "Introdu manual";
 "camera_unavailable" = "Camera nu este disponibilă";
+"sony_wake_help" = "Activează pornirea de la distanță în configurările de rețea ale televizorului. Conectează-te o dată cu televizorul pornit și reîncearcă.";

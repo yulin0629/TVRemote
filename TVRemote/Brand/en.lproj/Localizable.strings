@@ -289,3 +289,4 @@
 "scan_code" = "Scan Pairing Code";
 "manual_code" = "Enter Manually";
 "camera_unavailable" = "Camera Unavailable";
+"sony_wake_help" = "Enable Remote Start in your TV’s network settings. Connect once with the TV on, then try again.";

@@ -1,3 +1,4 @@
+import Network
 import XCTest
 @testable import TVRemote
 
@@ -222,6 +223,43 @@ extension ContextTests {
         _ = try session.receive(Message(Wire.bytes(40, Wire.number(1, 4))))
         XCTAssertNil(session.powerOn)
         XCTAssertEqual(try Message(TVKey.wake.packet).child(10)?.numbers[1], 224)
+    }
+
+    func testSonyWakeNeedsOneInterfaceOnThePinnedPeer() throws {
+        let ip = Data([192, 168, 1, 42])
+        let v6 = Data([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 2, 0x11, 0x22, 0xff, 0xfe, 0x33, 0x44, 0x55])
+        let peer = NWEndpoint.Host("192.168.1.42")
+        let target = try XCTUnwrap(SonyWake.Endpoint(peer: peer, addresses: [ip, v6]))
+        XCTAssertEqual(target.mac, Data([0, 0x11, 0x22, 0x33, 0x44, 0x55]))
+        XCTAssertEqual(target.host, "192.168.1.42")
+        let link = NWEndpoint.Host("fe80::211:22ff:fe33:4455")
+        XCTAssertEqual(SonyWake.Endpoint(peer: link, addresses: [v6, ip]), target)
+        let record = SonyWake(endpoint: target, pin: Data([1]))
+        XCTAssertTrue(record.matches(Data([1])))
+        XCTAssertFalse(record.matches(Data([2])))
+        let other = Data([192, 168, 1, 99])
+        for addresses: Set<Data> in [[ip], [v6], [other, v6], [ip, v6, other], [ip, v6, v6.dropLast() + Data([3])]] {
+            XCTAssertNil(SonyWake.Endpoint(peer: peer, addresses: addresses))
+        }
+        // Exhaust all possible first octets. Only unicast universal EUI-64 values are eligible.
+        for byte in UInt8.min...UInt8.max {
+            var variant = v6
+            variant[8] = byte
+            let result = SonyWake.Endpoint(peer: peer, addresses: [ip, variant])
+            if byte % 4 == 2 { XCTAssertEqual(result?.mac.first, byte - 2) }
+            else { XCTAssertNil(result) }
+        }
+        for offset in Array(0...7) + [11, 12] {
+            var invalid = v6
+            invalid[offset] ^= 1
+            XCTAssertNil(SonyWake.Endpoint(peer: peer, addresses: [ip, invalid]))
+        }
+        var otherSession = ControlSession()
+        for name in ["Sony", "Other"] {
+            let config = Wire.number(1, 34) + Wire.bytes(2, Wire.string(2, name))
+            _ = try otherSession.receive(Message(Wire.bytes(1, config)))
+            XCTAssertEqual(otherSession.sony, name == "Sony")
+        }
     }
 
     func testSamsungPowerAndWakeTarget() throws {

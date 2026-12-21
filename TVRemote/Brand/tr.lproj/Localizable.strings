@@ -289,3 +289,4 @@
 "scan_code" = "Eşleme kodunu tara";
 "manual_code" = "Elle gir";
 "camera_unavailable" = "Kamera kullanılamıyor";
+"sony_wake_help" = "TV’nin ağ ayarlarında uzaktan başlatmayı açın. TV açıkken bir kez bağlanın ve tekrar deneyin.";

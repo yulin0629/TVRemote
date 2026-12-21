@@ -289,3 +289,4 @@
 "scan_code" = "Skann sammenkoblingskode";
 "manual_code" = "Skriv inn manuelt";
 "camera_unavailable" = "Kameraet er ikke tilgjengelig";
+"sony_wake_help" = "Slå på fjernstart i nettverksinnstillingene på TV-en. Koble til én gang med TV-en på og prøv igjen.";

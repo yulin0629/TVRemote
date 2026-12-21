@@ -289,3 +289,4 @@
 "scan_code" = "扫描配对码";
 "manual_code" = "手动输入";
 "camera_unavailable" = "无法使用相机";
+"sony_wake_help" = "请在电视的网络设置中开启“远程启动”，开机后连接一次，再重试。";

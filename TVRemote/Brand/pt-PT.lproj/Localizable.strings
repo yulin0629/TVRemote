@@ -289,3 +289,4 @@
 "scan_code" = "Ler código de emparelhamento";
 "manual_code" = "Introduzir manualmente";
 "camera_unavailable" = "Câmara indisponível";
+"sony_wake_help" = "Ative o arranque remoto nas definições de rede da TV. Ligue-se uma vez com a TV ligada e tente de novo.";

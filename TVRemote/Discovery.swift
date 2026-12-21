@@ -62,6 +62,12 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
 
     private var pending: [String: NetService] = [:]
 
+    func resolvedAddresses(for tv: Television) -> Set<Data>? {
+        guard let service = pending[tv.name], service.hostName?.lowercased() == tv.host.lowercased(),
+              service.port == Int(tv.port), let addresses = service.addresses else { return nil }
+        return Set(addresses.compactMap(CastTarget.ip))
+    }
+
     func start() {
         stop()
         problem = nil

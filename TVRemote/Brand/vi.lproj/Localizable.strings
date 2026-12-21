@@ -289,3 +289,4 @@
 "scan_code" = "Quét mã ghép đôi";
 "manual_code" = "Nhập thủ công";
 "camera_unavailable" = "Không thể dùng camera";
+"sony_wake_help" = "Bật khởi động từ xa trong cài đặt mạng của TV. Kết nối một lần khi TV đang bật rồi thử lại.";

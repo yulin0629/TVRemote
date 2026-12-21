@@ -10,6 +10,7 @@ import { WebSocketServer } from 'ws'
 const credentials = { key: readFileSync('cert.key'), cert: readFileSync('cert.pem') }
 const events = []
 let challenge = ''
+const sony = process.argv.includes('--sony')
 let googleOn = true, samsungOn = true
 let pairedPeer
 let volume = 12, muted = false
@@ -72,7 +73,8 @@ function google(pairing) {
     if (!pairing) {
       assert.equal(peer.fingerprint256, pairedPeer, 'unpaired Google client')
       sessions.controls++
-      send(field(1, number(1, 623)))
+      const vendor = sony ? field(2, field(2, Buffer.from('Sony'))) : Buffer.alloc(0)
+      send(field(1, concat(number(1, 623), vendor)))
     }
     function handle(message) {
       if (pairing) {
@@ -326,7 +328,10 @@ const journal = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
   if (url.pathname.startsWith('/api/lounge/')) return lounge(req, res, url)
   if (url.pathname === '/oembed') return res.end(JSON.stringify({ title: 'Test video' }))
-  if (req.method === 'POST' && req.url === '/pin/other') {
+  if (sony && req.method === 'POST' && req.url === '/pin/sleep') {
+    googleOn = false
+    control.close(() => res.end('sleep'))
+  } else if (req.method === 'POST' && req.url === '/pin/other') {
     control.setSecureContext({key: readFileSync('other.key'), cert: readFileSync('other.pem')})
     res.end('other')
   } else if (req.method === 'POST' && req.url === '/pin/original') {
@@ -341,10 +346,18 @@ const journal = http.createServer((req, res) => {
 for (const [server, port] of [[google(true), 6467], [control, 6466], [samsung, 8002], [rendering, 9197], [dial, 8080], [journal, 18217]]) {
   await new Promise(resolve => server.listen(port, '127.0.0.1', resolve))
 }
-// The disposable simulator build redirects only the Samsung wake datagram
+// The disposable simulator build redirects wake datagrams
 // to an unprivileged port on loopback. Never broadcast from a test.
 const wake = createSocket('udp4')
 wake.on('message', data => {
+  if (sony) {
+    assert.equal(data.toString('hex'), 'ff'.repeat(6) + '001122334455'.repeat(16))
+    assert.equal(googleOn, false)
+    assert.equal(control.listening, false)
+    events.push('Sony wake')
+    setTimeout(() => control.listen(6466, '127.0.0.1'), 650)
+    return
+  }
   assert.equal(data.toString('hex'), 'ff'.repeat(6) + '021122334455'.repeat(16))
   assert.equal(samsungOn, false)
   events.push('Samsung wake')

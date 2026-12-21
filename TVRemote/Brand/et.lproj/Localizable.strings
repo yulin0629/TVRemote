@@ -289,3 +289,4 @@
 "scan_code" = "Skanni sidumiskood";
 "manual_code" = "Sisesta käsitsi";
 "camera_unavailable" = "Kaamera pole saadaval";
+"sony_wake_help" = "Luba teleri võrguseadetes kaugkäivitus. Ühenda üks kord sisselülitatud teleriga ja proovi uuesti.";

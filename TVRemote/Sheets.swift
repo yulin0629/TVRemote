@@ -210,6 +210,13 @@ struct DeviceSheet: View {
                     }
                 }.padding(.vertical, 10).frame(minHeight: 80).contentShape(Rectangle())
             }.accessibilityIdentifier("tv-\(tv.name)")
+            if missing && remote.canWakeSaved(tv) {
+                Button { remote.wakeSaved(tv) } label: {
+                    Image(systemName: "power").font(.title3.bold()).foregroundStyle(accent)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("turn_on").disabled(remote.busy || remote.powerBusy)
+            }
             if choice.status != .nearby {
                 Menu {
                     if connected {

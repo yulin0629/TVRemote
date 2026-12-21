@@ -289,3 +289,4 @@
 "scan_code" = "Skeniraj kôd za uparivanje";
 "manual_code" = "Unesi ručno";
 "camera_unavailable" = "Kamera nije dostupna";
+"sony_wake_help" = "U mrežnim postavkama televizora omogućite daljinsko pokretanje. Povežite se jednom s uključenim televizorom i pokušajte ponovno.";

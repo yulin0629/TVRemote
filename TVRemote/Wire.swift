@@ -170,6 +170,7 @@ struct Features: OptionSet {
 struct ControlSession {
     private(set) var features: Features = []
     private(set) var started = false
+    private(set) var sony: Bool?
     private(set) var powerOn: Bool?
     private(set) var canWake: Bool?
     private(set) var isMuted: Bool?
@@ -219,6 +220,8 @@ struct ControlSession {
         if let configure = try message.child(1) {
             features = Features(rawValue: configure.numbers[1] ?? 0).intersection(.supported)
             guard features.contains(.keys) else { throw RemoteError.unsupported }
+            let vendor = (try? configure.child(2))?.fields[2].map { String(decoding: $0, as: UTF8.self).lowercased() }
+            sony = vendor.flatMap { $0.isEmpty ? nil : $0 == "sony" || $0 == "sony corporation" }
             let info = Wire.number(3, 1) + Wire.string(4, "1") + Wire.string(5, "atvremote") + Wire.string(6, "1.0.0")
             return Wire.bytes(1, Wire.number(1, features.rawValue) + Wire.bytes(2, info))
         }

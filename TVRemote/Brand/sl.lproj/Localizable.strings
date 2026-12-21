@@ -289,3 +289,4 @@
 "scan_code" = "Optično preberi kodo za seznanitev";
 "manual_code" = "Vnesi ročno";
 "camera_unavailable" = "Kamera ni na voljo";
+"sony_wake_help" = "V omrežnih nastavitvah televizorja omogočite oddaljeni zagon. Enkrat se povežite z vklopljenim televizorjem in poskusite znova.";

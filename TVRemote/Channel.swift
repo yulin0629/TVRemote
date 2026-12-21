@@ -40,6 +40,10 @@ final class Channel {
     var onReady: ((Data) -> Void)?
     var onMessage: ((Message) throws -> Void)?
     private(set) var unreachable = false
+    var waitingForNetwork: Bool {
+        if case .waiting = connection.state { return true }
+        return unreachable
+    }
     var onFailure: ((String) -> Void)?
 
     init(tv: Television, pairing: Bool, identity: RemoteIdentity) throws {

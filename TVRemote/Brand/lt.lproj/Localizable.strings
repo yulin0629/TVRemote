@@ -289,3 +289,4 @@
 "scan_code" = "Nuskaityti susiejimo kodą";
 "manual_code" = "Įvesti ranka";
 "camera_unavailable" = "Kamera nepasiekiama";
+"sony_wake_help" = "Televizoriaus tinklo nuostatose įjunkite nuotolinį paleidimą. Kartą prisijunkite prie įjungto televizoriaus ir bandykite dar kartą.";

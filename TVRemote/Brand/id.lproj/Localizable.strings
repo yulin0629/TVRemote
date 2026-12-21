@@ -289,3 +289,4 @@
 "scan_code" = "Pindai kode penyambungan";
 "manual_code" = "Masukkan manual";
 "camera_unavailable" = "Kamera tidak tersedia";
+"sony_wake_help" = "Aktifkan mulai jarak jauh di pengaturan jaringan TV. Hubungkan sekali saat TV menyala, lalu coba lagi.";

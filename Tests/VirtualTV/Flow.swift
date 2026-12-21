@@ -203,6 +203,26 @@ final class Routing: XCTestCase {
         try await checkPlayback(&keys, classic: centers(), challenges: 1, controls: 1)
     }
 
+    @MainActor func testSonyWake() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        app.terminate()
+        try await pin("sleep")
+        app.launchArguments.append("-LabAsleep")
+        app.launch()
+        XCTAssertTrue(item("wake-saved").isEnabled)
+        try await check(1, 1) // Auto-reconnect alone must never emit a wake packet.
+        item("wake-saved").tap()
+        await ready()
+        let expected = ["Sony wake", "Google 224 3"]
+        try await check(1, 2, keys: expected)
+        app.terminate()
+        app.launch()
+        await ready()
+        try await check(1, 3, keys: expected)
+    }
+
     @MainActor func testPairing() async throws {
         continueAfterFailure = false
         app.launch()

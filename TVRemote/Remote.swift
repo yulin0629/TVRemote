@@ -178,10 +178,16 @@ final class Remote {
                 self?.discovery.addSamsung(device.tv, from: service)
             }
         }
-        discovery.onCastChange = { [weak self] in self?.updateCast() }
+        discovery.onCastChange = { [weak self] in self?.refreshTVServices() }
     }
 
-    private func updateCast() {
+    private func refreshTVServices() {
+        // Bonjour and the authenticated control handshake can finish in either order.
+        if online, let tv = selected, !tv.samsung, control.sony ?? tv.braviaName,
+           control.features.contains(.power), let peer = channel?.peerHost,
+           let endpoint = discovery.sonyEndpoint(for: tv, peer: peer) {
+            SonyWake.remember(tv, endpoint: endpoint)
+        }
         let target = online && !standby ? channel?.peerHost.flatMap { discovery.castTarget(at: $0) } : nil
         guard castTarget != target else { return }
         castTarget = target
@@ -221,7 +227,8 @@ final class Remote {
     private(set) var searching = false
 
     private var powerTask: Task<Void, Never>?
-    var powerBusy: Bool { powerTask != nil }
+    private var wakingSony = false
+    var powerBusy: Bool { powerTask != nil || wakingSony }
     var standby: Bool { control.powerOn == false && control.features.contains(.power) }
     var online: Bool { state == .online }
     var busy: Bool { state != .offline && !online && !automatic }
@@ -337,6 +344,7 @@ final class Remote {
         stopDrift()
         timing = RemoteTiming()
         if !unreachable || recovery == nil { endRecovery() }
+        wakingSony = false
         powerTask?.cancel()
         powerTask = nil
         pairingTask?.cancel()
@@ -372,7 +380,23 @@ final class Remote {
         connect(target, savedOnly: true)
     }
 
-    func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false) {
+    var showSavedPower: Bool {
+        guard state == .offline || (state == .connecting && automatic), !standby, let selected else { return false }
+        return canWakeSaved(selected)
+    }
+
+    func canWakeSaved(_ tv: Television) -> Bool {
+        !tv.samsung && library.known.contains(where: { $0.id == tv.id }) &&
+            (tv.braviaName || SonyWake.load(tv.id) != nil)
+    }
+
+    func wakeSaved(_ tv: Television) {
+        guard !inBackground, !powerBusy, !busy, let saved = library.known.first(where: { $0.id == tv.id }),
+              canWakeSaved(saved), !(online && selected?.id == saved.id) else { return }
+        connect(saved, savedOnly: true, wakeSony: true)
+    }
+
+    func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false, wakeSony: Bool = false) {
         disconnect()
         if let watchID, watchID != tv.id || pairAgain {
             do { try endWatchAccess() }
@@ -428,11 +452,23 @@ final class Remote {
             return
         }
         do {
-            if !pairAgain, let saved = try RemoteIdentity.load(tv.id), saved.pinnedServer != nil {
+            if !pairAgain, let saved = try RemoteIdentity.load(tv.id), let pin = saved.pinnedServer {
+                if wakeSony {
+                    // A wake request belongs to this channel only. Never fall back to another room.
+                    if let target = SonyWake.load(tv.id), target.matches(pin),
+                       !discovery.devices.contains(where: { !$0.samsung && $0.host == tv.host }) {
+                        try SamsungSearch.wakeSony(target.endpoint)
+                    }
+                    wakingSony = true
+                }
                 try open(tv, saved, pairing: false)
+                if wakeSony { retryWakeConnection(tv, saved) }
                 return
             }
-            guard !savedOnly else { disconnect(); return }
+            guard !savedOnly else {
+                disconnect(wakeSony ? String(localized: "identity_check") : nil)
+                return
+            }
             state = .pairing
             // RSA generation may take several hundred milliseconds.
             pairingTask = Task { @MainActor [weak self] in
@@ -447,11 +483,30 @@ final class Remote {
         } catch { disconnect(error.localizedDescription) }
     }
 
+    // The network adapter can wake several seconds before Remote v2 listens.
+    // Retry the same pinned channel, never the datagram or the power key.
+    private func retryWakeConnection(_ tv: Television, _ credentials: RemoteIdentity) {
+        powerTask = Task { [weak self] in
+            for delay in [1, 2, 3, 4] {
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                guard let self, self.wakingSony, self.state == .connecting,
+                      self.selected == tv, !self.inBackground else { return }
+                guard let channel = self.channel, channel.waitingForNetwork else { continue }
+                channel.close()
+                self.control = ControlSession()
+                do { try self.open(tv, credentials, pairing: false) }
+                catch { self.disconnect(error.localizedDescription); return }
+            }
+        }
+    }
+
     private func open(_ tv: Television, _ credentials: RemoteIdentity, pairing: Bool) throws {
         let connection = try Channel(tv: tv, pairing: pairing, identity: credentials)
         channel = connection
         connection.onFailure = { [weak self, weak connection] reason in
-            self?.disconnect(reason, unreachable: connection?.unreachable == true)
+            guard let self, let connection, self.channel === connection else { return }
+            if self.wakingSony && connection.unreachable { return }
+            self.disconnect(reason, unreachable: connection.unreachable)
         }
         if pairing {
             identity = credentials
@@ -479,7 +534,7 @@ final class Remote {
                     self.error = nil
                     self.stopDrift()
                     self.endHold()
-                    self.updateCast()
+                    self.refreshTVServices()
                 }
                 if self.online, !self.standby, self.control.features.contains(.voice) {
                     try self.voice.receive(message)
@@ -500,7 +555,7 @@ final class Remote {
                 }
             }
         }
-        deadline()
+        if !wakingSony || powerTask == nil { deadline() }
         connection.start()
     }
 
@@ -508,7 +563,14 @@ final class Remote {
         timeout?.cancel()
         endRecovery()
         state = .online
-        if !tv.samsung { updateCast() }
+        if !tv.samsung { refreshTVServices() }
+        if wakingSony {
+            powerTask?.cancel()
+            powerTask = nil
+            wakingSony = false
+            if standby { send(.wake) }
+            else if control.powerOn != true { error = String(localized: "missing_power") }
+        }
         do {
             try devices.remember(tv)
             if watchID == tv.id { try WatchGrant.enable(tv, features: control.features) }
@@ -519,8 +581,9 @@ final class Remote {
     private func deadline(_ seconds: Double = 15) {
         timeout?.cancel()
         let timer = DispatchWorkItem { [weak self] in
-            self?.diagnostics.record(.timeout)
-            self?.disconnect(String(localized: "connection_timeout"))
+            guard let self else { return }
+            self.diagnostics.record(.timeout)
+            self.disconnect(self.wakingSony ? String(localized: "sony_wake_help") : String(localized: "connection_timeout"))
         }
         timeout = timer
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: timer)

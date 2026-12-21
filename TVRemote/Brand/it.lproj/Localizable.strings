@@ -289,3 +289,4 @@
 "scan_code" = "Scansiona codice di abbinamento";
 "manual_code" = "Inserisci a mano";
 "camera_unavailable" = "Fotocamera non disponibile";
+"sony_wake_help" = "Abilita l’avvio remoto nelle impostazioni di rete della TV. Collegati una volta con la TV accesa e riprova.";
