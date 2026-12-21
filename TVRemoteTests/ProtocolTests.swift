@@ -4,6 +4,9 @@ import XCTest
 
 final class ProtocolTests: XCTestCase {
     func testDiagnosticWindowAndCapacity() {
+        // The report receiver has a single power category, independent of the button labels.
+        XCTAssertEqual(Diagnostics.Event.requested(.wake, .tap).label, "點按 · 電源")
+        XCTAssertEqual(Diagnostics.Event.sent(.wake).label, Diagnostics.Event.sent(.power).label)
         var log = Diagnostics()
         let t = ContinuousClock.now
         log.record(.pairing, at: t)

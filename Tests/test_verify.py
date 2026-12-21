@@ -18,6 +18,8 @@ class Checks(unittest.TestCase):
         for n in range(len(changes) + 1):
             for paths in itertools.combinations(changes, n):
                 self.assertCountEqual(v.select(paths), set().union(*(changes[p] for p in paths)))
+        for path in ("TVRemote/Events.swift", "TVRemote/Wire.swift"):
+            self.assertCountEqual(v.select([path]), ["reports", "iphone"])
         self.assertCountEqual(v.select(["project.yml"]), ["iphone", "watch"])
         self.assertCountEqual(v.select(["TVRemote/WatchProtocol.swift"]), ["iphone", "watch"])
         self.assertCountEqual(v.select(["new/platform"], ci=True), v.ALL)

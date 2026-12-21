@@ -23,6 +23,8 @@ def affected(path, ci=False):
     if path.startswith("docs/") or path.endswith(".md") or path in (
             ".gitignore", "LICENSE", ".coderabbit.yaml", "sonar-project.properties"):
         return ()
+    if path in ("TVRemote/Events.swift", "TVRemote/Wire.swift"):
+        return ("reports", "iphone")
     if path.startswith("Reports/"):
         return ("reports",)
     if path.startswith("Android/"):

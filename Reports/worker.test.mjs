@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {execFileSync} from 'node:child_process'
+import {readFileSync} from 'node:fs'
 import {generateKeyPairSync} from 'node:crypto'
 import worker, {valid} from './worker.mjs'
 import {open} from './decrypt.mjs'
@@ -45,4 +47,24 @@ test('Samsung approval accepts only the fixed iOS status, without a device name'
     '請在三星電視上允許 TVRemote','','最近 60 秒（最多 120 筆，由新到舊）','0.2 秒前  開始配對'].join('\n')
   assert.equal(valid(pending),true)
   assert.equal(valid(pending.replace('三星電視','客廳三星電視')),false)
+})
+
+// Run on a Mac with the app's Swift types. The portable checks do not require an Apple SDK.
+test('accept every Apple remote key and action', {skip: process.platform !== 'darwin'}, () => {
+  const source = ['Wire', 'Events'].map(name =>
+    readFileSync(new URL('../TVRemote/' + name + '.swift', import.meta.url), 'utf8')).join('\n')
+  const history = execFileSync('xcrun', ['swift', '-'], {encoding: 'utf8', input: source + `
+extension TVKey: CaseIterable {}
+extension TVKey.Action: CaseIterable {}
+let time = ContinuousClock.now
+for key in TVKey.allCases {
+    var log = Diagnostics()
+    for action in TVKey.Action.allCases { log.record(.requested(key, action), at: time) }
+    log.record(.sent(key), at: time)
+    for row in log.history(at: time) { print(row) }
+}
+`})
+  for (const row of history.trim().split('\n')) {
+    assert.ok(valid(report.slice(0, report.lastIndexOf('\n') + 1) + row), row)
+  }
 })

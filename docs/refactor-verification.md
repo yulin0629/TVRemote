@@ -26,6 +26,7 @@ Tests/verify-before-refactor.sh
 | 切台後送錯目的地、按鍵漏送或重複 | [雙接收端流程](verification.md#圓盤手勢與切換電視) 解碼 Google TV 和三星的累計按鍵。七種故障須在指定斷言失敗。原版、延遲慣性但保留取消機制、還原版須通過。 |
 | 測試沒攔住程式錯誤 | [變異測試](../Tests/mutation.py) 先跑各平台正常基準。Swift 變更配對碼檢查、按鍵動作、分框上限、滑動死區、語音回呼和啟動順序。Android 變更按鍵動作與慣性。每個變異都須出現指定測試及失敗原因。找不到替換點、建置失敗、未執行測試或變異仍通過，均停止檢查。 |
 | 配對資料、播放或手勢回歸 | iPhone 與 iPad 各執行 [Swift 測試](../TVRemoteTests)。[Android 檢查](../Android/test.sh) 先驗證 Java 封包、文字、操作紀錄、轉向、慣性與節奏，再建置完整 APK 並驗證簽章與 classes.dex。 |
+| 按鍵回報無法送出 | 在 Mac 執行 `node --test Reports/worker.test.mjs`。用實際的 Swift 按鍵和事件產生每種操作紀錄，逐筆交給本機收件服務的格式檢查。這不會讀取裝置紀錄或連到雲端。 |
 | 回報內容外洩 | [回報服務測試](../Reports/worker.test.mjs) 以合成資料核對欄位限制、加密、竄改拒絕、限流及 14 天到期參數。只用本機替身，未送至雲端。 |
 
 ## 狀態與證據範圍

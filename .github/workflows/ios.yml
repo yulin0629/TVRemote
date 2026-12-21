@@ -77,6 +77,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check Swift key history against the report receiver
+        if: needs.select.outputs.reports == 'true'
+        run: node --test Reports/worker.test.mjs
       - name: Run TVRemote tests
         env:
           DEVICE: ${{ matrix.device }}
