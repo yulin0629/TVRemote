@@ -428,6 +428,18 @@ final class Routing: XCTestCase {
         try await lifecycle(includeControls: false)
     }
 
+    @MainActor private func checkReport(privacy: String) async {
+        // More has a link with the same label. Identify the new sheet before
+        // checking that its own link accepts touches after presentation.
+        XCTAssertTrue(item("report-preview").label.contains("TVRemote 問題回報"))
+        let link = item(privacy)
+        if !link.isHittable {
+            let visible = NSPredicate(format: "hittable == true")
+            await fulfillment(of: [XCTNSPredicateExpectation(predicate: visible, object: link)], timeout: 5)
+        }
+        XCTAssertTrue(link.isHittable)
+    }
+
     @MainActor func testLifecycle() async throws {
         continueAfterFailure = false
         // Run the offline help flow in English, then pair with the original Chinese labels.
@@ -438,8 +450,7 @@ final class Routing: XCTestCase {
         item("more").tap()
         XCTAssertTrue(item("Help & Support").isHittable)
         item("Report a Problem").tap()
-        XCTAssertTrue(item("Privacy Policy").isHittable)
-        XCTAssertTrue(item("report-preview").label.contains("TVRemote 問題回報"))
+        await checkReport(privacy: "Privacy Policy")
         item("Close").tap()
         chooseLayout("dynamic")
         app.terminate()
@@ -454,8 +465,7 @@ final class Routing: XCTestCase {
         XCTAssertTrue(item("使用說明與支援").isHittable)
         XCTAssertTrue(item("隱私權政策").isHittable)
         item("回報問題").tap()
-        XCTAssertTrue(item("report-preview").exists)
-        XCTAssertTrue(item("隱私權政策").isHittable)
+        await checkReport(privacy: "隱私權政策")
         item("關閉").tap()
         try await lifecycle(includeControls: true)
     }
