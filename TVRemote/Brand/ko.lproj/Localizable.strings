@@ -289,4 +289,5 @@
 "scan_code" = "페어링 코드 스캔";
 "manual_code" = "직접 입력";
 "camera_unavailable" = "카메라를 사용할 수 없음";
+"sony_connect_timeout" = "TV가 응답하지 않습니다. 대기 모드인 경우 ‘%1$@’을 탭하세요.";
 "sony_wake_help" = "TV 네트워크 설정에서 원격 시작을 켜고 TV가 켜진 상태에서 한 번 연결한 다음 다시 시도하세요.";

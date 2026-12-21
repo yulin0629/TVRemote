@@ -405,6 +405,14 @@ final class Remote {
             (tv.braviaName || SonyWake.load(tv.id) != nil)
     }
 
+    func canWakeFromPicker(_ choice: TVLibrary.Choice) -> Bool {
+        switch choice.status {
+        case .connected: return online && selected?.id == choice.id && standby && isSony
+        case .paired, .missing: return canWakeSaved(choice.tv)
+        case .nearby: return false
+        }
+    }
+
     func wakeSaved(_ tv: Television) {
         guard !inBackground, !powerBusy, !busy, let saved = library.known.first(where: { $0.id == tv.id }),
               canWakeSaved(saved), !(online && selected?.id == saved.id) else { return }
@@ -625,8 +633,13 @@ final class Remote {
         let timer = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.diagnostics.record(.timeout)
-            self.disconnect(self.sonyPower?.wantsOn == true
-                ? String(localized: "sony_wake_help") : String(localized: "connection_timeout"))
+            if self.sonyPower?.wantsOn == true {
+                self.disconnect(String(localized: "sony_wake_help"))
+            } else if self.sonyPower == nil, self.state == .connecting, let tv = self.selected, self.canWakeSaved(tv) {
+                self.disconnect(String(format: String(localized: "sony_connect_timeout"), String(localized: "turn_on")))
+            } else {
+                self.disconnect(String(localized: "connection_timeout"))
+            }
         }
         timeout = timer
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: timer)

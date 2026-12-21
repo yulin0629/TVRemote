@@ -179,7 +179,7 @@ struct DeviceSheet: View {
         let connected = choice.status == .connected
         let missing = choice.status == .missing
         let subtitle = switch choice.status {
-        case .connected: String(localized: "connected")
+        case .connected: remote.standby ? String(localized: "standby") : String(localized: "connected")
         case .paired: String(localized: "paired")
         case .nearby: tv.samsung ? String(localized: "samsung_pair") : String(localized: "google_pair")
         case .missing: String(localized: "not_nearby")
@@ -210,12 +210,28 @@ struct DeviceSheet: View {
                     }
                 }.padding(.vertical, 10).frame(minHeight: 80).contentShape(Rectangle())
             }.accessibilityIdentifier("tv-\(tv.name)")
-            if missing && remote.canWakeSaved(tv) {
-                Button { remote.wakeSaved(tv) } label: {
-                    Image(systemName: "power").font(.title3.bold()).foregroundStyle(accent)
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
+            // Bonjour can still list a sleeping TV whose control socket has stopped responding.
+            if remote.canWakeFromPicker(choice) {
+                Button {
+                    guard remote.canWakeFromPicker(choice) else { return }
+                    if connected { remote.send(.wake) }
+                    else { remote.wakeSaved(tv) }
+                } label: {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "power")
+                            Text("turn_on")
+                        }.font(.subheadline.bold()).padding(.horizontal, 10).fixedSize()
+                        Image(systemName: "power").font(.title3.bold())
+                    }
+                    .frame(minWidth: 44, maxWidth: 94, minHeight: 44)
+                    .foregroundStyle(accent).background(accent.opacity(0.12), in: Capsule())
+                    .contentShape(Rectangle())
                 }
-                .accessibilityLabel("turn_on").disabled(remote.busy || remote.powerBusy)
+                .accessibilityLabel("turn_on")
+                .accessibilityHint(Text(verbatim: name))
+                .accessibilityIdentifier("tv-wake-\(tv.name)")
+                .disabled(remote.busy || remote.powerBusy)
             }
             if choice.status != .nearby {
                 Menu {

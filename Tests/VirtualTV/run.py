@@ -23,6 +23,7 @@ TESTS = {
     "switching": "testSwitching",
     "sony-wake": "testSonyWake",
     "bravia-power": "testBraviaPower",
+    "bravia-picker": "testBraviaPicker",
 }
 FIRST = '["Samsung Click KEY_ENTER"]'
 FAULTS = {
@@ -177,10 +178,10 @@ def run_case(work, device, case):
     command = ["node", "receivers.mjs"]
     if case in ("lifecycle", "playback"):
         command.append("--cast")
-    if case in ("sony-wake", "bravia-power"):
+    if case == "sony-wake":
         command.append("--sony")
-    if case == "bravia-power":
-        command.append("--bravia-2015")
+    elif case in ("bravia-power", "bravia-picker"):
+        command.extend(["--sony", "--bravia-2015"])
     with sp.Popen(command, cwd=work) as server:
         try:
             while not ready.exists():

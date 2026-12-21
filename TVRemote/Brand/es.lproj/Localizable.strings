@@ -289,4 +289,5 @@
 "scan_code" = "Escanear código de enlace";
 "manual_code" = "Introducir a mano";
 "camera_unavailable" = "Cámara no disponible";
+"sony_connect_timeout" = "El televisor no responde. Si está en espera, toca «%1$@».";
 "sony_wake_help" = "Activa el inicio remoto en los ajustes de red del televisor. Conéctate una vez con el televisor encendido y vuelve a intentarlo.";

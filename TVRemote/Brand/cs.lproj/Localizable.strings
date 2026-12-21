@@ -289,4 +289,5 @@
 "scan_code" = "Načíst párovací kód";
 "manual_code" = "Zadat ručně";
 "camera_unavailable" = "Fotoaparát není dostupný";
+"sony_connect_timeout" = "Televizor neodpovídá. Pokud je v pohotovostním režimu, klepněte na „%1$@“.";
 "sony_wake_help" = "V nastavení sítě televize zapněte vzdálené spuštění. Připojte se jednou při zapnuté televizi a zkuste to znovu.";

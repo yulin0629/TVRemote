@@ -289,4 +289,5 @@
 "scan_code" = "Koppelcode scannen";
 "manual_code" = "Handmatig invoeren";
 "camera_unavailable" = "Camera niet beschikbaar";
+"sony_connect_timeout" = "De tv reageert niet. Tik op ‘%1$@’ als de tv in stand-by staat.";
 "sony_wake_help" = "Schakel starten op afstand in bij de netwerkinstellingen van de tv. Verbind één keer met de tv aan en probeer het opnieuw.";

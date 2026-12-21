@@ -212,6 +212,10 @@ final class Routing: XCTestCase {
         app.launchArguments.append("-LabAsleep")
         app.launch()
         XCTAssertTrue(item("wake-saved").isEnabled)
+        item("devices").tap()
+        XCTAssertTrue(item("tv-Google Test").label.contains("目前未搜尋到"))
+        XCTAssertTrue(item("tv-wake-Google Test").isHittable)
+        item("關閉").tap()
         try await check(1, 1) // Auto-reconnect alone must never emit a wake packet.
         item("wake-saved").tap()
         await ready()
@@ -232,6 +236,47 @@ final class Routing: XCTestCase {
         XCTAssertFalse(earlyError.waitForExistence(timeout: 1.2))
         await ready()
         try await check(1, 4, keys: expected + ["Google 26 3", "Google 224 3", "Sony wake"])
+    }
+
+    @MainActor func testBraviaPicker() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        chooseLayout("dynamic")
+        app.terminate()
+        try await pin("sleep")
+        // The service may still be listed even though its control port is asleep.
+        app.launch()
+        item("devices").tap()
+        XCTAssertTrue(item("tv-Google Test").label.contains("已配對"))
+        XCTAssertFalse(app.buttons["tv-wake-Samsung Test"].exists)
+        let wakeRow = item("tv-wake-Google Test")
+        XCTAssertTrue(wakeRow.isHittable)
+        XCTAssertEqual(wakeRow.label, "開機")
+        item("tv-Google Test").tap()
+        let timeout = app.staticTexts["電視未回應。若電視在待機，請點「開機」。"]
+        XCTAssertTrue(timeout.waitForExistence(timeout: 20))
+        try await check(1, 1)
+        XCTAssertTrue(wakeRow.exists && wakeRow.isHittable, "A listed paired Sony needs an explicit wake action after timeout")
+        wakeRow.tap()
+        let toggle = "Google 26 3"
+        // The first unicast was lost. Retry only the network wake, never the key.
+        let keys = ["Sony wake", "Sony wake", toggle]
+        await ready()
+        try await check(1, 2, keys: keys)
+        item("devices").tap()
+        XCTAssertTrue(item("tv-Google Test").label.contains("已連線"))
+        XCTAssertFalse(app.buttons["tv-wake-Google Test"].exists)
+        item("關閉").tap()
+
+        item("電源").tap()
+        XCTAssertTrue(item("開機").isEnabled)
+        try await check(1, 3, keys: keys + [toggle])
+        item("devices").tap()
+        XCTAssertTrue(item("tv-Google Test").label.contains("待機中"))
+        item("tv-wake-Google Test").tap()
+        await ready()
+        try await check(1, 4, keys: keys + [toggle, "Sony wake", toggle])
     }
 
     @MainActor func testBraviaPower() async throws {

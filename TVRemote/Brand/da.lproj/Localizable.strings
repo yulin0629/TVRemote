@@ -289,4 +289,5 @@
 "scan_code" = "Scan pardannelseskode";
 "manual_code" = "Indtast manuelt";
 "camera_unavailable" = "Kamera ikke tilgængeligt";
+"sony_connect_timeout" = "Tv’et svarer ikke. Tryk på »%1$@«, hvis det er på standby.";
 "sony_wake_help" = "Slå fjernstart til i tv’ets netværksindstillinger. Opret forbindelse én gang med tv’et tændt, og prøv igen.";
