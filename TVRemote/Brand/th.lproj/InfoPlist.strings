@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "ค้นหาและจับคู่ Google TV และ Samsung TV บน Wi-Fi หรือฮอตสปอตนี้ ส่งคำสั่งรีโมตและซิงค์การเล่นในอุปกรณ์ที่รองรับ";
 "NSMicrophoneUsageDescription" = "การค้นหาด้วยเสียงจะส่งเสียงของคุณไปยังผู้ช่วยของ TV ที่จับคู่ไว้ Google อาจประมวลผล แอปนี้ไม่บันทึกเสียง";
+"NSCameraUsageDescription" = "สแกนรหัสบนทีวีเพื่อเชื่อมต่ออัตโนมัติ ประมวลผลภาพบนอุปกรณ์นี้เท่านั้น ไม่มีการบันทึกหรืออัปโหลดภาพ";

@@ -286,3 +286,6 @@
 "youtube_settings" = "Mga Setting ng YouTube";
 "youtube_unavailable" = "Hindi available ang advanced na kontrol ng YouTube";
 "youtube_video" = "Video sa YouTube";
+"scan_code" = "I-scan ang code sa pagpapares";
+"manual_code" = "Manu-manong ilagay";
+"camera_unavailable" = "Hindi magamit ang camera";

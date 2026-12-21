@@ -7,12 +7,12 @@
 ## 第一次連線
 
 1. 讓手機或平板和電視連上能彼此通訊的 Wi-Fi。電視不用另外安裝 App。iPhone 或 iPad 請允許「區域網路」權限。
-2. 點左上角「選擇電視」。Google TV 請輸入電視顯示的 6 碼。三星電視請在螢幕上允許自己剛發出的「TVRemote」要求。這是遙控器原本的配對名稱。
+2. 點左上角「選擇電視」。Google TV 請輸入電視顯示的 6 碼。支援掃描的 iPhone 和 iPad 從第 38 版起，也可以點「掃描配對碼」，用鏡頭對準電視上完整的 6 碼，辨識成功就會自動配對。若有反光或相機無法使用，返回手動輸入。三星電視請在螢幕上允許自己剛發出的「TVRemote」要求。這是遙控器原本的配對名稱。
 3. 等到綠點和「已連線」出現。點方向鍵移動一格，或在圓盤滑動連續選片。點中央 OK 確認。
 
 支援 Android TV Remote Service v2 的 Google TV／Android TV，以及支援加密網路遙控與授權的三星 Tizen 電視。Apple 裝置需要 iOS 或 iPadOS 17 以上，手錶需要 watchOS 10 以上及配對的 iPhone。Android 手機和平板需要 Android 9 以上。
 
-**切換介面**　iPhone 和 iPad 第 37 版起，點「更多（⋯）→ 遙控器介面」選擇「經典」或「動態」。經典版按鍵位置固定。動態版在播放時可滑動中央操作電視、輕點確認，用下方播放鍵暫停。拖曳進度條時往上移可以細調，拖回原位取消。兩種介面都用手指左右滑動下方的音量桿。
+**切換介面**　iPhone 和 iPad 第 37 版起，點「更多（⋯）→ 遙控器介面」選擇「經典」或「動態」。經典版按鍵位置固定。動態版要等所連電視回報 Cast 播放狀態才會切換。透過 HDMI 播放的 Apple TV 盒子是另一部裝置，單獨連上電視無法取得盒子的播放進度。切到播放畫面後可滑動中央操作電視、輕點確認，用下方播放鍵暫停。拖曳進度條時往上移可以細調，拖回原位取消。兩種介面都用手指左右滑動下方的音量桿。
 
 **語言**　iOS 第 36 版與 Android 第 6 版起，介面會跟隨裝置的偏好語言。舊版介面可能只顯示繁體中文。送出前可預覽的技術紀錄維持繁體中文，方便開發者核對。
 
@@ -37,9 +37,9 @@
 
 For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yician0629.com). Include your TV model, operating system, app version, what you tried and what happened. A diagnostic report number is optional. Never send passwords, pairing codes, network addresses or screenshots of accounts.
 
-**Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap **Select TV** at the top left. Enter the six characters shown on Google TV or approve the “TVRemote” request you just initiated on Samsung. Wait for a green dot and **Connected**. Tap an arrow to move once, swipe the pad to browse or tap OK to select.
+**Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap **Select TV** at the top left. On supported iPhones and iPads from build 38, tap **Scan Pairing Code** and point the camera at all six characters on the Google TV screen to pair automatically. You can also enter the code manually. On Samsung, approve the “TVRemote” request you just initiated. Wait for a green dot and **Connected**. Tap an arrow to move once, swipe the pad to browse or tap OK to select.
 
-**Remote layout.** On iPhone and iPad from build 37, tap **More (⋯) → Remote layout**. Classic keeps buttons in place. Dynamic shows a timeline for seekable content. Swipe in the middle to navigate and tap to select. Use the separate playback button to pause. While dragging the timeline, slide up for precision or drag back to the starting position to cancel. Swipe the bottom bar to adjust TV volume in either layout.
+**Remote layout.** On iPhone and iPad from build 37, tap **More (⋯) → Remote layout**. Classic keeps buttons in place. Dynamic switches when the connected TV reports a Cast playback state and shows a timeline for seekable content. Connecting to the TV alone does not provide playback data from a separate Apple TV connected over HDMI. Swipe in the middle to navigate and tap to select. Use the separate playback button to pause. While dragging the timeline, slide up for precision or drag back to the starting position to cancel. Swipe the bottom bar to adjust TV volume in either layout.
 
 **Language.** Starting with iOS build 36 and Android build 6, the app follows your language preferences. In older builds, look for 選擇電視 (Select TV) and 已連線 (Connected). The diagnostic preview shows the exact technical report in Traditional Chinese.
 

@@ -213,6 +213,7 @@ final class Remote {
     private var timeout: DispatchWorkItem?
     private var identity: RemoteIdentity?
     private var handshake = PairingHandshake()
+    private(set) var pairingID: UUID?
     private var reconnectWhenActive = false
     private var automatic = false
     @ObservationIgnored private var recovery: Task<Void, Never>?
@@ -353,6 +354,7 @@ final class Remote {
         channel?.close()
         channel = nil
         identity = nil
+        pairingID = nil
         control = ControlSession()
         state = .offline
         error = reason
@@ -529,6 +531,7 @@ final class Remote {
         case .send(let packet):
             channel?.send(packet)
         case .askForCode:
+            pairingID = UUID()
             state = .code
             deadline(120)
         case .accepted:
@@ -540,16 +543,21 @@ final class Remote {
         }
     }
 
-    func submit(_ code: String) {
-        guard state == .code, let identity, let peer = identity.pinnedServer else { return }
+    func submit(_ code: String, scannedFor session: UUID? = nil) {
+        guard state == .code, let pairingID, session == nil || session == pairingID,
+              let identity, let peer = identity.pinnedServer else { return }
         do {
             let packet = try Pairing.proof(code: code, client: RemoteIdentity.publicNumbers(identity.certificate),
                                            server: RemoteIdentity.publicNumbers(peer))
             error = nil
             try handshake.submittedProof()
+            self.pairingID = nil
             state = .verifying
             deadline()
             channel?.send(packet)
+        } catch RemoteError.invalidCode where session != nil {
+            // An unrelated number in the camera view isn't a manual pairing failure.
+            return
         } catch {
             diagnostics.record(.invalidCode)
             self.error = error.localizedDescription

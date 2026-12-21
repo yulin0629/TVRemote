@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube'i seaded";
 "youtube_unavailable" = "Täiustatud YouTube'i juhtelemendid pole saadaval";
 "youtube_video" = "YouTube'i video";
+"scan_code" = "Skanni sidumiskood";
+"manual_code" = "Sisesta käsitsi";
+"camera_unavailable" = "Kaamera pole saadaval";

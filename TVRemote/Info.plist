@@ -33,6 +33,8 @@
 		<string>_googlecast._tcp</string>
 		<string>_airplay._tcp</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>掃描電視上的配對碼，自動連線。影像只在本機辨識，不儲存或上傳。</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>搜尋並配對同一個 Wi-Fi 或個人熱點上的 Google TV 和三星電視，傳送遙控按鍵，並在支援的裝置同步播放狀態。</string>
 	<key>NSMicrophoneUsageDescription</key>

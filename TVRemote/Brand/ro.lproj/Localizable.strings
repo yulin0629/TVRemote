@@ -286,3 +286,6 @@
 "youtube_settings" = "Setări YouTube";
 "youtube_unavailable" = "Comenzi avansate YouTube indisponibile";
 "youtube_video" = "Video YouTube";
+"scan_code" = "Scanează codul de asociere";
+"manual_code" = "Introdu manual";
+"camera_unavailable" = "Camera nu este disponibilă";

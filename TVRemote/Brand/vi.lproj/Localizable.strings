@@ -286,3 +286,6 @@
 "youtube_settings" = "Cài đặt YouTube";
 "youtube_unavailable" = "Điều khiển YouTube nâng cao không khả dụng";
 "youtube_video" = "Video YouTube";
+"scan_code" = "Quét mã ghép đôi";
+"manual_code" = "Nhập thủ công";
+"camera_unavailable" = "Không thể dùng camera";

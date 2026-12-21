@@ -286,3 +286,6 @@
 "youtube_settings" = "Налаштування YouTube";
 "youtube_unavailable" = "Розширені елементи керування YouTube недоступні";
 "youtube_video" = "Відео YouTube";
+"scan_code" = "Сканувати код сполучення";
+"manual_code" = "Ввести вручну";
+"camera_unavailable" = "Камера недоступна";

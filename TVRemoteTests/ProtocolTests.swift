@@ -35,6 +35,15 @@ final class ProtocolTests: XCTestCase {
         XCTAssertThrowsError(try session.submittedProof())
     }
 
+    func testPrintedCodeRejectsMixedTextAndAmbiguity() {
+        XCTAssertEqual(PrintedPairingCode.single(in: ["Enter code\nE30 0ab", "e300AB"]), "E300AB")
+        XCTAssertNil(PrintedPairingCode.single(in: ["E30 0ab", "123456"]))
+        XCTAssertNil(PrintedPairingCode.single(in: ["123", "456"]))
+        for wrong in ["E3O0AB", "E300Ａb", "E30-0ab", "PIN E300AB", "1E300AB", "E300A", "12:3456"] {
+            XCTAssertNil(PrintedPairingCode.single(in: [wrong]))
+        }
+    }
+
     // Expected wire bytes generated independently with androidtvremote2 0.3.3.
     func testPairingAndDirections() throws {
         XCTAssertEqual(Pairing.request.hex, "080210c80152150a0961747672656d6f74651208545652656d6f7465")

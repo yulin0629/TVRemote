@@ -2,13 +2,14 @@
 
 [English](#privacy-policy) · [使用說明與支援](support.md)
 
-生效日 2026 年 12 月 20 日。適用於開發者 yulin0629 提供的 WhereMote（原名 TVRemote），包括 iPhone、iPad、Apple Watch 與 Android 版。聯絡信箱為 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。
+生效日 2026 年 12 月 21 日。適用於開發者 yulin0629 提供的 WhereMote（原名 TVRemote），包括 iPhone、iPad、Apple Watch 與 Android 版。聯絡信箱為 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。
 
 **操作電視不必註冊帳號。** 基本遙控在你的區域網路內運作。我們不刊登廣告、不做跨 App 追蹤、不出售資料，也不在背景上傳使用分析。你可以不送出診斷報告，照常使用遙控器。
 
 ## 連上電視時
 
 - **搜尋與配對**　App 使用區域網路尋找相容的電視，讀取名稱、網路位址、裝置識別資訊與可用功能。為了重連，裝置會記住已配對的電視、上次選擇及自訂名稱。配對憑證由 Apple 鑰匙圈或 Android Keystore 保護。我們的伺服器不接收配對碼或憑證。
+- **掃描配對碼**　iPhone 和 iPad 只有在你點選掃描後，才會要求使用相機。影像在裝置上即時辨識，不儲存、不上傳，也不納入診斷。可以隨時取消並手動輸入。
 - **遙控與播放**　按鍵和鍵盤文字送到你選取的電視。電視可能回報音量、執行中的 App、片名和進度，供遙控畫面顯示。請勿在不信任的裝置上輸入敏感資料。
 - **手錶與鎖定畫面**　配對的 iPhone 會和 Apple Watch 交換電視名稱、連線狀態、可用按鍵及音量等資訊。電視憑證留在 iPhone。另行啟用手錶背景遙控或鎖定畫面遙控後，iPhone 的鑰匙圈會另存首次解鎖後可用的授權。鎖定畫面遙控最長 8 小時，手錶背景授權可持續到你取消或換台。
 
@@ -36,13 +37,15 @@
 
 ## Privacy policy
 
-Effective December 20, 2026. This policy covers WhereMote (formerly TVRemote) for iPhone, iPad, Apple Watch and Android, provided by yulin0629. Contact [wheremote@yician0629.com](mailto:wheremote@yician0629.com).
+Effective December 21, 2026. This policy covers WhereMote (formerly TVRemote) for iPhone, iPad, Apple Watch and Android, provided by yulin0629. Contact [wheremote@yician0629.com](mailto:wheremote@yician0629.com).
 
 **No account is required.** Basic controls use your local network. We do not sell data, show ads, track you across apps or upload background analytics. Sending a report is optional.
 
 ### Connecting to a TV
 
 WhereMote discovers device names, identifiers, network addresses and capabilities. Your device remembers paired TVs, your last selection and custom names. Apple Keychain or Android Keystore protects pairing credentials. Pairing codes and credentials are never sent to our servers.
+
+On supported iPhones and iPads, scanning a pairing code requests camera access only when you tap Scan. Images are processed on the device, never saved, uploaded or included in diagnostics. You can cancel and enter the code manually.
 
 Commands and typed text go to the TV you select. The remote can display volume, the active app, media titles and playback position reported by the TV. Avoid entering sensitive text on devices you do not trust.
 

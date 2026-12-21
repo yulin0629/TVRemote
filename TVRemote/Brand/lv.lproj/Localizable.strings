@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube iestatījumi";
 "youtube_unavailable" = "Papildu YouTube vadīklas nav pieejamas";
 "youtube_video" = "YouTube video";
+"scan_code" = "Skenēt savienošanas kodu";
+"manual_code" = "Ievadīt manuāli";
+"camera_unavailable" = "Kamera nav pieejama";

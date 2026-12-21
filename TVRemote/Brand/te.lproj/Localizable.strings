@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube సెట్టింగులు";
 "youtube_unavailable" = "అధునాతన YouTube నియంత్రణలు అందుబాటులో లేవు";
 "youtube_video" = "YouTube వీడియో";
+"scan_code" = "పెయిరింగ్ కోడ్‌ను స్కాన్ చేయండి";
+"manual_code" = "మీరే నమోదు చేయండి";
+"camera_unavailable" = "కెమెరా అందుబాటులో లేదు";

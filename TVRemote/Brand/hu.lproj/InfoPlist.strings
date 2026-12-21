@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Keress és párosíts Google TV és Samsung TV-ket ezen a Wi-Fi-n vagy hotspoton, küldj távirányító-parancsokat, és ahol támogatott, szinkronizáld a lejátszást.";
 "NSMicrophoneUsageDescription" = "A hangalapú keresés elküldi a hangodat a párosított TV asszisztensének. A Google feldolgozhatja. Ez az app nem menti a felvételeket.";
+"NSCameraUsageDescription" = "Az automatikus csatlakozáshoz olvasd be a tévé kódját. A képeket az eszköz dolgozza fel, mentés és feltöltés nélkül.";

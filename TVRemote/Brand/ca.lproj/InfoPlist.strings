@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Troba i vincula Google TV i Samsung TVs en aquest Wi-Fi o hotspot, envia ordres remotes i sincronitza la reproducció quan sigui compatible.";
 "NSMicrophoneUsageDescription" = "La cerca per veu envia la teva veu a l'assistent del TV vinculat. Google la pot processar. Aquesta app no desa enregistraments.";
+"NSCameraUsageDescription" = "Escaneja el codi del televisor per connectar-te automàticament. Les imatges es processen en aquest dispositiu i no es desen ni s’envien.";

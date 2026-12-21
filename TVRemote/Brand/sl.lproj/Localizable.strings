@@ -286,3 +286,6 @@
 "youtube_settings" = "Nastavitve YouTube";
 "youtube_unavailable" = "Napredni gumbi YouTube niso na voljo";
 "youtube_video" = "YouTube videoposnetek";
+"scan_code" = "Optično preberi kodo za seznanitev";
+"manual_code" = "Vnesi ročno";
+"camera_unavailable" = "Kamera ni na voljo";

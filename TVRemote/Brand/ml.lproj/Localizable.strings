@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube ക്രമീകരണങ്ങൾ";
 "youtube_unavailable" = "മുൻനിര YouTube നിയന്ത്രണങ്ങൾ ലഭ്യമല്ല";
 "youtube_video" = "YouTube വീഡിയോ";
+"scan_code" = "പെയറിങ് കോഡ് സ്കാൻ ചെയ്യുക";
+"manual_code" = "നേരിട്ട് നൽകുക";
+"camera_unavailable" = "ക്യാമറ ലഭ്യമല്ല";

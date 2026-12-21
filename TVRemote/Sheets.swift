@@ -15,6 +15,7 @@ struct DeviceSheet: View {
     @State private var renewing: Television?
     @State private var room = ""
     @State private var code = ""
+    @State private var scanning = false
     @FocusState private var editing: Bool
 
     private var accent: Color {
@@ -49,6 +50,11 @@ struct DeviceSheet: View {
         .presentationCornerRadius(32)
         .interactiveDismissDisabled(remote.busy)
         .sheet(item: $report) { ReportSheet(report: $0) }
+        .fullScreenCover(isPresented: $scanning) {
+            if let id = remote.pairingID {
+                PairingScanner(remote: remote, session: id, scanning: $scanning)
+            }
+        }
         .alert("pair_again_question", isPresented: presented($renewing), presenting: renewing) { tv in
             Button("pair_again") { remote.connect(tv, pairAgain: true) }
             Button("cancel", role: .cancel) {}
@@ -72,7 +78,10 @@ struct DeviceSheet: View {
         }
         .onAppear { remote.searchNearby() }
         .onChange(of: remote.state) { _, state in
-            if state != .code { code = "" }
+            if state != .code {
+                code = ""
+                scanning = false
+            }
         }
     }
 
@@ -238,6 +247,13 @@ struct DeviceSheet: View {
         Form {
             Section(remote.selected.map(remote.library.name) ?? String(localized: "tv")) {
                 if remote.state == .code {
+                    if PairingScanner.supported {
+                        Button("scan_code", systemImage: "text.viewfinder") {
+                            editing = false
+                            scanning = true
+                        }
+                        .accessibilityIdentifier("scan-code")
+                    }
                     TextField("tv_code", text: $code)
                         .font(.title2.monospaced()).keyboardType(.asciiCapable)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
@@ -245,7 +261,7 @@ struct DeviceSheet: View {
                         .onChange(of: code) { _, value in
                             code = String(value.uppercased().filter { $0.isHexDigit }.prefix(6))
                         }
-                        .onAppear { editing = true }
+                        .onAppear { editing = !PairingScanner.supported }
                     Button("pair") { remote.submit(code) }.disabled(code.count != 6)
                 } else {
                     HStack { ProgressView(); Text(remote.status) }

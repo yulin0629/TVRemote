@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube सेटिंग्स";
 "youtube_unavailable" = "उन्नत YouTube नियंत्रण उपलब्ध नहीं हैं";
 "youtube_video" = "YouTube वीडियो";
+"scan_code" = "पेयरिंग कोड स्कैन करें";
+"manual_code" = "खुद दर्ज करें";
+"camera_unavailable" = "कैमरा उपलब्ध नहीं है";

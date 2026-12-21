@@ -68,6 +68,7 @@
 		C3FF045C84BDF08B05FC6147 /* PairedDevices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A7302A99AFCC34D1F96CC0 /* PairedDevices.swift */; };
 		C8A929C97E1BD5ABF8081281 /* CastPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */; };
 		CDBA342707CF54EAD50E50B9 /* SharedVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */; };
+		D0CD159794CCC1EC2A9275B6 /* PairingScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404B4496EAF53645FB5F0560 /* PairingScanner.swift */; };
 		D8813F03C3E071976228EF5D /* PairedCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */; };
 		DC0B200C3FC6DD988DEE4184 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
 		E3BE2151D3C2DBE296759C01 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 60231B912835004F8D887356 /* InfoPlist.strings */; };
@@ -183,6 +184,7 @@
 		3C3330E0A30540A87F93675A /* kn */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = kn; path = kn.lproj/Localizable.strings; sourceTree = "<group>"; };
 		3E4CCEBF17BDFA1BC98A4E95 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3FCDAA45ABDE1FCFBBD08879 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/Localizable.strings; sourceTree = "<group>"; };
+		404B4496EAF53645FB5F0560 /* PairingScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingScanner.swift; sourceTree = "<group>"; };
 		41725602B80D562AE51F5AAD /* TVLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVLibrary.swift; sourceTree = "<group>"; };
 		43DD8695D8E348A17FD878D3 /* kn */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = kn; path = kn.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		4779839D1D04A9038868ADB6 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -329,6 +331,7 @@
 				F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */,
 				35A7302A99AFCC34D1F96CC0 /* PairedDevices.swift */,
 				0EFCB95F99EC4F773608F7E0 /* PairingHandshake.swift */,
+				404B4496EAF53645FB5F0560 /* PairingScanner.swift */,
 				58DEF365A2FE9F3609FC0EF8 /* PlaybackScene.swift */,
 				56E0A9BFB7367858DD0AB3E5 /* PrivacyInfo.xcprivacy */,
 				D0EB993914738C86B226161F /* QuickAccess.swift */,
@@ -736,6 +739,7 @@
 				D8813F03C3E071976228EF5D /* PairedCommand.swift in Sources */,
 				C3FF045C84BDF08B05FC6147 /* PairedDevices.swift in Sources */,
 				09FBD103F434D07BF8F8F954 /* PairingHandshake.swift in Sources */,
+				D0CD159794CCC1EC2A9275B6 /* PairingScanner.swift in Sources */,
 				0EA92D2A90357E505451F75E /* PlaybackScene.swift in Sources */,
 				0F012CF368E67FA7B53533BD /* QuickAccess.swift in Sources */,
 				85CCE8D9169BDCE643977124 /* QuickActions.swift in Sources */,
@@ -1006,7 +1010,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1248,7 +1252,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

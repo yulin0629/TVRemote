@@ -286,3 +286,6 @@
 "youtube_settings" = "Настройки YouTube";
 "youtube_unavailable" = "Расширенные элементы управления YouTube недоступны";
 "youtube_video" = "Видео YouTube";
+"scan_code" = "Сканировать код сопряжения";
+"manual_code" = "Ввести вручную";
+"camera_unavailable" = "Камера недоступна";

@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Găsește și împerechează Google TV și Samsung TV-uri pe acest Wi-Fi sau hotspot, trimite comenzi de la distanță și sincronizează redarea unde este acceptat.";
 "NSMicrophoneUsageDescription" = "Căutarea vocală trimite vocea ta asistentului TV-ului împerecheat. Google o poate procesa. Această aplicație nu salvează înregistrări.";
+"NSCameraUsageDescription" = "Scanează codul de pe televizor pentru conectare automată. Imaginile sunt procesate pe dispozitiv, fără salvare sau încărcare.";

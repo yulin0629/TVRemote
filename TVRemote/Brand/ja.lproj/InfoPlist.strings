@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "このWi-Fiまたはホットスポット上でGoogle TVとSamsung TVを見つけてペアリングし、リモートコマンドを送信し、対応している場合は再生を同期します。";
 "NSMicrophoneUsageDescription" = "音声検索では、ペアリングしたTVのアシスタントに音声が送信されます。Googleが処理する場合があります。このアプリは録音を保存しません。";
+"NSCameraUsageDescription" = "テレビのコードを読み取り、自動接続します。画像は端末内で処理し、保存も送信もしません。";

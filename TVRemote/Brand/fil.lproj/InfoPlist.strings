@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Hanapin at i-pair ang Google TV at Samsung TV sa Wi-Fi o hotspot na ito, magpadala ng mga remote command at i-sync ang playback kung supported.";
 "NSMicrophoneUsageDescription" = "Ang voice search ay nagpapadala ng boses mo sa assistant ng naka-pair na TV. Maaaring iproseso ito ng Google. Hindi sine-save ng app na ito ang mga recording.";
+"NSCameraUsageDescription" = "I-scan ang code sa TV para awtomatikong kumonekta. Sa device lang pinoproseso ang mga larawan at hindi sine-save o ina-upload.";

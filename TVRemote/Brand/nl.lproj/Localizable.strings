@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube-instellingen";
 "youtube_unavailable" = "Geavanceerde YouTube-knoppen niet beschikbaar";
 "youtube_video" = "YouTube-video";
+"scan_code" = "Koppelcode scannen";
+"manual_code" = "Handmatig invoeren";
+"camera_unavailable" = "Camera niet beschikbaar";

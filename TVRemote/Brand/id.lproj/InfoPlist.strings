@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Cari dan pair Google TV dan Samsung TV di Wi-Fi atau hotspot ini, kirim perintah remote, dan sinkronkan pemutaran bila didukung.";
 "NSMicrophoneUsageDescription" = "Pencarian suara mengirim suara Anda ke asisten TV yang dipair. Google dapat memprosesnya. Aplikasi ini tidak menyimpan rekaman.";
+"NSCameraUsageDescription" = "Pindai kode di TV untuk terhubung otomatis. Gambar diproses di perangkat ini dan tidak disimpan atau diunggah.";

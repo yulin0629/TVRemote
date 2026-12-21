@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube-asetukset";
 "youtube_unavailable" = "Edistyneet YouTube-ohjaimet eivät käytettävissä";
 "youtube_video" = "YouTube-video";
+"scan_code" = "Skannaa pariliitoskoodi";
+"manual_code" = "Syötä käsin";
+"camera_unavailable" = "Kamera ei ole käytettävissä";

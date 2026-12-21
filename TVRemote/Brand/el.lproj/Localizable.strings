@@ -286,3 +286,6 @@
 "youtube_settings" = "Ρυθμίσεις YouTube";
 "youtube_unavailable" = "Τα προηγμένα στοιχεία ελέγχου YouTube δεν είναι διαθέσιμα";
 "youtube_video" = "Βίντεο YouTube";
+"scan_code" = "Σάρωση κωδικού ζευγοποίησης";
+"manual_code" = "Χειροκίνητη εισαγωγή";
+"camera_unavailable" = "Η κάμερα δεν είναι διαθέσιμη";

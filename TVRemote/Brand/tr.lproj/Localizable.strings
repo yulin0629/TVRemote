@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube Ayarları";
 "youtube_unavailable" = "Gelişmiş YouTube denetimleri kullanılamıyor";
 "youtube_video" = "YouTube videosu";
+"scan_code" = "Eşleme kodunu tara";
+"manual_code" = "Elle gir";
+"camera_unavailable" = "Kamera kullanılamıyor";

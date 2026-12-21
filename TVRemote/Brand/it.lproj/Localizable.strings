@@ -286,3 +286,6 @@
 "youtube_settings" = "Impostazioni YouTube";
 "youtube_unavailable" = "Controlli avanzati YouTube non disponibili";
 "youtube_video" = "Video YouTube";
+"scan_code" = "Scansiona codice di abbinamento";
+"manual_code" = "Inserisci a mano";
+"camera_unavailable" = "Fotocamera non disponibile";

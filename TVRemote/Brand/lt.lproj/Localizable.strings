@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube nustatymai";
 "youtube_unavailable" = "Išplėstiniai YouTube valdikliai nepasiekiami";
 "youtube_video" = "YouTube vaizdo įrašas";
+"scan_code" = "Nuskaityti susiejimo kodą";
+"manual_code" = "Įvesti ranka";
+"camera_unavailable" = "Kamera nepasiekiama";

@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Pronađi i upari Google TV i Samsung TV-e na ovom Wi-Fi-ju ili hotspotu, šalji daljinske naredbe i sinkroniziraj reprodukciju gdje je podržano.";
 "NSMicrophoneUsageDescription" = "Glasovno pretraživanje šalje tvoj glas asistentu na uparenome TV-u. Google ga može obraditi. Ova aplikacija ne sprema snimke.";
+"NSCameraUsageDescription" = "Skenirajte kôd na televizoru za automatsko povezivanje. Slike se obrađuju na uređaju i ne spremaju se niti šalju.";

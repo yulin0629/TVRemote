@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube-indstillinger";
 "youtube_unavailable" = "Avancerede YouTube-kontroller ikke tilgængelige";
 "youtube_video" = "YouTube-video";
+"scan_code" = "Scan pardannelseskode";
+"manual_code" = "Indtast manuelt";
+"camera_unavailable" = "Kamera ikke tilgængeligt";

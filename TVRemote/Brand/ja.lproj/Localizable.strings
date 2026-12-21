@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube設定";
 "youtube_unavailable" = "詳細なYouTubeコントロールは利用できません";
 "youtube_video" = "YouTube動画";
+"scan_code" = "ペア設定コードをスキャン";
+"manual_code" = "手動で入力";
+"camera_unavailable" = "カメラを使用できません";

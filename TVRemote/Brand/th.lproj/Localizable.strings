@@ -286,3 +286,6 @@
 "youtube_settings" = "การตั้งค่า YouTube";
 "youtube_unavailable" = "การควบคุม YouTube ขั้นสูงไม่พร้อมใช้งาน";
 "youtube_video" = "วิดีโอ YouTube";
+"scan_code" = "สแกนรหัสจับคู่";
+"manual_code" = "ป้อนด้วยตนเอง";
+"camera_unavailable" = "ไม่สามารถใช้กล้องได้";

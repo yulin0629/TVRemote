@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Finn og par Google TV- og Samsung TV-er på dette Wi-Fi-nettet eller hotspot-et, send fjernkommandoer og synkroniser avspilling der det støttes.";
 "NSMicrophoneUsageDescription" = "Stemmesøk sender stemmen din til den parkoblede TV-ens assistent. Google kan behandle den. Denne appen lagrer ikke opptak.";
+"NSCameraUsageDescription" = "Skann koden på TV-en for å koble til automatisk. Bildene behandles på enheten og blir ikke lagret eller lastet opp.";

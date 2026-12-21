@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube 设置";
 "youtube_unavailable" = "这次 YouTube 未开放高级控制";
 "youtube_video" = "YouTube 视频";
+"scan_code" = "扫描配对码";
+"manual_code" = "手动输入";
+"camera_unavailable" = "无法使用相机";

@@ -286,3 +286,6 @@
 "youtube_settings" = "Paramètres YouTube";
 "youtube_unavailable" = "Commandes avancées YouTube indisponibles";
 "youtube_video" = "Vidéo YouTube";
+"scan_code" = "Scanner le code de jumelage";
+"manual_code" = "Saisir manuellement";
+"camera_unavailable" = "Caméra indisponible";

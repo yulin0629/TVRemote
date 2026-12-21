@@ -286,3 +286,6 @@
 "youtube_settings" = "Nastavení YouTube";
 "youtube_unavailable" = "Pokročilé ovládání YouTube není k dispozici";
 "youtube_video" = "Video na YouTube";
+"scan_code" = "Načíst párovací kód";
+"manual_code" = "Zadat ručně";
+"camera_unavailable" = "Fotoaparát není dostupný";

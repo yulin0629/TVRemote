@@ -286,3 +286,6 @@
 "youtube_settings" = "Tetapan YouTube";
 "youtube_unavailable" = "Kawalan YouTube lanjutan tidak tersedia";
 "youtube_video" = "Video YouTube";
+"scan_code" = "Imbas kod pemasangan";
+"manual_code" = "Masukkan secara manual";
+"camera_unavailable" = "Kamera tidak tersedia";

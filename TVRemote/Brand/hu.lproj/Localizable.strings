@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube-beállítások";
 "youtube_unavailable" = "A fejlett YouTube-vezérlők nem érhetők el";
 "youtube_video" = "YouTube-videó";
+"scan_code" = "Párosítási kód beolvasása";
+"manual_code" = "Kézi bevitel";
+"camera_unavailable" = "A kamera nem érhető el";

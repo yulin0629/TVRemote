@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "Atrodiet un savienojiet Google TV un Samsung TV šajā Wi-Fi vai hotspot, sūtiet tālvadības komandas un sinhronizējiet atskaņošanu, kur tas tiek atbalstīts.";
 "NSMicrophoneUsageDescription" = "Balss meklēšana nosūta jūsu balsi savienotā TV asistentam. Google to var apstrādāt. Šī lietotne ierakstus nesaglabā.";
+"NSCameraUsageDescription" = "Skenējiet kodu televizorā, lai izveidotu savienojumu automātiski. Attēli tiek apstrādāti ierīcē, netiek saglabāti vai augšupielādēti.";

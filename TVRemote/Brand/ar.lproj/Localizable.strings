@@ -286,3 +286,6 @@
 "youtube_settings" = "إعدادات YouTube";
 "youtube_unavailable" = "عناصر تحكم YouTube المتقدمة غير متاحة";
 "youtube_video" = "فيديو YouTube";
+"scan_code" = "مسح رمز الاقتران";
+"manual_code" = "إدخال يدوي";
+"camera_unavailable" = "الكاميرا غير متاحة";

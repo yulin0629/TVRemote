@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube 設定";
 "youtube_unavailable" = "這次 YouTube 未開放進階控制";
 "youtube_video" = "YouTube 影片";
+"scan_code" = "掃描配對碼";
+"manual_code" = "手動輸入";
+"camera_unavailable" = "無法使用相機";

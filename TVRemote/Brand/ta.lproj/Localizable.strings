@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube அமைப்புகள்";
 "youtube_unavailable" = "மேம்பட்ட YouTube கட்டுப்பாடுகள் கிடைக்கவில்லை";
 "youtube_video" = "YouTube வீடியோ";
+"scan_code" = "இணைப்புக் குறியீட்டை ஸ்கேன் செய்";
+"manual_code" = "கைமுறையாக உள்ளிடு";
+"camera_unavailable" = "கேமரா கிடைக்கவில்லை";

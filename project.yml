@@ -9,7 +9,7 @@ configFiles:
 settings:
   base:
     MARKETING_VERSION: 1.0
-    CURRENT_PROJECT_VERSION: 37
+    CURRENT_PROJECT_VERSION: 38
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"
@@ -35,6 +35,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         NSLocalNetworkUsageDescription: "搜尋並配對同一個 Wi-Fi 或個人熱點上的 Google TV 和三星電視，傳送遙控按鍵，並在支援的裝置同步播放狀態。"
+        NSCameraUsageDescription: "掃描電視上的配對碼，自動連線。影像只在本機辨識，不儲存或上傳。"
         NSMicrophoneUsageDescription: "點語音搜尋時，將你的語音傳給已配對電視的助理，可能由 Google 處理。本 App 不保存錄音。"
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true

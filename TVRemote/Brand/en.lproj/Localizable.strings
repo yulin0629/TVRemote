@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube Settings";
 "youtube_unavailable" = "Advanced YouTube controls unavailable";
 "youtube_video" = "YouTube Video";
+"scan_code" = "Scan Pairing Code";
+"manual_code" = "Enter Manually";
+"camera_unavailable" = "Camera Unavailable";

@@ -286,3 +286,6 @@
 "youtube_settings" = "הגדרות YouTube";
 "youtube_unavailable" = "פקדי YouTube מתקדמים לא זמינים";
 "youtube_video" = "סרטון YouTube";
+"scan_code" = "סריקת קוד הצימוד";
+"manual_code" = "הזנה ידנית";
+"camera_unavailable" = "המצלמה אינה זמינה";

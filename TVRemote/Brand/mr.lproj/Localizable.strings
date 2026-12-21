@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube सेटिंग्ज";
 "youtube_unavailable" = "प्रगत YouTube नियंत्रणे उपलब्ध नाहीत";
 "youtube_video" = "YouTube व्हिडिओ";
+"scan_code" = "पेअरिंग कोड स्कॅन करा";
+"manual_code" = "स्वतः टाइप करा";
+"camera_unavailable" = "कॅमेरा उपलब्ध नाही";

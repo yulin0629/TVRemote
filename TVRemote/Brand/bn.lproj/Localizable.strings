@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube সেটিংস";
 "youtube_unavailable" = "উন্নত YouTube নিয়ন্ত্রণ অনুপলব্ধ";
 "youtube_video" = "YouTube ভিডিও";
+"scan_code" = "পেয়ারিং কোড স্ক্যান করুন";
+"manual_code" = "নিজে লিখুন";
+"camera_unavailable" = "ক্যামেরা পাওয়া যাচ্ছে না";

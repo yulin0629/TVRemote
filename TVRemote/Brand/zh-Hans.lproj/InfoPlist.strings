@@ -2,3 +2,4 @@
 "CFBundleName" = "遥控器咧？";
 "NSLocalNetworkUsageDescription" = "搜索并配对同一个 Wi-Fi 或个人热点上的 Google TV 和三星电视，发送遥控按键，并在支持的设备同步播放状态。";
 "NSMicrophoneUsageDescription" = "点语音搜索时，将你的语音传给已配对电视的助理，可能由 Google 处理。本 App 不保存录音。";
+"NSCameraUsageDescription" = "扫描电视上的配对码即可自动连接。仅在本机识别，不保存或上传图像。";

@@ -2,3 +2,4 @@
 "CFBundleName" = "WhereMote";
 "NSLocalNetworkUsageDescription" = "اعثر على أجهزة Google TV وSamsung TV على هذه الشبكة Wi-Fi أو نقطة الاتصال واقترن بها، وأرسل أوامر الريموت ووافق التشغيل حيثما كان مدعومًا.";
 "NSMicrophoneUsageDescription" = "يرسل البحث الصوتي صوتك إلى مساعد التلفاز المقترن. قد تعالجه Google. هذا التطبيق لا يحفظ التسجيلات.";
+"NSCameraUsageDescription" = "امسح الرمز على التلفزيون للاتصال تلقائيًا. تتم معالجة الصور على جهازك دون حفظها أو رفعها.";

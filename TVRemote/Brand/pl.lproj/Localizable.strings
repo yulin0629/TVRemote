@@ -286,3 +286,6 @@
 "youtube_settings" = "Ustawienia YouTube";
 "youtube_unavailable" = "Zaawansowane sterowanie YouTube niedostępne";
 "youtube_video" = "Film YouTube";
+"scan_code" = "Zeskanuj kod parowania";
+"manual_code" = "Wpisz ręcznie";
+"camera_unavailable" = "Aparat niedostępny";

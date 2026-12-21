@@ -286,3 +286,6 @@
 "youtube_settings" = "YouTube-inställningar";
 "youtube_unavailable" = "Avancerade YouTube-kontroller inte tillgängliga";
 "youtube_video" = "YouTube-video";
+"scan_code" = "Skanna parkopplingskod";
+"manual_code" = "Ange manuellt";
+"camera_unavailable" = "Kameran är inte tillgänglig";
