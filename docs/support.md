@@ -23,7 +23,7 @@
 | 找不到電視 | 確認電視已開機。iPhone 可在「設定 → 隱私權與安全性 → 區域網路」檢查權限。重新搜尋，或點清單底部「找不到電視？」手動輸入電視的區域網路 IP。訪客 Wi-Fi、公共網路或個人熱點可能隔離裝置。 |
 | 換了電視或要刪除配對 | 點左上角電視名稱，再點該台右邊的「⋯」。只想改名稱可選「重新命名」。選「忘記此裝置」會移除這台的本機配對，下次須重新授權。 |
 | 方向鍵有效，音量沒反應 | 請用 App 裡的加減鍵。iPhone 側鍵控制手機音量。Chromecast 可檢查「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，改為控制串流裝置本身也會影響實體遙控器。外接音響可能仍要用原廠遙控器。 |
-| 關機後無法開機 | 待機時電視必須還能接收網路指令。三星需支援並開啟網路喚醒。Sony BRAVIA 請在電視的網路或 BRAVIA 設定中開啟「遠端啟動」，並在電視開機時用第 38 版以上的 iPhone 或 iPad 連線一次。待機後可從已配對清單或上方電源鍵嘗試開機。若找不到可用網路位址、路由器不再轉送或待機時停用網路，仍需用機身按鍵或原廠遙控器。外接串流裝置可能需要 HDMI-CEC。手機無法發射紅外線。 |
+| 關機後無法開機 | 待機時電視必須還能接收網路指令。三星需支援並開啟網路喚醒。Sony BRAVIA 請在電視的網路或 BRAVIA 設定中開啟「遠端啟動」，並在電視開機時用第 38 版以上的 iPhone 或 iPad 連線一次。待機後可從已配對清單或上方電源鍵嘗試開機。第 40 版起，部分舊款 BRAVIA 會先重連確認狀態，請按一次並等待回報。若找不到可用網路位址、路由器不再轉送或待機時停用網路，仍需用機身按鍵或原廠遙控器。外接串流裝置可能需要 HDMI-CEC。手機無法發射紅外線。 |
 | 手錶在手機鎖定後不能用 | 更新 iPhone 和手錶到相同版本。先在手機連上電視，再選「⋯ → 手錶背景遙控 → 啟用」。手機要保持開機、能連到手錶和電視，重開機後先解鎖一次。切換或中斷電視會取消授權。 |
 | 找不到字幕或時間軸 | iPhone、iPad 請切到「動態」。只有播放器回報可跳轉的內容才會出現時間軸。字幕與倍速請看「更多 → YouTube 設定」。YouTube Kids 和 Netflix 的進階控制有限。 |
 
@@ -46,7 +46,7 @@ For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yic
 **Compatibility.** Google TV and Android TV require Android TV Remote Service v2. Samsung Tizen TVs need encrypted network control and pairing. No TV app is required. Use iOS or iPadOS 17 or later, watchOS 10 or later with a paired iPhone, or Android 9 or later.
 
 - **TV missing** — Turn on the TV and check local network access. Use the help row at the bottom of the TV picker to enter the TV’s local IP address. Guest networks and hotspots can isolate devices.
-- **Volume or power** — Use the controls inside the app. iPhone side buttons adjust the phone. Chromecast volume settings, HDMI-CEC, network wake and external speakers affect which commands work. On a Sony BRAVIA, enable Remote Start in the TV’s network or BRAVIA settings and connect once while the TV is on using iOS build 38 or later. Try the power button next to the saved TV or at the top of the remote. Network wake depends on address availability, router behavior and standby settings. The phone cannot send infrared signals.
+- **Volume or power** — Use the controls inside the app. iPhone side buttons adjust the phone. Chromecast volume settings, HDMI-CEC, network wake and external speakers affect which commands work. On a Sony BRAVIA, enable Remote Start in the TV’s network or BRAVIA settings and connect once while the TV is on using iOS build 38 or later. Try the power button next to the saved TV or at the top of the remote. In build 40 or later, the app reconnects to check power on some older BRAVIA models. Tap once and wait for confirmation. Network wake depends on address availability, router behavior and standby settings. The phone cannot send infrared signals.
 - **Apple Watch** — Keep both apps updated. Connect on iPhone, then choose **⋯ → Watch Background Control → Enable** for control while the phone is locked. Keep the phone powered on and reachable. Unlock it once after restarting. Switching TVs or disconnecting cancels the grant.
 - **Playback** — Seeking, subtitles and speed controls depend on the TV and player. Some apps only accept basic keys.
 - **Privacy and diagnostics** — To remove a pairing, open the TV picker, tap ⋯ beside the TV and choose **Forget This TV**. Use **⋯ → Report a Problem** within a minute of a problem to preview an optional report. Reports expire after 14 days. Email the report number privately for earlier deletion. See our [privacy policy](privacy.md#privacy-policy).

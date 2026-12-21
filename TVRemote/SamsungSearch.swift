@@ -106,16 +106,26 @@ enum SamsungSearch {
 
     static func wakeSony(_ endpoint: SonyWake.Endpoint) throws {
         let host = endpoint.host
-        guard let packet = wakePacket(endpoint.mac), let ip = localPeer(host) else {
+        guard let packet = wakePacket(endpoint.mac), Television.samsungAddress(host) != nil else {
             throw CommandError(String(localized: "wake_send"))
         }
-        try sendWake(ip: ip, packet: packet)
+        let ip = inet_addr(host).bigEndian
+        let routes = LAN.attached().filter { $0.peers.contains(ip) }.map { ($0.local, $0.index) }
+        guard routes.count == 1, let route = routes.first else { throw CommandError(String(localized: "wake_send")) }
+        try sendWake(ip: ip, packet: packet, via: route)
     }
 
-    private static func sendWake(ip: UInt32, packet: Data) throws {
+    private static func sendWake(ip: UInt32, packet: Data, via route: (local: UInt32, index: UInt32)? = nil) throws {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { throw RemoteError.unsupported }
         defer { Darwin.close(fd) }
+        if let route {
+            var ttl: Int32 = 1
+            guard bindSocket(fd, local: route.local, index: route.index),
+                  setsockopt(fd, IPPROTO_IP, IP_TTL, &ttl, socklen_t(MemoryLayout.size(ofValue: ttl))) == 0 else {
+                throw CommandError(String(localized: "wake_send"))
+            }
+        }
         var target = address(ip, port: 9)
         let sent = withUnsafePointer(to: &target) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { destination in
@@ -169,17 +179,23 @@ enum SamsungSearch {
         }
     }
 
+    private static func bindSocket(_ fd: Int32, local: UInt32, index: UInt32) -> Bool {
+        var index = index
+        var source = address(local, port: 0)
+        let length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        guard setsockopt(fd, IPPROTO_IP, IP_BOUND_IF, &index, socklen_t(MemoryLayout.size(ofValue: index))) == 0
+        else { return false }
+        return withUnsafePointer(to: &source) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, length) }
+        } == 0
+    }
+
     private static func search(_ lan: LAN, found: @escaping @MainActor @Sendable (Television) -> Void) async {
         let fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         guard fd >= 0 else { return }
         defer { close(fd) }
-        var index = lan.index
+        guard bindSocket(fd, local: lan.local, index: lan.index) else { return }
         let length = socklen_t(MemoryLayout<sockaddr_in>.size)
-        var local = address(lan.local, port: 0)
-        guard setsockopt(fd, IPPROTO_IP, IP_BOUND_IF, &index, socklen_t(MemoryLayout.size(ofValue: index))) == 0,
-              withUnsafePointer(to: &local, { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                  bind(fd, $0, length)
-              } }) == 0 else { return }
 
         var pending = Set<UInt32>()
         var answered = Set<UInt32>()

@@ -227,15 +227,23 @@ final class Remote {
     private(set) var searching = false
 
     private var powerTask: Task<Void, Never>?
-    // Only an offline start may issue a key after connecting. A readback never does.
-    private enum SonyWakeStep { case start, sent, readback, confirming }
-    private var sonyWake: SonyWakeStep?
+    // Only an explicit request on a fresh connection may send a key.
+    private enum SonyPowerStep: Equatable {
+        case request(on: Bool, watch: WatchCommandEnvelope?)
+        case wakeSent, readback
+
+        var wantsOn: Bool {
+            if case .request(let on, _) = self { return on }
+            return true
+        }
+    }
+    private var sonyPower: SonyPowerStep?
     var isSony: Bool {
         guard let selected, !selected.samsung else { return false }
-        return control.sony ?? (selected.braviaName || sonyWake != nil)
+        return control.sony ?? (selected.braviaName || sonyPower != nil)
     }
-    var showingStandby: Bool { standby || sonyWake == .readback }
-    var powerBusy: Bool { powerTask != nil || sonyWake != nil }
+    var showingStandby: Bool { standby || sonyPower?.wantsOn == true }
+    var powerBusy: Bool { powerTask != nil || sonyPower != nil }
     var standby: Bool { control.powerOn == false && control.features.contains(.power) }
     var online: Bool { state == .online }
     var busy: Bool { state != .offline && !online && !automatic }
@@ -351,7 +359,7 @@ final class Remote {
         stopDrift()
         timing = RemoteTiming()
         if !unreachable || recovery == nil { endRecovery() }
-        sonyWake = nil
+        sonyPower = nil
         powerTask?.cancel()
         powerTask = nil
         pairingTask?.cancel()
@@ -460,7 +468,7 @@ final class Remote {
         }
         do {
             if !pairAgain, let saved = try RemoteIdentity.load(tv.id), saved.pinnedServer != nil {
-                if wakeSony { try connectForWake(tv, saved, step: .start) }
+                if wakeSony { try connectForSonyPower(tv, saved, step: .request(on: true, watch: nil)) }
                 else { try open(tv, saved, pairing: false) }
                 return
             }
@@ -482,42 +490,53 @@ final class Remote {
         } catch { disconnect(error.localizedDescription) }
     }
 
-    // Discovery entries can outlive a sleeping TV. Send at most one unicast to
-    // its pinned adapter. Even if unavailable, check the authenticated service.
-    private func connectForWake(_ tv: Television, _ credentials: RemoteIdentity, step: SonyWakeStep) throws {
+    // Wake only the adapter bound to this pairing. An IP address is a route,
+    // never proof of identity. Keep the original television for pinning and storage.
+    private func connectForSonyPower(_ tv: Television, _ credentials: RemoteIdentity, step: SonyPowerStep) throws {
         guard let pin = credentials.pinnedServer else { throw RemoteError.changedTV }
-        sonyWake = step
-        if let target = SonyWake.load(tv.id), target.matches(pin) {
-            try? SamsungSearch.wakeSony(target.endpoint)
-        }
+        sonyPower = step
+        let target = step.wantsOn ? SonyWake.load(tv.id) : nil
+        let adapter = target.flatMap { $0.matches(pin) ? $0.endpoint : nil }
+        if let adapter { try? SamsungSearch.wakeSony(adapter) }
         try open(tv, credentials, pairing: false)
 
-        // The adapter can wake before Remote v2 listens. Retry only the connection.
+        // If the network is still asleep after 3 seconds, repeat just the
+        // unicast once. A numeric route also works before Bonjour is back.
         powerTask = Task { [weak self] in
-            for delay in [1, 2, 3, 4] {
+            for (attempt, delay) in [1, 2, 3, 4].enumerated() {
                 do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-                guard let self, !Task.isCancelled, self.sonyWake != nil, self.state == .connecting,
+                guard let self, !Task.isCancelled, self.sonyPower == step, self.state == .connecting,
                       self.selected == tv, !self.inBackground else { return }
-                guard let channel = self.channel, channel.waitingForNetwork else { continue }
+                if case .request(_, let watch) = step, !self.accepts(watch) {
+                    self.disconnect(String(localized: "power_unknown"))
+                    return
+                }
+                guard let channel = self.channel, !channel.authenticated else { continue }
+                var fallback: String?
+                if attempt == 1, let adapter, (try? SamsungSearch.wakeSony(adapter)) != nil {
+                    fallback = adapter.host
+                }
+                guard channel.waitingForNetwork || fallback != nil else { continue }
                 channel.close()
                 self.control = ControlSession()
-                do { try self.open(tv, credentials, pairing: false) }
+                do { try self.open(tv, credentials, pairing: false, host: fallback) }
                 catch { self.disconnect(error.localizedDescription); return }
             }
         }
     }
 
-    private func open(_ tv: Television, _ credentials: RemoteIdentity, pairing: Bool) throws {
-        let connection = try Channel(tv: tv, pairing: pairing, identity: credentials)
+    private func open(_ tv: Television, _ credentials: RemoteIdentity, pairing: Bool, host: String? = nil) throws {
+        let peer = host.map { Television(id: tv.id, name: tv.name, host: $0, port: tv.port) } ?? tv
+        let connection = try Channel(tv: peer, pairing: pairing, identity: credentials)
         channel = connection
         connection.onFailure = { [weak self, weak connection] reason in
             guard let self, let connection, self.channel === connection else { return }
             if connection.unreachable || connection.interrupted {
-                if self.sonyWake == .sent {
-                    self.readBackSonyPower(tv)
+                if self.sonyPower == .wakeSent {
+                    self.reconnectForSonyPower(tv, step: .readback)
                     return
                 }
-                if self.sonyWake != nil && self.state == .connecting { return }
+                if self.sonyPower != nil && self.state == .connecting { return }
             }
             self.disconnect(reason, unreachable: connection.unreachable)
         }
@@ -535,7 +554,7 @@ final class Remote {
                 if message.fields[3] != nil {
                     self.voice.stop()
                     self.diagnostics.record(.rejected)
-                    if self.sonyWake != nil {
+                    if self.sonyPower != nil {
                         self.disconnect(String(localized: "command_declined"))
                         return
                     }
@@ -545,12 +564,12 @@ final class Remote {
                 let previous = self.control.appPackage
                 let wasAsleep = self.standby
                 if let reply = try self.control.receive(message) { self.channel?.send(reply) }
-                if self.sonyWake != nil, message.fields[40] != nil, self.control.powerOn == nil {
+                if self.sonyPower != nil, message.fields[40] != nil, self.control.powerOn == nil {
                     self.disconnect(String(localized: "power_unknown"))
                     return
                 }
                 if wasAsleep != self.standby {
-                    if self.online { self.sonyWake = nil }
+                    if self.online { self.sonyPower = nil }
                     self.powerTask?.cancel()
                     self.powerTask = nil
                     self.error = nil
@@ -577,7 +596,7 @@ final class Remote {
                 }
             }
         }
-        if sonyWake == nil || powerTask == nil { deadline() }
+        if sonyPower == nil || powerTask == nil { deadline() }
         connection.start()
     }
 
@@ -586,13 +605,12 @@ final class Remote {
         endRecovery()
         state = .online
         if !tv.samsung { refreshTVServices() }
-        if let step = sonyWake {
+        if let step = sonyPower {
             powerTask?.cancel()
             powerTask = nil
-            sonyWake = nil
-            if standby {
-                waitForSonyPower(tv, step: .confirming)
-                if step == .start { transmit(.wake, .tap) }
+            sonyPower = nil
+            if control.powerOn != step.wantsOn {
+                waitForSonyPower(tv, step: step)
             }
         }
         do {
@@ -607,7 +625,8 @@ final class Remote {
         let timer = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.diagnostics.record(.timeout)
-            self.disconnect(self.sonyWake != nil ? String(localized: "sony_wake_help") : String(localized: "connection_timeout"))
+            self.disconnect(self.sonyPower?.wantsOn == true
+                ? String(localized: "sony_wake_help") : String(localized: "connection_timeout"))
         }
         timeout = timer
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: timer)
@@ -670,14 +689,14 @@ final class Remote {
 
     func endHold() { input.endHold() }
 
-    func send(_ key: TVKey, fromWatch generation: UUID? = nil) {
+    func send(_ key: TVKey, fromWatch request: WatchCommandEnvelope? = nil) {
         stopDrift()
         guard !powerBusy, online || (standby && key == .wake) else { return }
         guard !standby || key == .wake else { return }
         error = nil
         endHold()
         voice.stop()
-        if key.isPower { changePower(key, fromWatch: generation) }
+        if key.isPower { changePower(key, fromWatch: request) }
         else { input.tap(key) }
     }
 
@@ -688,25 +707,48 @@ final class Remote {
         reconnectWhenActive = true
     }
 
-    private func waitForSonyPower(_ tv: Television, step: SonyWakeStep) {
-        sonyWake = step
+    // Recheck after network waits, just before a deferred power action.
+    private func accepts(_ request: WatchCommandEnvelope?) -> Bool {
+        guard let request else { return true }
+        return request.isFresh && request.selectionGeneration == watchSelection
+    }
+
+    private func waitForSonyPower(_ tv: Television, step: SonyPowerStep) {
+        sonyPower = step
         powerTask = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(step == .sent ? 2.5 : 5)) } catch { return }
-            guard let self, !Task.isCancelled, self.sonyWake == step,
+            if case .request(let on, let watch) = step {
+                // Let a follow-up RemoteStart supersede an obsolete report
+                // before issuing a non-idempotent key.
+                if self?.control.needsWakeToggle == true {
+                    do { try await Task.sleep(for: ControlSession.wakeSettleDelay) } catch { return }
+                }
+                guard let self, !Task.isCancelled, self.online, !self.inBackground,
+                      self.sonyPower == step, self.selected == tv else { return }
+                guard self.accepts(watch),
+                      let key = self.control.powerKeyAfterConnect(turnOn: on) else {
+                    self.sonyPower = nil
+                    self.powerTask = nil
+                    return
+                }
+                self.transmit(key, .tap)
+            }
+            do { try await Task.sleep(for: .seconds(step == .wakeSent ? 2.5 : 5)) } catch { return }
+            guard let self, !Task.isCancelled, self.sonyPower == step,
                   !self.inBackground, self.selected == tv else { return }
-            if step == .sent { self.readBackSonyPower(tv) }
+            if step == .wakeSent { self.reconnectForSonyPower(tv, step: .readback) }
             else {
-                self.sonyWake = nil
+                self.sonyPower = nil
                 self.powerTask = nil
-                self.error = String(localized: "sony_wake_help")
+                self.error = !step.wantsOn || self.control.needsWakeToggle
+                    ? String(localized: "missing_power") : String(localized: "sony_wake_help")
             }
         }
     }
 
     // A standby socket can go silent without a FIN. Reopen the pinned channel
     // to obtain a fresh RemoteStart. Neither a successful write nor UDP confirms power.
-    private func readBackSonyPower(_ tv: Television) {
-        guard sonyWake == .sent, selected == tv, !inBackground else { return }
+    private func reconnectForSonyPower(_ tv: Television, step: SonyPowerStep) {
+        guard selected == tv, !inBackground else { return }
         powerTask?.cancel()
         powerTask = nil
         channel?.close()
@@ -714,14 +756,19 @@ final class Remote {
         control = ControlSession()
         do {
             guard let saved = try RemoteIdentity.load(tv.id) else { throw RemoteError.changedTV }
-            try connectForWake(tv, saved, step: .readback)
+            try connectForSonyPower(tv, saved, step: step)
         } catch { disconnect(error.localizedDescription) }
     }
 
-    private func changePower(_ key: TVKey, fromWatch generation: UUID?) {
-        guard let tv = selected, control.features.contains(.power), (key == .wake) == standby else { return }
+    private func changePower(_ key: TVKey, fromWatch request: WatchCommandEnvelope?) {
+        guard let tv = selected, control.features.contains(.power), let powerOn = control.powerOn,
+              powerOn != (key == .wake) else { return }
+        if control.needsWakeToggle {
+            reconnectForSonyPower(tv, step: .request(on: key == .wake, watch: request))
+            return
+        }
         if isSony && key == .wake {
-            waitForSonyPower(tv, step: .sent)
+            waitForSonyPower(tv, step: .wakeSent)
             transmit(.wake, .tap)
             return
         }
@@ -729,7 +776,7 @@ final class Remote {
         powerTask = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
             defer { if !Task.isCancelled { self.powerTask = nil } }
-            if tv.samsung { await self.changeSamsungPower(key, tv: tv, fromWatch: generation) }
+            if tv.samsung { await self.changeSamsungPower(key, tv: tv, fromWatch: request) }
             else {
                 // Never retry a toggle. RemoteStart is the only power feedback.
                 try? await Task.sleep(for: .milliseconds(850))
@@ -740,13 +787,13 @@ final class Remote {
         }
     }
 
-    private func changeSamsungPower(_ key: TVKey, tv: Television, fromWatch generation: UUID?) async {
+    private func changeSamsungPower(_ key: TVKey, tv: Television, fromWatch request: WatchCommandEnvelope?) async {
         do {
             guard let grant = try LocalCredential.read(SamsungGrant.self, service: SamsungGrant.service, id: tv.id)
             else { throw RemoteError.identity }
             let device = try await SamsungRemote.verifiedDevice(tv, grant: grant)
             try Task.checkCancellation()
-            if let generation, watchSelection != generation { return }
+            guard accepts(request) else { return }
             if key == .wake {
                 guard device.powerOn == false else { reconnect(tv); return }
                 try SamsungSearch.wake(device, grant: grant)

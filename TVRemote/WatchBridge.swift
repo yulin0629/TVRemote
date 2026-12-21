@@ -42,9 +42,9 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         var capabilities: Set<WatchCapability> = [.navigation]
         if !selected.samsung { capabilities.insert(.playback) }
         if features.contains(.volume) { capabilities.formUnion([.volume, .mute]) }
-        if features.contains(.power) { capabilities.insert(.power) }
-        if features.contains(.keys) { capabilities.insert(.input) }
         let control = audio ?? remote.control
+        if features.contains(.power), control.powerOn != nil { capabilities.insert(.power) }
+        if features.contains(.keys) { capabilities.insert(.input) }
         return WatchSnapshot(tv: WatchTVSnapshot(
             name: remote.library.name(selected),
             status: remote.online ? .online : .offline,
@@ -136,7 +136,7 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         }
         defer { if key.isPower { powerPending = false } }
         if remote.online || remote.standby {
-            remote.send(key, fromWatch: request.selectionGeneration)
+            remote.send(key, fromWatch: request)
             if [.play, .pause, .playPause].contains(key) { remote.playback.refreshAfterKey() }
             if [.louder, .quieter, .mute].contains(key) {
                 // Return only actual TV feedback. A write alone does not prove playback changed.

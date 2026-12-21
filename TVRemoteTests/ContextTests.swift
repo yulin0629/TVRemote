@@ -220,9 +220,32 @@ extension ContextTests {
             XCTAssertEqual(session.powerOn, expected)
             XCTAssertTrue(session.started)
         }
-        _ = try session.receive(Message(Wire.bytes(40, Wire.number(1, 4))))
-        XCTAssertNil(session.powerOn)
+        for unknown in [Wire.number(1, 4), Wire.bytes(1, Data()), Wire.number(2, 1)] {
+            _ = try session.receive(Message(Wire.bytes(40, unknown)))
+            XCTAssertNil(session.powerOn)
+        }
         XCTAssertEqual(try Message(TVKey.wake.packet).child(10)?.numbers[1], 224)
+    }
+
+    func testOnlyAnIdentifiedSleepingBraviaUsesThePowerKeyToWake() throws {
+        let model = "BRAVIA 4K 2015"
+        for (vendor, product, key) in [("Sony", model, TVKey.power), ("Sony Corporation", model, .power),
+                                        ("Sony", "", .wake), ("Sony", "BRAVIA", .wake),
+                                        ("", model, .wake), ("Other", model, .wake)] {
+            var session = ControlSession()
+            let device = Wire.string(1, product) + Wire.string(2, vendor)
+            let config = Wire.number(1, 34) + Wire.bytes(2, device)
+            _ = try session.receive(Message(Wire.bytes(1, config)))
+            XCTAssertNil(session.powerKeyAfterConnect(turnOn: true))
+            _ = try session.receive(Message(Wire.bytes(40, Data())))
+            XCTAssertEqual(session.powerKeyAfterConnect(turnOn: true), key)
+            XCTAssertNil(session.powerKeyAfterConnect(turnOn: false))
+            for value in [1, 7] {
+                _ = try session.receive(Message(Wire.bytes(40, Wire.number(1, value))))
+                XCTAssertNil(session.powerKeyAfterConnect(turnOn: true))
+                XCTAssertEqual(session.powerKeyAfterConnect(turnOn: false), value == 1 ? .power : nil)
+            }
+        }
     }
 
     func testSonyWakeNeedsOneInterfaceOnThePinnedPeer() throws {

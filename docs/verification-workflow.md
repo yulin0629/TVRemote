@@ -19,7 +19,7 @@ python3 -B Tests/VirtualTV/run.py --case pairing
 python3 -B Tests/VirtualTV/run.py --case google-volume --case samsung-volume
 python3 -B Tests/VirtualTV/run.py --case playback
 python3 -B Tests/VirtualTV/run.py --case switching
-python3 -B Tests/VirtualTV/run.py --case sony-wake
+python3 -B Tests/VirtualTV/run.py --case sony-wake --case bravia-power
 ```
 
 可重複指定 `--case`。省略時執行完整的 `baseline` 和 `lifecycle`。每次呼叫共用一個暫時模擬器，各案例獨立啟動接收端。單項適合迭代，所有單項都跑一遍會重複配對，沒有必要再疊到候選流程。故障注入模式本身會先跑完整正常流程。

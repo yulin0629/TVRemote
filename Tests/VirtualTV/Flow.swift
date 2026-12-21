@@ -234,6 +234,69 @@ final class Routing: XCTestCase {
         try await check(1, 4, keys: expected + ["Google 26 3", "Google 224 3", "Sony wake"])
     }
 
+    @MainActor func testBraviaPower() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        chooseLayout("dynamic")
+        app.terminate()
+        try await pin("sleep")
+        app.launchArguments.append("-LabAsleep")
+        app.launch()
+        let offlineWake = item("wake-saved")
+        try await check(1, 1)
+        offlineWake.tap()
+        let toggle = "Google 26 3"
+        // The first unicast was lost. Retry only the network wake, never the key.
+        var keys = ["Sony wake", "Sony wake", toggle]
+        await ready()
+        try await check(1, 2, keys: keys)
+
+        let earlyError = app.staticTexts["尚未收到電源狀態，請確認電視畫面。"]
+        // A separate remote has already turned it off. Do not turn it back on.
+        try await pin("already-off")
+        item("電源").tap()
+        let sleeping = item("開機")
+        try await check(1, 3, keys: keys)
+        sleeping.tap()
+        keys += ["Sony wake", toggle]
+        await ready()
+        try await check(1, 4, keys: keys)
+
+        for (index, scenario) in ["standby", "already-on", "settling"].enumerated() {
+            item("電源").tap()
+            keys.append(toggle)
+            XCTAssertFalse(earlyError.waitForExistence(timeout: 1.1))
+            let wake = item("開機")
+            if scenario != "standby" { try await pin(scenario) }
+            wake.tap()
+            keys.append("Sony wake")
+            if scenario == "standby" { keys.append(toggle) }
+            await ready()
+            try await check(1, 6 + 2 * index, keys: keys)
+        }
+
+        // The panel lit up, but its acknowledgement was lost. A second user tap
+        // must read the new state instead of undoing the first one.
+        item("電源").tap()
+        let retry = item("開機")
+        try await pin("lost-reply")
+        retry.tap()
+        keys += [toggle, "Sony wake", toggle]
+        XCTAssertTrue(earlyError.waitForExistence(timeout: 8))
+        try await check(1, 12, keys: keys)
+        retry.tap()
+        await ready()
+        keys.append("Sony wake")
+        try await check(1, 13, keys: keys)
+
+        // A new TV at the saved address must never receive the switch command.
+        try await pin("other")
+        item("電源").tap()
+        XCTAssertTrue(item("電視身分已變更，請確認裝置後重新配對。").exists)
+        try await check(1, 13, keys: keys)
+    }
+
     @MainActor func testPairing() async throws {
         continueAfterFailure = false
         app.launch()

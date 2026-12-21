@@ -92,6 +92,9 @@ final class WatchLink {
                     google = channel
                     try await channel.connect()
                 }
+                if key?.isPower == true, google?.control.needsWakeToggle == true {
+                    try await Task.sleep(for: ControlSession.wakeSettleDelay)
+                }
                 guard valid(), let google else { throw CancellationError() }
                 if let key {
                     try await google.sendWatchKey(key)

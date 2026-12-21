@@ -22,6 +22,7 @@ TESTS = {
     "playback": "testPlayback",
     "switching": "testSwitching",
     "sony-wake": "testSonyWake",
+    "bravia-power": "testBraviaPower",
 }
 FIRST = '["Samsung Click KEY_ENTER"]'
 FAULTS = {
@@ -96,7 +97,8 @@ extension CastTarget {{
     sony.write_text(text)
     search = work / "TVRemote/SamsungSearch.swift"
     text = replace_once(search.read_text(), "let ip = localPeer(device.tv.host)", "let ip = UInt32(exactly: 0x7F000001)")
-    text = replace_once(text, "let ip = localPeer(host)", 'let ip = host == "127.0.0.1" ? UInt32(0x7F000001) : nil')
+    text = replace_once(text, "let routes = LAN.attached().filter { $0.peers.contains(ip) }.map { ($0.local, $0.index) }",
+                        'let routes = [(UInt32(0x7F000001), if_nametoindex("lo0"))]')
     text = replace_once(text, "address(ip, port: 9)", "address(ip, port: 18218)")
     start = text.index("\n", text.index("    static func search(found:"))
     end = text.index("\n    }", start)
@@ -157,8 +159,8 @@ def source(case):
         # Keep the previous Google socket alive and route the new OK to it.
         text = replace_once(text, "private var channel: Channel?",
                             "private var channel: Channel?\n    private var previous: Channel?")
-        text = replace_once(text, "channel?.close()",
-                            "if online { previous = channel } else { channel?.close() }")
+        text = replace_once(text, "channel?.close() channel = nil",
+                            "if online { previous = channel } else { channel?.close() }\n        channel = nil")
         return replace_once(text, tap, "if key == .ok { previous?.send(key.packet); return }; " + tap)
     if case != "restored":
         raise ValueError(case)
@@ -175,8 +177,10 @@ def run_case(work, device, case):
     command = ["node", "receivers.mjs"]
     if case in ("lifecycle", "playback"):
         command.append("--cast")
-    if case == "sony-wake":
+    if case in ("sony-wake", "bravia-power"):
         command.append("--sony")
+    if case == "bravia-power":
+        command.append("--bravia-2015")
     with sp.Popen(command, cwd=work) as server:
         try:
             while not ready.exists():

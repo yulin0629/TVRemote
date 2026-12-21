@@ -42,8 +42,13 @@ final class PairedCommand {
     func sendWatchKey(_ key: TVKey) async throws {
         let audio = [.louder, .quieter, .mute].contains(key)
         let feature: Features = audio ? .volume : key.isPower ? .power : .keys
-        guard (key == .wake) == (control.powerOn == false) else { throw RemoteError.unsupported }
-        try await write(key.packet, requiring: feature)
+        if key.isPower {
+            guard let action = control.powerKeyAfterConnect(turnOn: key == .wake) else { throw RemoteError.unsupported }
+            try await write(action.packet, requiring: feature)
+        } else {
+            guard control.powerOn != false else { throw RemoteError.unsupported }
+            try await write(key.packet, requiring: feature)
+        }
     }
 
     private func write(_ packet: Data, requiring feature: Features) async throws {

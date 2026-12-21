@@ -11,7 +11,9 @@ const credentials = { key: readFileSync('cert.key'), cert: readFileSync('cert.pe
 const events = []
 let challenge = ''
 const sony = process.argv.includes('--sony')
+const bravia = process.argv.includes('--bravia-2015')
 let googleOn = true, samsungOn = true
+let wakeScenario = ''
 let standbyWithSocket = false
 let pairedPeer
 let volume = 12, muted = false
@@ -74,7 +76,8 @@ function google(pairing) {
     if (!pairing) {
       assert.equal(peer.fingerprint256, pairedPeer, 'unpaired Google client')
       sessions.controls++
-      const vendor = sony ? field(2, field(2, Buffer.from('Sony'))) : Buffer.alloc(0)
+      const model = bravia ? field(1, Buffer.from('BRAVIA 4K 2015')) : Buffer.alloc(0)
+      const vendor = sony ? field(2, concat(model, field(2, Buffer.from('Sony')))) : Buffer.alloc(0)
       send(field(1, concat(number(1, 623), vendor)))
     }
     function handle(message) {
@@ -100,6 +103,19 @@ function google(pairing) {
         if (key[1] === 126 || key[1] === 127) updatePlayer?.(key[1])
         if (key[1] === 26 || key[1] === 224) {
           assert.equal(key[2], 3)
+          if (bravia) {
+            // This panel stays asleep after WAKEUP, even with Remote v2 connected.
+            if (key[1] === 224) return
+            googleOn = !googleOn
+            if (wakeScenario === 'lost-reply') {
+              assert(googleOn)
+              wakeScenario = ''
+              return
+            }
+            const report = field(40, googleOn ? number(1, 1) : Buffer.alloc(0))
+            setTimeout(() => { if (!socket.destroyed) send(report) }, googleOn ? 650 : 1600)
+            return
+          }
           assert.equal(googleOn, key[1] === 26, 'Do not toggle when asleep or wake an active receiver')
           // A sleeping BRAVIA can leave a control socket open but silent.
           // Ignore the key until the adapter wakes. The next handshake reports power.
@@ -128,6 +144,11 @@ function google(pairing) {
         assert.equal(parse(message[1])[1], 623)
         send(field(2))
       } else if (message[2]) {
+        // A report can predate a wake by another remote.
+        if (wakeScenario === 'settling') {
+          wakeScenario = ''
+          send(field(40))
+        }
         send(field(40, googleOn ? number(1, 1) : Buffer.alloc(0)))
         reportVolume()
       }
@@ -333,8 +354,15 @@ const journal = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
   if (url.pathname.startsWith('/api/lounge/')) return lounge(req, res, url)
   if (url.pathname === '/oembed') return res.end(JSON.stringify({ title: 'Test video' }))
-  if (sony && req.method === 'POST' && req.url === '/pin/sleep') {
+  const scenarios = ['/pin/already-on', '/pin/already-off', '/pin/settling', '/pin/lost-reply']
+  if (bravia && req.method === 'POST' && scenarios.includes(req.url)) {
+    wakeScenario = req.url.slice(5)
+    // A separate remote can change power without updating the original socket.
+    if (wakeScenario !== 'lost-reply') googleOn = wakeScenario !== 'already-off'
+    res.end(wakeScenario)
+  } else if (sony && req.method === 'POST' && req.url === '/pin/sleep') {
     googleOn = false
+    if (bravia) wakeScenario = 'lost-datagram'
     control.close(() => res.end('sleep'))
   } else if (req.method === 'POST' && req.url === '/pin/other') {
     control.setSecureContext({key: readFileSync('other.key'), cert: readFileSync('other.pem')})
@@ -357,8 +385,13 @@ const wake = createSocket('udp4')
 wake.on('message', data => {
   if (sony) {
     assert.equal(data.toString('hex'), 'ff'.repeat(6) + '001122334455'.repeat(16))
-    assert.equal(googleOn, false)
+    if (!bravia) assert.equal(googleOn, false)
     events.push('Sony wake')
+    if (wakeScenario === 'lost-datagram') {
+      wakeScenario = ''
+      return
+    }
+    if (bravia && control.listening) return
     if (standbyWithSocket) {
       standbyWithSocket = false
       googleOn = true

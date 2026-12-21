@@ -43,6 +43,8 @@ final class Channel {
     // A dropped established socket can be retried for the same TV's power
     // readback. Unlike a DNS failure, it must not trigger a different TV.
     private(set) var interrupted = false
+    var authenticated: Bool { verification.certificate != nil && !closed }
+
     var waitingForNetwork: Bool {
         if case .waiting = connection.state { return true }
         return unreachable || interrupted

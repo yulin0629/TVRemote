@@ -171,6 +171,16 @@ struct ControlSession {
     private(set) var features: Features = []
     private(set) var started = false
     private(set) var sony: Bool?
+    private(set) var needsWakeToggle = false
+    static let wakeSettleDelay = Duration.milliseconds(200)
+
+    // Only use on a newly authenticated connection. This BRAVIA reports standby
+    // over Remote v2 but ignores WAKEUP. Never infer the quirk from a friendly name.
+    func powerKeyAfterConnect(turnOn: Bool) -> TVKey? {
+        guard started, features.contains(.power), let powerOn, powerOn != turnOn else { return nil }
+        return turnOn && !needsWakeToggle ? .wake : .power
+    }
+
     private(set) var powerOn: Bool?
     private(set) var canWake: Bool?
     private(set) var isMuted: Bool?
@@ -220,8 +230,10 @@ struct ControlSession {
         if let configure = try message.child(1) {
             features = Features(rawValue: configure.numbers[1] ?? 0).intersection(.supported)
             guard features.contains(.keys) else { throw RemoteError.unsupported }
-            let vendor = (try? configure.child(2))?.fields[2].map { String(decoding: $0, as: UTF8.self).lowercased() }
+            let device = try? configure.child(2)
+            let vendor = device?.fields[2].map { String(decoding: $0, as: UTF8.self).lowercased() }
             sony = vendor.flatMap { $0.isEmpty ? nil : $0 == "sony" || $0 == "sony corporation" }
+            needsWakeToggle = sony == true && device?.fields[1] == Data("BRAVIA 4K 2015".utf8)
             let info = Wire.number(3, 1) + Wire.string(4, "1") + Wire.string(5, "atvremote") + Wire.string(6, "1.0.0")
             return Wire.bytes(1, Wire.number(1, features.rawValue) + Wire.bytes(2, info))
         }
@@ -257,10 +269,12 @@ struct ControlSession {
         if let report = try message.child(40), features.contains(.keys) {
             started = true
             if features.contains(.power) {
-                switch report.numbers[1] ?? 0 {
+                // Only the empty payload is an implicit false. An unrecognized
+                // payload must not authorize a power toggle.
+                switch report.numbers[1] {
                 case 0: powerOn = false
                 case 1: powerOn = true
-                default: powerOn = nil
+                default: powerOn = message.fields[40]?.isEmpty == true ? false : nil
                 }
             }
         }

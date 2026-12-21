@@ -289,7 +289,8 @@ struct RemoteView: View {
                 moreButton(label: false).frame(width: 48, height: 46)
             } else {
                 let wake = remote.showingStandby
-                let supported = remote.control.features.contains(.power) && (!wake || remote.control.canWake != false)
+                let supported = remote.control.features.contains(.power) && remote.control.powerOn != nil
+                    && (!wake || remote.control.canWake != false)
                 Button {
                     guard supported, !remote.powerBusy else { return }
                     feedback += 1
