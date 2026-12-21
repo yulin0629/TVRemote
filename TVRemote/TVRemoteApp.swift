@@ -79,7 +79,7 @@ struct RemoteView: View {
         return dark ? Color(red: 1, green: 0.815, blue: 0.635) : Color(red: 0.63, green: 0.28, blue: 0.11)
     }
 
-    var body: some View {
+    private var remoteScreen: some View {
         GeometryReader { geometry in
             let m = RemoteMetrics(size: geometry.size, classic: classic)
             VStack(spacing: m.gap) {
@@ -109,6 +109,10 @@ struct RemoteView: View {
         .foregroundStyle(ink)
         .buttonStyle(RemotePress())
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
+    }
+
+    private var interactiveScreen: some View {
+        remoteScreen
         .onChange(of: presenting) { _, visible in
             if visible { remote.stopDrift(); remote.voice.stop(); adjustment = nil }
         }
@@ -138,7 +142,10 @@ struct RemoteView: View {
         .task(id: inlineAllowed ? remote.playback.youtube?.id : nil) {
             if inlineAllowed { remote.playback.youtube?.startIfNeeded() }
         }
+    }
 
+    private var screenWithPanels: some View {
+        interactiveScreen
         .alert("volume_question", isPresented: $volumeHelp) {
             Button("got_it", role: .cancel) {}
         } message: {
@@ -168,6 +175,10 @@ struct RemoteView: View {
         .sheet(item: $report) { ReportSheet(report: $0) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
+    }
+
+    var body: some View {
+        screenWithPanels
         .alert("youtube_prompt", isPresented: $youtubeHelp) {
             Button("show_controls") { youtubeInline = true }
             Button("open_once") { youtubeSheet = remote.playback.youtube }
@@ -183,7 +194,10 @@ struct RemoteView: View {
                 press(key)
             }
         }
-        .onChange(of: remote.youtube?.id) { _, _ in youtubeSheet = nil }
+        .onChange(of: remote.youtube?.id) {
+            youtubeSheet = nil
+            youtubeHelp = false
+        }
         .onChange(of: remote.control.keyboardRequest) { _, count in
             guard count > 0, remote.online, !devices, panel == nil, report == nil, youtubeSheet == nil,
                   remote.voice.state == .idle else { return }

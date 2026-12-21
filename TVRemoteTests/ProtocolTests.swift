@@ -298,6 +298,10 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(drag.value, 600)
         drag.update(x: 155, y: -30)
         XCTAssertEqual(drag.value, 601, accuracy: 0.001)
+        // Moving down slightly on lift must not jump from 601 to 620 seconds.
+        drag.update(x: 155, y: -21)
+        XCTAssertTrue(drag.fine)
+        XCTAssertEqual(drag.value, 601, accuracy: 0.001)
         drag.update(x: 75.5, y: 20)
         XCTAssertTrue(drag.cancelled)
         XCTAssertEqual(drag.value, 300)

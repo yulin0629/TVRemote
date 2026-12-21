@@ -32,7 +32,9 @@ struct SeekDrag {
     }
 
     mutating func update(x: CGFloat, y: CGFloat) {
-        let precision = startY - y >= 42
+        // Keep fine control through small vertical drift on lift. Sliding back
+        // to the track deliberately returns to absolute positioning.
+        let precision = startY - y >= (fine ? 18 : 42)
         if precision != fine {
             referenceX = x
             referenceTime = value
