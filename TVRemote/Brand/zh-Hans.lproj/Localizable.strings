@@ -50,13 +50,11 @@
 "discovery_failed" = "搜索失败，请在「设置」允许局域网络访问后重试。";
 "done" = "完成";
 "down" = "下";
-"drag_back" = "拖回原位可取消";
 "duplicate_video" = "这部视频正在播放或已在清单中。";
 "enable" = "激活";
 "enable_live" = "请在系统设置中允许「%1$@」使用实时动态。";
 "enable_lock" = "请先打开「%1$@」，在「更多」激活锁定画面遥控。";
 "end_voice" = "结束语音搜索";
-"ends_at" = "约 %1$@ 播完";
 "enter_key" = "送出 Enter";
 "expired" = "按键已逾时";
 "failed" = "发送失败";
@@ -224,7 +222,6 @@
 "still_available" = "目前仍可使用电视遥控按键。回到 YouTube 播放画面后，可再试一次。";
 "subtitle_failed" = "电视未确认字幕变更，这部视频可能没有该语言。";
 "swipe" = "全区可滑";
-"swipe_confirm" = "滑动控制电视，轻点确认";
 "swipe_volume" = "左右滑动调整音量";
 "switch_input" = "切换输入来源";
 "switch_netflix" = "切换到 Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "手动输入";
 "camera_unavailable" = "无法使用相机";
 "sony_connect_timeout" = "电视未响应。如果电视处于待机状态，请轻点“%1$@”。";
+"frequent_apps" = "常用应用";
+"directions" = "方向键";
+"return_player" = "回到播放器";
+"ruler_hint" = "左右滑动微调时间";
+"release_seek" = "松开跳转，滑回原位取消";
+"return_time" = "回到 %1$@";

@@ -50,13 +50,11 @@
 "discovery_failed" = "검색 실패. 설정에서 로컬 네트워크 접근을 허용한 뒤 다시 시도하세요.";
 "done" = "완료";
 "down" = "아래";
-"drag_back" = "원래 위치로 드래그하여 취소";
 "duplicate_video" = "이 동영상은 이미 재생 중이거나 대기열에 있습니다.";
 "enable" = "켜기";
 "enable_live" = "설정에서 %1$@의 Live Activities를 허용하세요.";
 "enable_lock" = "%1$@을 열고 더 보기를 탭한 다음 잠금 화면 리모컨을 켜세요.";
 "end_voice" = "음성 검색 종료";
-"ends_at" = "%1$@경 종료";
 "enter_key" = "Enter 누르기";
 "expired" = "명령 시간 초과";
 "failed" = "전송할 수 없음";
@@ -224,7 +222,6 @@
 "still_available" = "리모컨은 계속 사용할 수 있습니다. YouTube 재생으로 돌아간 뒤 다시 시도하세요.";
 "subtitle_failed" = "TV에서 확인을 받지 못했습니다. 이 동영상은 해당 언어의 자막을 지원하지 않을 수 있습니다.";
 "swipe" = "밀기";
-"swipe_confirm" = "쓸어넘겨 이동하고 탭하여 선택";
 "swipe_volume" = "밀어서 볼륨 조절";
 "switch_input" = "입력 전환";
 "switch_netflix" = "Netflix로 전환";
@@ -290,3 +287,9 @@
 "manual_code" = "직접 입력";
 "camera_unavailable" = "카메라를 사용할 수 없음";
 "sony_connect_timeout" = "TV가 응답하지 않습니다. 대기 모드인 경우 ‘%1$@’을 탭하세요.";
+"frequent_apps" = "자주 쓰는 앱";
+"directions" = "방향키";
+"return_player" = "플레이어로";
+"ruler_hint" = "좌우로 밀어 시간 미세 조절";
+"release_seek" = "손을 떼면 이동하고 원위치로 밀면 취소됩니다";
+"return_time" = "%1$@로 돌아가기";

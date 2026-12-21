@@ -56,10 +56,6 @@ struct DirectionPad: View {
     let remote: Remote
     let press: (TVKey) -> Void
     let dynamic: Bool
-    let media: Bool
-    @Binding var navigating: Bool
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    @State private var hidePad: Task<Void, Never>?
     @Environment(\.isEnabled) private var enabled
     @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
@@ -89,31 +85,10 @@ struct DirectionPad: View {
     }
     private var centerFill: Color {
         guard dynamic && scheme == .dark else { return face }
-        return media ? accent : Color(red: 0.075, green: 0.13, blue: 0.175)
-    }
-
-    private var concealed: Bool { media && !navigating && !voiceOver }
-
-    private func reveal() {
-        guard media else { return }
-        hidePad?.cancel()
-        navigating = true
-    }
-
-    private func settle() {
-        guard media && navigating else { return }
-        hidePad?.cancel()
-        hidePad = Task { @MainActor in
-            do { try await Task.sleep(for: .milliseconds(1850)) } catch { return }
-            guard !Task.isCancelled, !touching else { return }
-            navigating = false
-        }
+        return Color(red: 0.075, green: 0.13, blue: 0.175)
     }
 
     private func clear() {
-        hidePad?.cancel()
-        hidePad = nil
-        navigating = false
         reset()
         remote.stopDrift()
     }
@@ -134,7 +109,7 @@ struct DirectionPad: View {
             arrow(.left, String(localized: "left"), "chevron.left").offset(x: -size * 0.35)
             Text("OK").font(.system(size: min(42, size * 0.091), weight: .semibold, design: .rounded))
             .frame(width: centerSize, height: centerSize)
-            .foregroundStyle(media && scheme == .dark ? Color.black : dynamic ? accent : .primary)
+            .foregroundStyle(dynamic ? accent : .primary)
             .background(centerFill, in: Circle())
             .overlay(Circle().stroke(.primary.opacity(0.12), lineWidth: 1.5))
             .shadow(color: .black.opacity(0.14), radius: 4, y: 3)
@@ -147,23 +122,18 @@ struct DirectionPad: View {
         }
         .frame(width: size, height: size)
         .contentShape(Circle())
-        .scaleEffect(concealed ? 0.94 : 1)
-        .opacity(concealed ? 0 : 1)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.21), value: concealed)
         .overlay {
-            PadSurface(circular: !media, update: update) { ended in
-                defer { reset(); settle() }
+            PadSurface(update: update) { ended in
+                defer { reset() }
                 guard ended, enabled, phase == .active, touching, !repeating, !holding else { return }
                 if let key = motion?.key {
                     if !reduceMotion { remote.coast(key, steps: motion?.coast() ?? 0, after: lastStep) }
                 } else if let highlighted {
-                    reveal()
                     press(highlighted)
                 }
             }.accessibilityHidden(true)
         }
         .onDisappear { clear() }
-        .onChange(of: media) { clear() }
         .onChange(of: size) { clear() }
         .onChange(of: remote.control.appPackage) { _, _ in clear() }
         .onChange(of: phase) { _, state in if state != .active { clear() } }
@@ -216,15 +186,12 @@ struct DirectionPad: View {
             remote.stopDrift()
             motion = PadMotion(start: startLocation, size: size)
             touching = true
-            hidePad?.cancel()
-            // A tap on artwork always confirms. Only exposed arrows select directions.
-            highlighted = concealed ? .ok : tapKey(at: startLocation)
+            highlighted = tapKey(at: startLocation)
             return
         }
         let point = CGPoint(x: min(size, max(0, locationInPad.x)), y: min(size, max(0, locationInPad.y)))
         let old = motion?.key
         guard let count = motion?.move(to: point), let key = motion?.key else { return }
-        reveal()
         let atEdge: Bool = switch key {
         case .right: point.x > size * 0.88
         case .left: point.x < size * 0.12

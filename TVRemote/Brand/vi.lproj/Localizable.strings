@@ -50,13 +50,11 @@
 "discovery_failed" = "Tìm kiếm thất bại. Cho phép truy cập Mạng cục bộ trong Cài đặt rồi thử lại.";
 "done" = "Xong";
 "down" = "Xuống";
-"drag_back" = "Kéo về chỗ cũ để hủy";
 "duplicate_video" = "Video này đã đang phát hoặc có trong hàng đợi.";
 "enable" = "Bật";
 "enable_live" = "Cho phép Live Activities cho %1$@ trong Cài đặt.";
 "enable_lock" = "Mở %1$@, chạm Thêm và bật Điều khiển trên màn hình khóa.";
 "end_voice" = "Kết thúc tìm kiếm bằng giọng nói";
-"ends_at" = "Kết thúc khoảng %1$@";
 "enter_key" = "Nhấn Enter";
 "expired" = "Lệnh hết thời gian chờ";
 "failed" = "Không gửi được";
@@ -224,7 +222,6 @@
 "still_available" = "Bạn vẫn có thể dùng remote. Thử lại sau khi quay lại phát lại YouTube.";
 "subtitle_failed" = "TV không xác nhận. Video này có thể không có phụ đề ở ngôn ngữ đó.";
 "swipe" = "Vuốt";
-"swipe_confirm" = "Vuốt để di chuyển, chạm để chọn";
 "swipe_volume" = "Vuốt để chỉnh âm lượng";
 "switch_input" = "Đổi đầu vào";
 "switch_netflix" = "Chuyển sang Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Nhập thủ công";
 "camera_unavailable" = "Không thể dùng camera";
 "sony_connect_timeout" = "TV không phản hồi. Nếu TV đang ở chế độ chờ, hãy chạm vào “%1$@”.";
+"frequent_apps" = "Ứng dụng yêu thích";
+"directions" = "Phím hướng";
+"return_player" = "Về trình phát";
+"ruler_hint" = "Vuốt ngang để chỉnh thời gian";
+"release_seek" = "Thả để chuyển hoặc kéo lại để hủy";
+"return_time" = "Trở về %1$@";

@@ -50,13 +50,11 @@
 "discovery_failed" = "La cerca ha fallat. Permet l'accés a la xarxa local a Configuració i torna-ho a provar.";
 "done" = "Fet";
 "down" = "Avall";
-"drag_back" = "Torna al punt inicial per cancel·lar";
 "duplicate_video" = "Aquest vídeo ja s'està reproduint o és a la cua.";
 "enable" = "Activa";
 "enable_live" = "Permet Live Activities per a %1$@ a Configuració.";
 "enable_lock" = "Obre %1$@, toca Més i activa el comandament de la pantalla bloquejada.";
 "end_voice" = "Finalitza la cerca per veu";
-"ends_at" = "Acaba cap a les %1$@";
 "enter_key" = "Prem Retorn";
 "expired" = "Temps de l'ordre esgotat";
 "failed" = "No s'ha pogut enviar";
@@ -224,7 +222,6 @@
 "still_available" = "Encara pots fer servir el comandament. Torna-ho a provar quan tornis a la reproducció de YouTube.";
 "subtitle_failed" = "No hi ha confirmació del TV. És possible que aquest vídeo no tingui subtítols en aquest idioma.";
 "swipe" = "Fes lliscar";
-"swipe_confirm" = "Llisca per navegar i toca per seleccionar";
 "swipe_volume" = "Fes lliscar per ajustar el volum";
 "switch_input" = "Canvia l'entrada";
 "switch_netflix" = "Canvia a Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Introdueix-lo manualment";
 "camera_unavailable" = "Càmera no disponible";
 "sony_connect_timeout" = "El televisor no respon. Si està en espera, toca «%1$@».";
+"frequent_apps" = "Apps preferides";
+"directions" = "Creueta";
+"return_player" = "Al reproductor";
+"ruler_hint" = "Llisca per ajustar el temps";
+"release_seek" = "Deixa anar per saltar o torna a l’inici per cancel·lar";
+"return_time" = "Torna a %1$@";

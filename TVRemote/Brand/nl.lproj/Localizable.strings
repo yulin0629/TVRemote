@@ -50,13 +50,11 @@
 "discovery_failed" = "Zoeken mislukt. Sta toegang tot lokaal netwerk toe in Instellingen en probeer opnieuw.";
 "done" = "Gereed";
 "down" = "Omlaag";
-"drag_back" = "Sleep terug om te annuleren";
 "duplicate_video" = "Deze video wordt al afgespeeld of staat in de wachtrij.";
 "enable" = "Inschakelen";
 "enable_live" = "Sta Live activiteiten toe voor %1$@ in Instellingen.";
 "enable_lock" = "Open %1$@, tik op Meer en schakel Bedieningsknoppen op toegangsscherm in.";
 "end_voice" = "Spraak zoeken beëindigen";
-"ends_at" = "Eindigt rond %1$@";
 "enter_key" = "Enter indrukken";
 "expired" = "Opdracht time-out";
 "failed" = "Verzenden mislukt";
@@ -224,7 +222,6 @@
 "still_available" = "Je kunt de afstandsbediening nog steeds gebruiken. Probeer opnieuw nadat je terugkeert naar het afspelen in YouTube.";
 "subtitle_failed" = "Geen bevestiging van de TV. Deze video heeft mogelijk geen ondertitels in die taal.";
 "swipe" = "Veeg";
-"swipe_confirm" = "Veeg om te navigeren, tik om te kiezen";
 "swipe_volume" = "Veeg om volume aan te passen";
 "switch_input" = "Invoer wijzigen";
 "switch_netflix" = "Overschakelen naar Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Handmatig invoeren";
 "camera_unavailable" = "Camera niet beschikbaar";
 "sony_connect_timeout" = "De tv reageert niet. Tik op ‘%1$@’ als de tv in stand-by staat.";
+"frequent_apps" = "Favoriete apps";
+"directions" = "Pijltjes";
+"return_player" = "Naar speler";
+"ruler_hint" = "Veeg om de tijd precies in te stellen";
+"release_seek" = "Laat los om te springen of sleep terug om te annuleren";
+"return_time" = "Terug naar %1$@";

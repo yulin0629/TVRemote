@@ -50,13 +50,11 @@
 "discovery_failed" = "Meklēšana neizdevās. Iestatījumos atļaujiet piekļuvi vietējam tīklam un mēģiniet vēlreiz.";
 "done" = "Pabeigts";
 "down" = "Uz leju";
-"drag_back" = "Velciet atpakaļ, lai atceltu";
 "duplicate_video" = "Šis video jau tiek atskaņots vai ir rindā.";
 "enable" = "Ieslēgt";
 "enable_live" = "Iestatījumos atļaujiet Live Activities lietotnei %1$@.";
 "enable_lock" = "Atveriet %1$@, pieskarieties Vairāk un ieslēdziet Bloķēšanas ekrāna tālvadību.";
 "end_voice" = "Beigt balss meklēšanu";
-"ends_at" = "Beigsies ap %1$@";
 "enter_key" = "Nospiediet Enter";
 "expired" = "Komandas noildze";
 "failed" = "Neizdevās nosūtīt";
@@ -224,7 +222,6 @@
 "still_available" = "Jūs joprojām varat izmantot tālvadību. Mēģiniet vēlreiz pēc atgriešanās YouTube atskaņošanā.";
 "subtitle_failed" = "Nav apstiprinājuma no TV. Iespējams, šim video nav subtitru šajā valodā.";
 "swipe" = "Pavelciet";
-"swipe_confirm" = "Velciet, lai pārvietotos, pieskarieties, lai atlasītu";
 "swipe_volume" = "Pavelciet, lai regulētu skaļumu";
 "switch_input" = "Mainīt ievadi";
 "switch_netflix" = "Pārslēgties uz Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Ievadīt manuāli";
 "camera_unavailable" = "Kamera nav pieejama";
 "sony_connect_timeout" = "Televizors neatbild. Ja tas ir gaidstāves režīmā, pieskarieties pie “%1$@”.";
+"frequent_apps" = "Izlases lietotnes";
+"directions" = "Bultiņas";
+"return_player" = "Uz atskaņotāju";
+"ruler_hint" = "Pavelciet, lai precizētu laiku";
+"release_seek" = "Atlaidiet, lai pārietu, vai velciet atpakaļ, lai atceltu";
+"return_time" = "Atpakaļ uz %1$@";

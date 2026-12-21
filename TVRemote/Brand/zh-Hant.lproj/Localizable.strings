@@ -50,13 +50,11 @@
 "discovery_failed" = "搜尋失敗，請在「設定」允許區域網路存取後重試。";
 "done" = "完成";
 "down" = "下";
-"drag_back" = "拖回原位可取消";
 "duplicate_video" = "這部影片正在播放或已在清單中。";
 "enable" = "啟用";
 "enable_live" = "請在系統設定中允許「%1$@」使用即時動態。";
 "enable_lock" = "請先開啟「%1$@」，在「更多」啟用鎖定畫面遙控。";
 "end_voice" = "結束語音搜尋";
-"ends_at" = "約 %1$@ 播完";
 "enter_key" = "送出 Enter";
 "expired" = "按鍵已逾時";
 "failed" = "傳送失敗";
@@ -224,7 +222,6 @@
 "still_available" = "目前仍可使用電視遙控按鍵。回到 YouTube 播放畫面後，可再試一次。";
 "subtitle_failed" = "電視未確認字幕變更，這部影片可能沒有該語言。";
 "swipe" = "全區可滑";
-"swipe_confirm" = "滑動操作電視，輕點確認";
 "swipe_volume" = "左右滑動調整音量";
 "switch_input" = "切換輸入來源";
 "switch_netflix" = "切換到 Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "手動輸入";
 "camera_unavailable" = "無法使用相機";
 "sony_connect_timeout" = "電視未回應。若電視在待機，請點「%1$@」。";
+"frequent_apps" = "常用 App";
+"directions" = "方向鍵";
+"return_player" = "回播放器";
+"ruler_hint" = "左右滑動，微調時間";
+"release_seek" = "放開跳到這裡，滑回原位取消";
+"return_time" = "回到 %1$@";

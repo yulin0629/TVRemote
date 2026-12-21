@@ -50,13 +50,11 @@
 "discovery_failed" = "Søgning mislykkedes. Tillad Lokal netværk-adgang i Indstillinger, og prøv igen.";
 "done" = "Færdig";
 "down" = "Ned";
-"drag_back" = "Træk tilbage for at annullere";
 "duplicate_video" = "Denne video afspilles allerede eller er i køen.";
 "enable" = "Aktivér";
 "enable_live" = "Tillad Live Activities for %1$@ i Indstillinger.";
 "enable_lock" = "Åbn %1$@, tryk på Mere, og slå Låseskærm-fjernbetjening til.";
 "end_voice" = "Afslut stemmesøgning";
-"ends_at" = "Slutter ca. %1$@";
 "enter_key" = "Tryk på Enter";
 "expired" = "Kommando udløb";
 "failed" = "Kunne ikke sende";
@@ -224,7 +222,6 @@
 "still_available" = "Du kan stadig bruge fjernbetjeningen. Prøv igen, når du er tilbage i YouTube-afspilning.";
 "subtitle_failed" = "Ingen bekræftelse fra TV'et. Denne video understøtter muligvis ikke undertekster på det sprog.";
 "swipe" = "Stryg";
-"swipe_confirm" = "Skub for at navigere, tryk for at vælge";
 "swipe_volume" = "Stryg for at justere lydstyrken";
 "switch_input" = "Skift input";
 "switch_netflix" = "Skift til Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Indtast manuelt";
 "camera_unavailable" = "Kamera ikke tilgængeligt";
 "sony_connect_timeout" = "Tv’et svarer ikke. Tryk på »%1$@«, hvis det er på standby.";
+"frequent_apps" = "Favoritapps";
+"directions" = "Piletaster";
+"return_player" = "Til afspiller";
+"ruler_hint" = "Skub for at finjustere tiden";
+"release_seek" = "Slip for at hoppe, eller træk tilbage for at annullere";
+"return_time" = "Tilbage til %1$@";

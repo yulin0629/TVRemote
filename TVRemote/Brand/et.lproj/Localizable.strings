@@ -50,13 +50,11 @@
 "discovery_failed" = "Otsing ebaõnnestus. Luba rakendusele seadetest kohalik võrgujuurdepääs ja proovi uuesti.";
 "done" = "Valmis";
 "down" = "Alla";
-"drag_back" = "Tühistamiseks lohista tagasi";
 "duplicate_video" = "See video juba mängib või on järjekorras.";
 "enable" = "Luba";
 "enable_live" = "Luba rakendusele %1$@ rakenduses Seaded Live Activities.";
 "enable_lock" = "Ava %1$@, puuduta Veel ja lülita Lukustuskuva kaugjuhtimine sisse.";
 "end_voice" = "Lõpeta häälotsing";
-"ends_at" = "Lõpeb umbes %1$@";
 "enter_key" = "Vajuta Enterit";
 "expired" = "Käsk aegus";
 "failed" = "Saatmine ebaõnnestus";
@@ -224,7 +222,6 @@
 "still_available" = "Saad siiski kaugjuhti kasutada. Proovi uuesti pärast YouTube'i esituse juurde naasmist.";
 "subtitle_failed" = "TV-st ei tulnud kinnitust. Sellel videol ei pruugi olla selles keeles subtiitreid.";
 "swipe" = "Libista";
-"swipe_confirm" = "Liikumiseks nipsa, valimiseks puuduta";
 "swipe_volume" = "Helitugevuse reguleerimiseks libista";
 "switch_input" = "Vaheta sisendit";
 "switch_netflix" = "Lülita Netflixile";
@@ -290,3 +287,9 @@
 "manual_code" = "Sisesta käsitsi";
 "camera_unavailable" = "Kaamera pole saadaval";
 "sony_connect_timeout" = "Teler ei vasta. Kui see on ooterežiimis, puuduta „%1$@“.";
+"frequent_apps" = "Lemmikrakendused";
+"directions" = "Nooled";
+"return_player" = "Pleierisse";
+"ruler_hint" = "Aja täpsustamiseks nipsa";
+"release_seek" = "Liikumiseks vabasta, tühistamiseks lohista tagasi";
+"return_time" = "Tagasi ajale %1$@";

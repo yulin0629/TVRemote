@@ -50,13 +50,11 @@
 "discovery_failed" = "Carian gagal. Benarkan akses Rangkaian Setempat dalam Tetapan dan cuba lagi.";
 "done" = "Selesai";
 "down" = "Bawah";
-"drag_back" = "Seret kembali untuk batal";
 "duplicate_video" = "Video ini sudah dimainkan atau dalam giliran.";
 "enable" = "Hidupkan";
 "enable_live" = "Benarkan Aktiviti Langsung untuk %1$@ dalam Tetapan.";
 "enable_lock" = "Buka %1$@, ketik Lagi dan hidupkan Alat Kawalan Jauh Skrin Kunci.";
 "end_voice" = "Tamatkan carian suara";
-"ends_at" = "Tamat sekitar %1$@";
 "enter_key" = "Tekan Enter";
 "expired" = "Masa arahan tamat";
 "failed" = "Tidak dapat hantar";
@@ -224,7 +222,6 @@
 "still_available" = "Anda masih boleh guna alat kawalan jauh. Cuba lagi selepas kembali ke main balik YouTube.";
 "subtitle_failed" = "Tiada pengesahan daripada TV. Video ini mungkin tiada sarikata dalam bahasa itu.";
 "swipe" = "Leret";
-"swipe_confirm" = "Leret untuk bergerak, ketik untuk memilih";
 "swipe_volume" = "Leret untuk laras bunyi";
 "switch_input" = "Tukar Input";
 "switch_netflix" = "Tukar ke Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Masukkan secara manual";
 "camera_unavailable" = "Kamera tidak tersedia";
 "sony_connect_timeout" = "TV tidak memberikan respons. Jika TV dalam mod siap sedia, ketik “%1$@”.";
+"frequent_apps" = "Apl kegemaran";
+"directions" = "Butang arah";
+"return_player" = "Ke pemain";
+"ruler_hint" = "Leret untuk melaras masa";
+"release_seek" = "Lepaskan untuk lompat atau seret semula untuk batal";
+"return_time" = "Kembali ke %1$@";

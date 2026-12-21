@@ -50,13 +50,11 @@
 "discovery_failed" = "Pretraživanje nije uspjelo. Dopusti pristup lokalnoj mreži u Postavkama i pokušaj ponovno.";
 "done" = "Gotovo";
 "down" = "Dolje";
-"drag_back" = "Povucite natrag za odustajanje";
 "duplicate_video" = "Ovaj se video već reproducira ili je u redu čekanja.";
 "enable" = "Omogući";
 "enable_live" = "Dopusti Live Activities za %1$@ u Postavkama.";
 "enable_lock" = "Otvori %1$@, dodirni Više i uključi Remote na zaključanom zaslonu.";
 "end_voice" = "Završi glasovno pretraživanje";
-"ends_at" = "Završava oko %1$@";
 "enter_key" = "Pritisni Enter";
 "expired" = "Vremensko ograničenje naredbe";
 "failed" = "Slanje nije uspjelo";
@@ -224,7 +222,6 @@
 "still_available" = "I dalje možeš koristiti daljinski. Pokušaj ponovno nakon povratka na reprodukciju u YouTubeu.";
 "subtitle_failed" = "Nema potvrde s TV-a. Ovaj video možda nema titlove na tom jeziku.";
 "swipe" = "Povuci prstom";
-"swipe_confirm" = "Povucite za kretanje, dodirnite za odabir";
 "swipe_volume" = "Povuci za podešavanje glasnoće";
 "switch_input" = "Promijeni ulaz";
 "switch_netflix" = "Prebaci na Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Unesi ručno";
 "camera_unavailable" = "Kamera nije dostupna";
 "sony_connect_timeout" = "Televizor ne odgovara. Ako je u stanju pripravnosti, dodirnite „%1$@”.";
+"frequent_apps" = "Omiljene aplikacije";
+"directions" = "Strelice";
+"return_player" = "Reproduktor";
+"ruler_hint" = "Povucite za fino podešavanje";
+"release_seek" = "Pustite za skok ili povucite natrag za odustajanje";
+"return_time" = "Povratak na %1$@";

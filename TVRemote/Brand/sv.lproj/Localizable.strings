@@ -50,13 +50,11 @@
 "discovery_failed" = "Sökningen misslyckades. Tillåt åtkomst till lokalt nätverk i Inställningar och försök igen.";
 "done" = "Klart";
 "down" = "Ner";
-"drag_back" = "Dra tillbaka för att avbryta";
 "duplicate_video" = "Den här videon spelas redan upp eller finns i kön.";
 "enable" = "Aktivera";
 "enable_live" = "Tillåt Live Activities för %1$@ i Inställningar.";
 "enable_lock" = "Öppna %1$@, tryck på Mer och aktivera Fjärrkontroll på låsskärm.";
 "end_voice" = "Avsluta röstsökning";
-"ends_at" = "Slutar cirka %1$@";
 "enter_key" = "Tryck på Retur";
 "expired" = "Kommandot fick tidsgräns";
 "failed" = "Kunde inte skicka";
@@ -224,7 +222,6 @@
 "still_available" = "Du kan fortfarande använda fjärrkontrollen. Försök igen när du är tillbaka i YouTube-uppspelning.";
 "subtitle_failed" = "Ingen bekräftelse från TV:n. Den här videon kanske inte har undertexter på det språket.";
 "swipe" = "Svep";
-"swipe_confirm" = "Svep för att navigera, tryck för att välja";
 "swipe_volume" = "Svep för att justera volymen";
 "switch_input" = "Byt ingång";
 "switch_netflix" = "Växla till Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Ange manuellt";
 "camera_unavailable" = "Kameran är inte tillgänglig";
 "sony_connect_timeout" = "TV:n svarar inte. Tryck på ”%1$@” om den är i standbyläge.";
+"frequent_apps" = "Favoritappar";
+"directions" = "Piltangenter";
+"return_player" = "Till spelaren";
+"ruler_hint" = "Svep för att finjustera tiden";
+"release_seek" = "Släpp för att hoppa eller dra tillbaka för att avbryta";
+"return_time" = "Tillbaka till %1$@";

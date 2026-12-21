@@ -50,13 +50,11 @@
 "discovery_failed" = "Pesquisa falhou. Permite o acesso à Rede Local em Definições e tenta novamente.";
 "done" = "Concluído";
 "down" = "Baixo";
-"drag_back" = "Volte ao ponto inicial para cancelar";
 "duplicate_video" = "Este vídeo já está a ser reproduzido ou está na fila.";
 "enable" = "Ativar";
 "enable_live" = "Permite Atividades em Tempo Real para %1$@ em Definições.";
 "enable_lock" = "Abre %1$@, toca em Mais e ativa Comando no ecrã bloqueado.";
 "end_voice" = "Terminar pesquisa por voz";
-"ends_at" = "Termina por volta das %1$@";
 "enter_key" = "Premir Enter";
 "expired" = "Tempo esgotado no comando";
 "failed" = "Não foi possível enviar";
@@ -224,7 +222,6 @@
 "still_available" = "Podes continuar a usar o comando. Tenta novamente depois de regressares à reprodução no YouTube.";
 "subtitle_failed" = "Sem confirmação da TV. Este vídeo pode não ter legendas nesse idioma.";
 "swipe" = "Deslizar";
-"swipe_confirm" = "Passe o dedo para navegar e toque para selecionar";
 "swipe_volume" = "Desliza para ajustar o volume";
 "switch_input" = "Mudar entrada";
 "switch_netflix" = "Mudar para Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Introduzir manualmente";
 "camera_unavailable" = "Câmara indisponível";
 "sony_connect_timeout" = "O televisor não respondeu. Se estiver em modo de espera, toque em «%1$@».";
+"frequent_apps" = "Apps favoritas";
+"directions" = "Direcional";
+"return_player" = "Reprodutor";
+"ruler_hint" = "Deslize para ajustar o tempo";
+"release_seek" = "Solte para avançar ou recue para cancelar";
+"return_time" = "Voltar a %1$@";

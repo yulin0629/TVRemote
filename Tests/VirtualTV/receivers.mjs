@@ -174,6 +174,7 @@ let updatePlayer
 function castReceiver(socket) {
   assert(pairedPeer)
   const media = 'urn:x-cast:com.google.cast.media'
+  const mdx = 'urn:x-cast:com.google.youtube.mdx'
   const receiver = 'urn:x-cast:com.google.cast.receiver'
   const transport = 'movie-session'
   let buffer = Buffer.alloc(0), position = 282, playing = false, live = false
@@ -198,8 +199,13 @@ function castReceiver(socket) {
     if (namespace === receiver && body.type === 'GET_STATUS') {
       assert.equal(target, 'receiver-0')
       send(target, receiver, { type: 'RECEIVER_STATUS', status: {
-        applications: [{ displayName: 'YouTube', transportId: transport, namespaces: [{ name: media }] }]
+        applications: [{ displayName: 'YouTube', transportId: transport, namespaces: [{ name: media }, { name: mdx }] }]
       } })
+    }
+    if (namespace === mdx) {
+      assert.equal(target, transport)
+      assert.equal(body.type, 'getMdxSessionStatus')
+      return send(transport, mdx, { type: 'mdxSessionStatus', data: { screenId: 'S'.repeat(64) } })
     }
     if (namespace !== media) return
     assert.equal(target, transport)
@@ -311,7 +317,7 @@ const dial = http.createServer((req, res) => {
 
 let loungeOpens = 0
 async function lounge(req, res, url) {
-  assert(token && youtube)
+  assert((token || (pairedPeer && updatePlayer)) && youtube)
   const body = await requestBody(req)
   if (body === null) return
   const form = new URLSearchParams(body)
@@ -330,7 +336,7 @@ async function lounge(req, res, url) {
     assert(loungeOpens < 3, 'Lounge should only open after explicit interaction')
     loungeOpens++
     const sessions = [[0, ['c', 'session']], [1, ['S', 'test']]]
-    if (loungeOpens === 1) {
+    if (token && loungeOpens === 1) {
       const devices = [{ type: 'LOUNGE_SCREEN', deviceInfo: JSON.stringify({ clientName: 'TVHTML5_FOR_KIDS' }) }]
       sessions.push([2, ['loungeStatus', { devices: JSON.stringify(devices) }]])
     }
@@ -338,10 +344,12 @@ async function lounge(req, res, url) {
   }
   assert.equal(url.searchParams.get('SID'), 'session')
   if (req.method === 'GET') {
-    if (loungeOpens <= 2) return frame([3, ['loungeScreenDisconnected', { reason: 'crayolaUnsupported' }]])
-    return frame([2, ['nowPlaying', { videoId: 'abcdefghijk' }]],
+    if (token && loungeOpens <= 2) return frame([3, ['loungeScreenDisconnected', { reason: 'crayolaUnsupported' }]])
+    const videoId = 'abcdefghijk'
+    return frame([2, ['nowPlaying', { videoId, mdxExpandedReceiverVideoIdList: videoId + ',lmnopqrstuv' }]],
                  [3, ['onPlaybackSpeedChanged', { playbackSpeed: '1' }]],
-                 [4, ['onAutoplayModeChanged', { autoplayMode: 'ENABLED' }]])
+                 [4, ['onAutoplayModeChanged', { autoplayMode: 'ENABLED' }]],
+                 [5, ['onSubtitlesTrackChanged', { videoId, languageCode: 'zh-TW' }]])
   }
   assert(form.get('req0__sc') === 'getNowPlaying' || form.get('TYPE') === 'terminate')
   res.end('OK')

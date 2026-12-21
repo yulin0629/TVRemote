@@ -115,7 +115,8 @@ struct LayoutPicker: View {
         } else {
             ZStack(alignment: .bottom) {
                 style.background(dark: true, playing: true)
-                PlaybackLandscape(fraction: 0.35, dark: true)
+                TimeRuler(value: 26, duration: 120, origin: nil, accent: .orange, miniature: true)
+                    .frame(height: 40).padding(.bottom, 12)
                 Capsule().fill(.white.opacity(0.3)).frame(height: 4)
                     .overlay(alignment: .leading) {
                         GeometryReader { g in

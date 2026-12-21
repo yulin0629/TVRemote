@@ -50,13 +50,11 @@
 "discovery_failed" = "Nabigo ang paghahanap. Payagan ang access sa Local Network sa Settings at subukang muli.";
 "done" = "Tapos na";
 "down" = "Pababa";
-"drag_back" = "I-drag pabalik para kanselahin";
 "duplicate_video" = "Nape-play o nasa queue na ang video na ito.";
 "enable" = "I-enable";
 "enable_live" = "Payagan ang Live Activities para sa %1$@ sa Settings.";
 "enable_lock" = "Buksan ang %1$@, i-tap ang Higit pa at i-enable ang Remote sa lock screen.";
 "end_voice" = "Tapusin ang voice search";
-"ends_at" = "Matatapos nang mga %1$@";
 "enter_key" = "Pindutin ang Enter";
 "expired" = "Nag-time out ang command";
 "failed" = "Hindi naipadala";
@@ -224,7 +222,6 @@
 "still_available" = "Maaari mo pa ring gamitin ang remote. Subukang muli pagkatapos bumalik sa playback ng YouTube.";
 "subtitle_failed" = "Walang kumpirmasyon mula sa TV. Maaaring walang captions ang video na ito sa wikang iyon.";
 "swipe" = "I-swipe";
-"swipe_confirm" = "Mag-swipe para gumalaw, mag-tap para pumili";
 "swipe_volume" = "I-swipe para ayusin ang volume";
 "switch_input" = "Palitan ang input";
 "switch_netflix" = "Lumipat sa Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Manu-manong ilagay";
 "camera_unavailable" = "Hindi magamit ang camera";
 "sony_connect_timeout" = "Hindi tumugon ang TV. Kung naka-standby ito, i-tap ang “%1$@”.";
+"frequent_apps" = "Mga paboritong app";
+"directions" = "Direksiyon";
+"return_player" = "Sa player";
+"ruler_hint" = "Mag-swipe para ayusin ang oras";
+"release_seek" = "Bitawan para lumipat o i-slide pabalik para kanselahin";
+"return_time" = "Bumalik sa %1$@";

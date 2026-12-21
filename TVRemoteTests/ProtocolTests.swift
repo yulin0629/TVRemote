@@ -335,7 +335,12 @@ final class ProtocolTests: XCTestCase {
         let snapshot = try XCTUnwrap(CastPosition(status, transport: "app", previous: nil))
         XCTAssertEqual(snapshot.current, 30)
         status.removeValue(forKey: "media")
-        XCTAssertEqual(CastPosition(status, transport: "app", previous: snapshot)?.duration, 90)
+        let update = try XCTUnwrap(CastPosition(status, transport: "app", previous: snapshot))
+        XCTAssertEqual(update.duration, 90)
+        XCTAssertEqual(update.trackID, snapshot.trackID)
+        status["currentItemId"] = 2
+        XCTAssertNil(CastPosition(status, transport: "app", previous: update))
+        status.removeValue(forKey: "currentItemId")
         XCTAssertNil(CastPosition(status, transport: "other", previous: snapshot))
         status["mediaSessionId"] = 43
         XCTAssertNil(CastPosition(status, transport: "app", previous: snapshot))
@@ -344,6 +349,18 @@ final class ProtocolTests: XCTestCase {
         status["media"] = ["duration": 90.0, "streamType": "BUFFERED"]
         status["supportedMediaCommands"] = 1
         XCTAssertNil(CastPosition(status, transport: "app", previous: nil))
+    }
+
+    func testRulerMovesFromFingerAndCancelsAtOriginAndBounds() throws {
+        let status: [String: Any] = ["mediaSessionId": 5, "playerState": "PAUSED", "currentTime": 15.0,
+                                     "supportedMediaCommands": 3, "media": ["duration": 90.0, "streamType": "BUFFERED"]]
+        let position = try XCTUnwrap(CastPosition(status, transport: "app", previous: nil))
+        var drag = SeekDrag(position: position, start: position.current, width: 300, y: 10, rulerX: 70)
+        for (x, expected) in [(70, 15), (74, 15), (78, 16), (700, 90), (70, 15), (-70, 0), (62, 14)] {
+            drag.update(x: CGFloat(x), y: 14)
+            XCTAssertEqual(drag.value, Double(expected))
+            XCTAssertEqual(drag.cancelled, expected == 15)
+        }
     }
 
     private func message(_ source: String, _ namespace: String, _ body: [String: Any]) throws -> Message {
@@ -359,29 +376,68 @@ final class ProtocolTests: XCTestCase {
         playback.handle(try message("receiver-0", CastWire.receiver, [
             "type": "RECEIVER_STATUS", "status": ["applications": [app]]
         ]))
-        func report(_ time: Int, session: Int = 5, state: String = "PAUSED") throws {
+        func report(_ time: Int, session: Int = 5, state: String = "PAUSED", item: Int = 1) throws {
             let status: [String: Any] = ["mediaSessionId": session, "playerState": state, "currentTime": time,
-                "media": ["streamType": "BUFFERED", "duration": 90], "supportedMediaCommands": 3]
+                "currentItemId": item, "media": ["streamType": "BUFFERED", "duration": 90], "supportedMediaCommands": 3]
             playback.handle(try message("video", CastWire.media, ["type": "MEDIA_STATUS", "status": [status]]))
         }
         try report(30)
-        for target in [70, 10] {
+        for target in [31, 30, 70, 10] {
             let before = try XCTUnwrap(playback.position)
-            playback.seek(Double(target), from: before)
+            playback.seek(Double(target), from: before, returningTo: before.current)
             try report(Int(before.seconds))
+            XCTAssertNil(playback.undoTime)
             try report(Int(before.seconds), state: "BUFFERING")
             XCTAssertEqual(playback.seekTarget, Double(target))
             try report(target)
             XCTAssertNil(playback.seekTarget)
+            XCTAssertEqual(playback.undoTime, before.seconds)
             XCTAssertEqual(playback.position?.current, Double(target))
             XCTAssertEqual(playback.playing, false)
         }
+        let previousItem = try XCTUnwrap(playback.position)
+        try report(10, item: 2)
+        XCTAssertNil(playback.undoTime)
+        playback.seek(40, from: previousItem)
+        XCTAssertNil(playback.seekTarget)
         let old = try XCTUnwrap(playback.position)
         playback.seek(40, from: old)
         XCTAssertEqual(playback.seekTarget, 40)
         try report(0, session: 6)
         XCTAssertNil(playback.seekTarget)
+        XCTAssertNil(playback.undoTime)
         playback.seek(50, from: old)
+        XCTAssertNil(playback.seekTarget)
+    }
+
+    @MainActor
+    func testRejectedSeekDoesNotOfferUndoOnDelayedStatus() throws {
+        let playback = CastPlayback()
+        defer { playback.close() }
+        let app: [String: Any] = ["transportId": "video", "namespaces": [["name": CastWire.media]]]
+        playback.handle(try message("receiver-0", CastWire.receiver, [
+            "type": "RECEIVER_STATUS", "status": ["applications": [app]]
+        ]))
+        func report(_ content: String, _ time: Int) throws {
+            let status: [String: Any] = ["mediaSessionId": 5, "playerState": "PAUSED", "currentTime": time,
+                "media": ["streamType": "BUFFERED", "duration": 90, "contentId": content], "supportedMediaCommands": 3]
+            playback.handle(try message("video", CastWire.media, ["type": "MEDIA_STATUS", "status": [status]]))
+        }
+        try report("first", 10)
+        let first = try XCTUnwrap(playback.position)
+        playback.seek(30, from: first, returningTo: 10)
+        // The receiver's first media request was GET_STATUS, followed by SEEK.
+        try playback.handle(message("video", CastWire.media, ["type": "INVALID_REQUEST", "requestId": 1]))
+        XCTAssertEqual(playback.seekTarget, 30)
+        try playback.handle(message("video", CastWire.media, ["type": "INVALID_REQUEST", "requestId": 2]))
+        try report("first", 30)
+        XCTAssertTrue(playback.seekFailed)
+        XCTAssertNil(playback.undoTime)
+        playback.seek(50, from: first, returningTo: 30)
+        try report("second", 50)
+        XCTAssertNil(playback.undoTime)
+        XCTAssertNil(playback.seekTarget)
+        playback.seek(70, from: first)
         XCTAssertNil(playback.seekTarget)
     }
 

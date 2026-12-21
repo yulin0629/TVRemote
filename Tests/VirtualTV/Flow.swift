@@ -60,7 +60,7 @@ final class Routing: XCTestCase {
             XCTAssertEqual(seek.count, 3)
             XCTAssertEqual(seek[0], "SEEK")
             // A drop on the 880 s timeline must seek to the same fraction.
-            // Allow for the thumb's end stops, which don't affect the midpoint.
+            // The endpoints allow for the touch location's rounding on different screens.
             let fraction = try XCTUnwrap(Double(seek[1])) / 880
             XCTAssertEqual(fraction, Double(to), accuracy: to == 0.5 ? 0.005 : 0.025)
             XCTAssertEqual(seek[2], playing ? "PLAYBACK_START" : "PLAYBACK_PAUSE")
@@ -73,10 +73,20 @@ final class Routing: XCTestCase {
         keys.append("Google 126 3")
         let pausedButton = NSPredicate(format: "label == %@", "暫停")
         await fulfillment(of: [XCTNSPredicateExpectation(predicate: pausedButton, object: toggle)], timeout: 5)
+        let opens = try await read("lounge-opens")
+        XCTAssertEqual(String(decoding: opens, as: UTF8.self), "0")
+        item("youtube-settings").tap()
+        item("直接顯示").tap()
+        XCTAssertTrue(item("inline-speed").isHittable)
+        XCTAssertEqual(item("inline-captions").value as? String, "zh-TW")
+        XCTAssertTrue(item("youtube-settings").label.contains("1"))
         try await drag(0.17, 0.5, playing: true)
         toggle.tap()
         keys.append("Google 127 3")
         XCTAssertTrue(track.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["cast-ruler"].exists)
+        XCTAssertFalse(app.buttons["cast-undo"].exists)
+        XCTAssertTrue(item("dpad-23").isHittable)
         XCTAssertEqual(toggle.label, "播放")
         await volume("音量 12，最高 25")
     }
@@ -153,14 +163,10 @@ final class Routing: XCTestCase {
         keys += ["SEEK 292 PLAYBACK_PAUSE", "SEEK 282 PLAYBACK_PAUSE"]
         chooseLayout("dynamic")
         try await check(challenges, controls, keys: keys)
-        // Artwork and the revealed pad must both send OK, never a playback key.
-        let track = item("cast-timeline").frame
-        let top = item("devices").frame.maxY
-        let center = app.coordinate(withNormalizedOffset: .zero).withOffset(
-            CGVector(dx: track.midX, dy: (top + track.minY) / 2))
-        center.tap()
-        center.tap()
-        keys += ["Google 23 3", "Google 23 3"]
+        // A tap in the player must never activate an invisible TV button.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        try await check(challenges, controls, keys: keys)
+        try await checkRuler(&keys)
         try await check(challenges, controls, keys: keys)
         try await checkScrubbing(&keys)
         chooseLayout("classic")
@@ -174,6 +180,41 @@ final class Routing: XCTestCase {
         try await check(challenges, controls, keys: keys)
         XCTAssertEqual(item("dpad-23").frame.midX, classic[0].x)
         XCTAssertEqual(item("netflix-toggle").frame.midY, classic[1].y)
+    }
+
+    @MainActor private func checkRuler(_ keys: inout [String]) async throws {
+        let ruler = item("cast-ruler")
+        XCTAssertFalse(app.descendants(matching: .any)["dpad-23"].exists)
+        let anchors = [item("media-toggle").frame, item("volume-slider").frame]
+        let start = ruler.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        for sign in [1.0, -1.0] {
+            let end = start.withOffset(CGVector(dx: 90 * sign, dy: 0))
+            start.press(forDuration: 0.08, thenDragTo: end)
+            let received = try await events()
+            XCTAssertEqual(received.dropLast(), keys[...])
+            let target = try XCTUnwrap(received.last).split(separator: " ")
+            XCTAssertEqual(target.count, 3)
+            XCTAssertEqual(target[0], "SEEK")
+            XCTAssertEqual(try XCTUnwrap(Double(target[1])), 282 + 12 * sign, accuracy: 1)
+            XCTAssertEqual(target[2], "PLAYBACK_PAUSE")
+            keys = received
+            item("cast-undo").tap()
+            keys.append("SEEK 282 PLAYBACK_PAUSE")
+            try await delivery(keys)
+            XCTAssertFalse(app.buttons["cast-undo"].exists)
+        }
+        let switchFrame = item("show-directions").frame
+        item("show-directions").tap()
+        XCTAssertFalse(ruler.exists)
+        XCTAssertEqual(item("show-player").frame, switchFrame)
+        XCTAssertEqual([item("media-toggle").frame, item("volume-slider").frame], anchors)
+        item("dpad-22").tap()
+        item("dpad-23").tap()
+        keys += ["Google 22 3", "Google 23 3"]
+        item("show-player").tap()
+        XCTAssertTrue(ruler.waitForExistence(timeout: 3))
+        XCTAssertEqual([item("media-toggle").frame, item("volume-slider").frame], anchors)
+        try await delivery(keys)
     }
 
     @MainActor private func centers() -> [CGPoint] {

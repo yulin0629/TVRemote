@@ -50,13 +50,11 @@
 "discovery_failed" = "Wyszukiwanie nie powiodło się. Zezwól na dostęp do sieci lokalnej w Ustawieniach i spróbuj ponownie.";
 "done" = "Gotowe";
 "down" = "Dół";
-"drag_back" = "Przeciągnij z powrotem, aby anulować";
 "duplicate_video" = "Ten film jest już odtwarzany lub w kolejce.";
 "enable" = "Włącz";
 "enable_live" = "Zezwól na Aktywności na żywo dla %1$@ w Ustawieniach.";
 "enable_lock" = "Otwórz %1$@, stuknij Więcej i włącz Pilot ekranu blokady.";
 "end_voice" = "Zakończ wyszukiwanie głosowe";
-"ends_at" = "Koniec około %1$@";
 "enter_key" = "Naciśnij Enter";
 "expired" = "Upłynął czas polecenia";
 "failed" = "Nie udało się wysłać";
@@ -224,7 +222,6 @@
 "still_available" = "Nadal możesz używać pilota. Spróbuj ponownie po powrocie do odtwarzania w YouTube.";
 "subtitle_failed" = "Brak potwierdzenia z TV. Ten film może nie mieć napisów w tym języku.";
 "swipe" = "Przesuń";
-"swipe_confirm" = "Przesuń, aby nawigować, stuknij, aby wybrać";
 "swipe_volume" = "Przesuń, aby regulować głośność";
 "switch_input" = "Zmień wejście";
 "switch_netflix" = "Przełącz na Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Wpisz ręcznie";
 "camera_unavailable" = "Aparat niedostępny";
 "sony_connect_timeout" = "Telewizor nie odpowiada. Jeśli jest w trybie czuwania, stuknij „%1$@”.";
+"frequent_apps" = "Ulubione aplikacje";
+"directions" = "Strzałki";
+"return_player" = "Do odtwarzacza";
+"ruler_hint" = "Przesuń, aby dopasować czas";
+"release_seek" = "Puść, aby przejść, lub przeciągnij z powrotem, aby anulować";
+"return_time" = "Wróć do %1$@";

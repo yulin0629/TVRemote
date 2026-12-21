@@ -1,46 +1,52 @@
 import SwiftUI
 
 enum RemoteAdjustment: Equatable {
-    case time(seconds: Int, origin: Int, duration: Int, fine: Bool, cancelled: Bool)
+    case time
     case volume(Int?, Int?)
-
-    var isTime: Bool {
-        if case .time = self { return true }
-        return false
-    }
 }
 
-// Each contact owns its original session and coordinate space until release.
+// The track uses absolute coordinates. On the ruler the finger starts at the
+// current time wherever it lands, so touching it cannot jump or send OK.
 struct SeekDrag {
+    static let pointsPerSecond: CGFloat = 7.5
     let position: CastPosition
     let origin: Double
-    let width: CGFloat
-    let startY: CGFloat
+    private let width: CGFloat
+    private let startY: CGFloat
+    private let rulerX: CGFloat?
     private(set) var value: Double
     private(set) var fine = false
-    private(set) var cancelled = false
+    private(set) var cancelled = true
     private var referenceX: CGFloat = 0
     private var referenceTime: Double = 0
     private var movedAway = false
 
-    init(position: CastPosition, start: Double, width: CGFloat, y: CGFloat) {
+    init(position: CastPosition, start: Double, width: CGFloat, y: CGFloat, rulerX: CGFloat? = nil) {
         self.position = position
         self.width = max(1, width)
         origin = start
         value = start
         startY = y
+        self.rulerX = rulerX
     }
 
     mutating func update(x: CGFloat, y: CGFloat) {
-        // Keep fine control through small vertical drift on lift. Sliding back
-        // to the track deliberately returns to absolute positioning.
+        let duration = position.duration
+        if let rulerX {
+            let distance = x - rulerX
+            let delta = Double((distance / Self.pointsPerSecond).rounded())
+            let target = min(duration, max(0, origin + delta))
+            cancelled = abs(distance) < 5 || target == origin
+            value = cancelled ? origin : target
+            return
+        }
+        // Keep the existing upward fine drag on the full-length timeline.
         let precision = startY - y >= (fine ? 18 : 42)
         if precision != fine {
             referenceX = x
             referenceTime = value
             fine = precision
         }
-        let duration = position.duration
         let raw = fine ? referenceTime + Double((x - referenceX) / width) * min(duration, 60)
                        : Double(x / width) * duration
         let snap = min(20, duration * 6 / Double(width))
@@ -57,198 +63,297 @@ private func clockText(_ seconds: Double) -> String {
     return String(format: "%d:%02d", time / 60, time % 60)
 }
 
-struct PlaybackScene: View {
-    let playback: CastPlayback
+struct PlaybackScene<Controls: View, Directions: View>: View {
+    let remote: Remote
+    let position: CastPosition
     let accent: Color
     @Binding var adjustment: RemoteAdjustment?
-    let navigating: Bool
-    let remote: Remote
-    @Environment(\.colorScheme) private var scheme
+    @ViewBuilder let controls: () -> Controls
+    @ViewBuilder let directions: () -> Directions
     @Environment(\.scenePhase) private var phase
+    @Environment(\.isEnabled) private var enabled
     @State private var drag: SeekDrag?
     @State private var feedback = 0
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    private var playback: CastPlayback { remote.playback }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            let position = playback.position
-            let value = drag?.value ?? playback.seekTarget ?? position?.current ?? 0
-            VStack(spacing: 0) {
-                GeometryReader { rect in
-                    let short = rect.size.height < 280
-                    ZStack(alignment: .topLeading) {
-                        PlaybackLandscape(fraction: position.map { value / $0.duration }, dark: scheme == .dark)
-                            .padding(.horizontal, -20)
-                            .padding(.top, rect.size.height * 0.18)
-                            .padding(.bottom, rect.size.height * 0.12)
-                        VStack(alignment: .leading, spacing: short ? 7 : 16) {
-                            if let title = playback.title {
-                                Text(verbatim: title).font(short ? .headline : .title2.bold())
-                                    .lineLimit(short ? 1 : 2).minimumScaleFactor(0.78)
-                                    .accessibilityIdentifier("cast-title")
-                            }
-                            if let position {
-                                remaining(position, value: value, date: context.date)
-                            }
-                        }
-                        .padding(.top, short ? 0 : 20)
-                        if playback.playing == true || playback.youtube == nil {
-                            Label("swipe_confirm", systemImage: "hand.draw")
-                                .font(.footnote).lineLimit(1).minimumScaleFactor(0.68)
-                                .foregroundStyle(.primary.opacity(0.78)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                                .padding(.bottom, 12)
-                        }
-                    }
-                    .frame(width: rect.size.width, height: rect.size.height)
-                    .opacity(adjustment == nil && !navigating && !voiceOver ? 1 : 0)
-                    .allowsHitTesting(false)
+        GeometryReader { rect in
+            let compact = rect.size.height < 320
+            let tiny = rect.size.height < 222
+            VStack(alignment: .leading, spacing: compact ? 2 : 10) {
+                if !tiny, let title = playback.title {
+                    Text(verbatim: title)
+                        .font(compact ? .headline : .title3.weight(.semibold))
+                        .lineLimit(compact ? 1 : 2).minimumScaleFactor(0.78)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("cast-title")
                 }
-                if let position {
+                if !tiny {
+                    controls().disabled(adjustment != nil)
+                }
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let value = drag?.value ?? playback.seekTarget ?? position.current
                     VStack(spacing: 0) {
-                        HStack {
-                            Text(clockText(value))
-                            Spacer()
-                            if playback.seekTarget != nil { ProgressView().controlSize(.small) }
-                            if playback.seekFailed && drag == nil { Text("seek_pending").foregroundStyle(.secondary) }
-                            Spacer()
-                            Text(clockText(position.duration)).foregroundStyle(.secondary)
+                        fineControl(value, compact: compact)
+                        HStack(spacing: 14) {
+                            timeline(value)
+                            directions().frame(width: min(116, rect.size.width * 0.43))
                         }
-                        .font(.subheadline.monospacedDigit().weight(.medium)).lineLimit(1).minimumScaleFactor(0.66)
-                        .opacity(drag == nil ? 1 : 0)
-                        scrubber(position, value: value)
+                        .frame(height: 54)
                     }
-                    .environment(\.layoutDirection, .leftToRight)
-                    .id("\(position.transport)/\(position.session)/\(position.duration)")
                 }
+                .frame(maxHeight: .infinity)
             }
+            .frame(width: rect.size.width, height: rect.size.height)
+            .onChange(of: rect.size) { cancel() }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .sensoryFeedback(.selection, trigger: feedback)
         .onChange(of: phase) { if phase != .active { cancel() } }
-        .onChange(of: adjustment) { if adjustment == nil && drag != nil { cancel() } }
+        .onChange(of: enabled) { if !enabled { cancel() } }
+        .onChange(of: adjustment) { if adjustment != .time { drag = nil } }
         .onDisappear { cancel() }
     }
 
-    private func remaining(_ position: CastPosition, value: Double, date: Date) -> some View {
-        let rate = position.rate > 0 ? position.rate : 1
-        let seconds = min(31_536_000, max(0, position.duration - value) / rate)
-        let minutes = max(0, ceil(seconds / 60))
-        let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.hours, .minutes]
-        return HStack(alignment: .lastTextBaseline) {
-            Text("remaining").font(.subheadline)
-            Text(Duration.seconds(seconds < 60 ? ceil(seconds) : minutes * 60)
-                .formatted(.units(allowed: units, width: .abbreviated)))
-                .font(.title.bold().monospacedDigit())
-            Spacer(minLength: 0)
-            if position.playing && position.rate > 0 && seconds < 86_400 {
-                Text(String(format: String(localized: "ends_at"), date.addingTimeInterval(seconds)
-                    .formatted(date: .omitted, time: .shortened)))
-                    .font(.subheadline)
+    private func fineControl(_ value: Double, compact: Bool) -> some View {
+        GeometryReader { proxy in
+            let height = proxy.size.height
+            let dense = compact || height < 207
+            let showHint = height >= 146
+            let timeSize = min(68, max(25, height * (dense ? 0.23 : 0.21)))
+            VStack(spacing: 0) {
+                VStack(spacing: dense ? 0 : 5) {
+                    if height > 110 { status(value) }
+                    HStack(alignment: .lastTextBaseline, spacing: dense ? 5 : 10) {
+                        Text(clockText(value))
+                            .font(.system(size: timeSize, weight: .medium)).tracking(-timeSize * 0.033)
+                            .foregroundStyle(drag == nil ? Color.primary : accent)
+                        Text(verbatim: "/ " + clockText(position.duration))
+                            .font(.system(size: dense ? 15 : 20, weight: .medium)).foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.53).monospacedDigit()
+                    .environment(\.layoutDirection, .leftToRight)
+                    TimeRuler(value: value, duration: position.duration, origin: drag?.origin, accent: accent)
+                        .frame(maxHeight: dense ? 65 : 111)
+                        .padding(.horizontal, -16)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .overlay { surface(value, ruler: true, width: proxy.size.width) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("fine_seek")
+                .accessibilityValue(clockText(value))
+                .accessibilityHint("ruler_hint")
+                .accessibilityIdentifier("cast-ruler")
+                .accessibilityAdjustableAction { direction in
+                    seek(value + (direction == .increment ? 1 : -1), origin: value)
+                }
+                if showHint || playback.undoTime != nil {
+                    prompt.frame(height: 44)
+                }
+            }
+            .padding(.bottom, min(36, max(0, height - 261) * 0.45))
+            .frame(width: proxy.size.width, height: height)
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private func status(_ value: Double) -> some View {
+        HStack(spacing: 6) {
+            if let drag, !drag.cancelled {
+                Text(value > drag.origin ? "fast_forward" : "rewind")
+                Text(Duration.seconds(abs(value - drag.origin).rounded())
+                    .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
+            } else if playback.seekTarget != nil {
+                ProgressView().controlSize(.small)
+                Text("waiting_tv")
+            } else if playback.seekFailed {
+                Text("seek_pending")
+            } else if !position.playing {
+                Text("paused")
+            } else {
+                let rate = position.rate > 0 ? position.rate : 1
+                let seconds = min(31_536_000, max(0, position.duration - value) / rate)
+                let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.hours, .minutes]
+                Text("remaining")
+                Text(Duration.seconds(seconds < 60 ? ceil(seconds) : ceil(seconds / 60) * 60)
+                    .formatted(.units(allowed: units, width: .abbreviated)))
             }
         }
+        .foregroundStyle(drag == nil ? Color.secondary : accent)
+        .font(.subheadline.weight(.medium).monospacedDigit())
         .lineLimit(1).minimumScaleFactor(0.65)
     }
 
-    private func scrubber(_ position: CastPosition, value: Double) -> some View {
-        GeometryReader { rect in
-            let width = max(1, rect.size.width - 20)
+    @ViewBuilder private var prompt: some View {
+        if let drag {
+            Text(drag.cancelled ? "keep_position" : "release_seek")
+                .font(.footnote).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.72)
+        } else if let time = playback.undoTime {
+            Button {
+                guard playback.undoTime == time else { return }
+                seek(time, origin: nil)
+            } label: {
+                Label(String(format: String(localized: "return_time"), clockText(time)), systemImage: "arrow.uturn.backward")
+                    .lineLimit(1).minimumScaleFactor(0.74).font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 16).frame(minHeight: 44)
+                    .foregroundStyle(accent).background(accent.opacity(0.12), in: Capsule())
+            }
+            .accessibilityIdentifier("cast-undo")
+        } else {
+            Label("ruler_hint", systemImage: "arrow.left.and.right")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func timeline(_ value: Double) -> some View {
+        GeometryReader { proxy in
+            let width = max(1, proxy.size.width)
             let x = width * min(1, max(0, value / position.duration))
             ZStack(alignment: .leading) {
-                let thickness: CGFloat = drag == nil ? 7 : 10
-                Capsule().fill(Color.secondary.opacity(0.32)).frame(height: thickness)
-                Capsule().fill(accent).frame(width: x, height: thickness)
+                Capsule().fill(Color.secondary.opacity(0.32)).frame(height: 5)
+                Capsule().fill(accent).frame(width: x, height: 5)
                 if let drag {
                     Capsule().fill(.primary).frame(width: 2, height: 16)
                         .offset(x: width * drag.origin / position.duration)
                 }
-                Circle().fill(scheme == .dark ? Color.white : accent)
-                    .frame(width: drag == nil ? 21 : 28, height: drag == nil ? 21 : 28)
-                    .shadow(color: .black.opacity(0.22), radius: 2, y: 1)
-                    .offset(x: x - (drag == nil ? 10.5 : 14))
+                Circle().fill(accent).frame(width: 14, height: 14).offset(x: x - 7)
             }
-            .frame(width: width, height: drag == nil ? 7 : 10)
-            .padding(.horizontal, 10)
-            .frame(width: rect.size.width, height: rect.size.height)
-            .overlay {
-                PadSurface(circular: false) { origin, point, began in
-                    guard phase == .active, remote.online, !remote.standby else { return }
-                    if began {
-                        remote.stopDrift()
-                        drag = SeekDrag(position: position, start: value, width: width, y: origin.y)
-                    }
-                    guard var contact = drag else { return }
-                    contact.update(x: point.x - 10, y: point.y)
-                    drag = contact
-                    adjustment = .time(seconds: Int(contact.value), origin: Int(contact.origin),
-                                       duration: Int(contact.position.duration), fine: contact.fine, cancelled: contact.cancelled)
-                } finish: { ended in
-                    defer { cancel() }
-                    guard ended, let drag, !drag.cancelled else { return }
-                    seek(drag.value, from: drag.position)
-                }
+            .frame(width: width, height: 5)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
+                HStack {
+                    Text(verbatim: "0:00")
+                    Spacer()
+                    Text(clockText(position.duration))
+                }.font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
             }
+            .overlay { surface(value, ruler: false, width: width) }
         }
-        .frame(height: 46)
+        .frame(height: 52)
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("position").accessibilityValue(clockText(value))
         .accessibilityIdentifier("cast-timeline")
         .accessibilityHint("seek_hint")
         .accessibilityAdjustableAction { direction in
-            seek(value + (direction == .increment ? 10 : -10), from: position)
+            seek(value + (direction == .increment ? 10 : -10), origin: value)
         }
-        .onDisappear { cancel() }
+    }
+
+    private func surface(_ value: Double, ruler: Bool, width: CGFloat) -> some View {
+        PadSurface(circular: false) { start, point, began in
+            guard enabled, phase == .active, remote.online, !remote.standby, !remote.powerBusy else { return }
+            if began {
+                remote.stopDrift()
+                drag = SeekDrag(position: position, start: value, width: width, y: start.y,
+                                rulerX: ruler ? start.x : nil)
+                adjustment = .time
+            }
+            guard var contact = drag else { return }
+            contact.update(x: point.x, y: point.y)
+            drag = contact
+        } finish: { ended in
+            defer { cancel() }
+            guard ended, let drag, !drag.cancelled, drag.position.trackID == position.trackID else { return }
+            seek(drag.value, origin: drag.origin)
+        }
+        .accessibilityHidden(true)
     }
 
     private func cancel() {
         drag = nil
-        if adjustment?.isTime == true { adjustment = nil }
+        if adjustment == .time { adjustment = nil }
     }
 
-    private func seek(_ seconds: Double, from position: CastPosition) {
-        guard phase == .active, remote.online, !remote.standby, !remote.powerBusy else { return }
+    private func seek(_ seconds: Double, origin: Double?) {
+        guard enabled, phase == .active, remote.online, !remote.standby, !remote.powerBusy,
+              playback.position?.trackID == position.trackID else { return }
         feedback += 1
-        playback.seek(seconds, from: position)
+        playback.seek(seconds, from: position, returningTo: origin)
     }
 }
 
-struct AdjustmentDisplay: View {
-    let adjustment: RemoteAdjustment
+struct TimeRuler: View {
+    let value: Double
+    let duration: Double
+    let origin: Double?
+    let accent: Color
+    var miniature = false
+
+    var body: some View {
+        Canvas { context, size in
+            let center = size.width / 2
+            let height = size.height
+            let spacing: CGFloat = miniature ? 3.5 : SeekDrag.pointsPerSecond
+            let radius = Int(ceil(center / spacing))
+            let second = Int(min(duration, max(0, value)))
+            let top = height * 0.17
+            let length = height * 0.51
+            if let origin, origin != value {
+                let from = min(size.width, max(0, center + (origin - value) * spacing))
+                let band = CGRect(x: min(center, from), y: top, width: abs(center - from), height: length)
+                context.fill(Path(band), with: .color(accent.opacity(0.14)))
+                var marker = Path()
+                marker.move(to: CGPoint(x: from, y: top - 3))
+                marker.addLine(to: CGPoint(x: from, y: top + length + 3))
+                context.stroke(marker, with: .color(.primary), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            }
+            for tick in max(0, second - radius)...min(Int(duration), second + radius) {
+                let x = center + CGFloat(tick - second) * spacing
+                let major = tick.isMultiple(of: 10)
+                let h = length * (major ? 1 : tick.isMultiple(of: 5) ? 0.69 : 0.39)
+                let bar = CGRect(x: x - 1, y: top + (length - h) / 2, width: 2, height: h)
+                let color = tick <= second ? accent : Color.primary
+                context.fill(Path(roundedRect: bar, cornerRadius: 1), with: .color(color.opacity(major ? 0.88 : 0.52)))
+                if major && !miniature && height >= 48 && (duration < 3600 || tick.isMultiple(of: 20)) {
+                    let text = Text(clockText(Double(tick))).font(.caption.monospacedDigit())
+                        .foregroundStyle(color.opacity(0.85))
+                    context.draw(text, at: CGPoint(x: x, y: height * 0.88))
+                }
+            }
+            let needle = CGRect(x: center - 2, y: height * 0.08, width: 4, height: height * 0.66)
+            context.fill(Path(roundedRect: needle, cornerRadius: 2), with: .color(accent))
+            var tip = Path()
+            tip.move(to: CGPoint(x: center - 6, y: 3))
+            tip.addLine(to: CGPoint(x: center + 6, y: 3))
+            tip.addLine(to: CGPoint(x: center, y: 12))
+            tip.closeSubpath()
+            context.fill(tip, with: .color(accent))
+        }
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14),
+                                     .init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
+        .accessibilityHidden(true)
+    }
+}
+
+struct VolumeReadout: View {
+    let level: Int?
+    let maximum: Int?
     let accent: Color
 
     var body: some View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 260
             VStack(spacing: compact ? 5 : 12) {
-                switch adjustment {
-                case let .time(seconds, origin, duration, fine, cancelled):
-                    Text(cancelled ? "keep_position" : fine ? "fine_seek" : "position")
-                        .font(.headline).foregroundStyle(accent)
-                    readout(clockText(Double(seconds)), compact: compact)
-                    if !cancelled {
-                        HStack {
-                            Text(clockText(Double(origin)))
-                            Text((seconds >= origin ? "+" : "−") + clockText(Double(abs(seconds - origin))))
-                                .foregroundStyle(accent)
-                        }.font(.subheadline.weight(.medium).monospacedDigit())
-                    }
-                    ruler(seconds, maximum: duration, time: true)
+                Text("tv_volume").font(.headline).foregroundStyle(accent)
+                if let level, let maximum {
+                    Text(verbatim: String(level))
+                        .font(.system(size: compact ? 36 : 69, weight: .semibold, design: .rounded))
+                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.57)
+                    ruler(level, maximum: maximum)
                     if !compact {
-                        Text(cancelled ? "keep_position" : fine ? "drag_back" : "seek_hint")
-                            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        Text(String(format: String(localized: "volume_level"), String(level), String(maximum)))
+                            .font(.subheadline).foregroundStyle(.secondary)
                     }
-                case let .volume(level, maximum):
-                    Text("tv_volume").font(.headline).foregroundStyle(accent)
-                    if let level, let maximum {
-                        readout(String(level), compact: compact)
-                        ruler(level, maximum: maximum, time: false)
-                        if !compact {
-                            Text(String(format: String(localized: "volume_level"), String(level), String(maximum)))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    } else {
-                        Image(systemName: "speaker.wave.2.fill").font(.largeTitle)
-                        Text("unknown_volume").foregroundStyle(.secondary)
-                    }
+                } else {
+                    Image(systemName: "speaker.wave.2.fill").font(.largeTitle)
+                    Text("unknown_volume").foregroundStyle(.secondary)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -256,84 +361,26 @@ struct AdjustmentDisplay: View {
         .environment(\.layoutDirection, .leftToRight)
     }
 
-    private func readout(_ value: String, compact: Bool) -> some View {
-        Text(value).font(.system(size: compact ? 36 : 69, weight: .semibold, design: .rounded))
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.57)
-    }
-
-    private func ruler(_ value: Int, maximum: Int, time: Bool) -> some View {
+    private func ruler(_ value: Int, maximum: Int) -> some View {
         Canvas { context, size in
-            let step = time ? 10 : 5
-            let stride = size.width / (time ? 36 : 17)
-            for offset in -19...19 {
+            let stride = size.width / 17
+            for offset in -9...9 {
                 let (tick, overflow) = value.addingReportingOverflow(offset)
                 guard !overflow, tick >= 0, tick <= maximum else { continue }
                 let x = size.width / 2 + CGFloat(offset) * stride
-                let major = tick.isMultiple(of: step)
+                let major = tick.isMultiple(of: 5)
                 let h = major ? size.height * 0.43 : size.height * 0.18
                 let y = size.height * 0.42
                 let bar = Path(roundedRect: CGRect(x: x - 0.8, y: y - h / 2, width: 1.6, height: h), cornerRadius: 1)
                 context.fill(bar, with: .color(.secondary.opacity(major ? 1 : 0.65)))
                 if major {
-                    let label = Text(time ? clockText(Double(tick)) : String(tick)).font(.caption.monospacedDigit())
-                    context.draw(label, at: CGPoint(x: x, y: size.height * 0.85))
+                    context.draw(Text(verbatim: String(tick)).font(.caption.monospacedDigit()),
+                                 at: CGPoint(x: x, y: size.height * 0.85))
                 }
             }
             let needle = CGRect(x: size.width / 2 - 2, y: 1, width: 4, height: size.height * 0.68)
             context.fill(Path(roundedRect: needle, cornerRadius: 2), with: .color(accent))
         }
         .frame(minHeight: 39, maxHeight: 105)
-    }
-}
-
-// The sun follows the same fraction as the scrubber. Live streams have no position marker.
-struct PlaybackLandscape: View {
-    let fraction: Double?
-    let dark: Bool
-
-    var body: some View {
-        Canvas { context, size in
-            let w = size.width, h = size.height
-            let sun = dark ? Color(red: 1, green: 0.81, blue: 0.62) : Color(red: 0.79, green: 0.36, blue: 0.12)
-            let dusk = dark ? Color(red: 0.065, green: 0.09, blue: 0.16) : Color(red: 0.39, green: 0.43, blue: 0.53)
-            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w / 400, y: y * h / 270) }
-
-            if let fraction {
-                var arc = Path()
-                arc.move(to: point(18, 158))
-                arc.addQuadCurve(to: point(382, 158), control: point(200, -19))
-                context.stroke(arc, with: .color(sun.opacity(0.68)), style: StrokeStyle(lineWidth: 0.8, dash: [1, 5]))
-                let t = CGFloat(min(1, max(0, fraction)))
-                let center = point(18 + 364 * t, 158 - 354 * t * (1 - t))
-                let radius = min(w / 20, h / 13, 32)
-                let glow = Gradient(colors: [sun.opacity(0.74), sun.opacity(0.21), sun.opacity(0)])
-                context.fill(Path(CGRect(origin: .zero, size: size)),
-                             with: .radialGradient(glow, center: center, startRadius: 0, endRadius: radius * 6.3))
-                let disc = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-                context.fill(Path(ellipseIn: disc), with: .color(sun))
-            }
-            var ridge = Path()
-            ridge.move(to: point(0, 132))
-            ridge.addCurve(to: point(400, 90), control1: point(88, 199), control2: point(300, 95))
-            ridge.addCurve(to: point(0, 187), control1: point(318, 89), control2: point(120, 206))
-            context.fill(ridge, with: .color(sun.opacity(0.15)))
-            var hill = Path()
-            hill.move(to: point(0, 105))
-            hill.addCurve(to: point(400, 126), control1: point(122, 144), control2: point(69, 219))
-            hill.addLine(to: point(400, 270))
-            hill.addLine(to: point(0, 270))
-            context.fill(hill, with: .linearGradient(Gradient(colors: [dusk.opacity(dark ? 0.82 : 0.28), .clear]),
-                                                    startPoint: point(200, 105), endPoint: point(200, 262)))
-            for index in 0..<24 {
-                let i = CGFloat(index)
-                var line = Path()
-                line.move(to: point(0, 132 + i * 4.35))
-                line.addQuadCurve(to: point(130, 178 + i * 1.45), control: point(57, 141 + i * 4.8))
-                line.addQuadCurve(to: point(272, 174 + i * 2.37), control: point(203, 215 - i * 1.9))
-                line.addQuadCurve(to: point(400, 141 + i * 4.38), control: point(341, 133 + i * 6.64))
-                context.stroke(line, with: .color(sun.opacity(0.45 - 0.016 * Double(i))), lineWidth: 0.8)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

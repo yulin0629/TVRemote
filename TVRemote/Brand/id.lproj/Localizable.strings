@@ -50,13 +50,11 @@
 "discovery_failed" = "Pencarian gagal. Izinkan akses Jaringan Lokal di Setelan lalu coba lagi.";
 "done" = "Selesai";
 "down" = "Bawah";
-"drag_back" = "Seret kembali untuk membatalkan";
 "duplicate_video" = "Video ini sudah diputar atau ada di queue.";
 "enable" = "Aktifkan";
 "enable_live" = "Izinkan Aktivitas Langsung untuk %1$@ di Setelan.";
 "enable_lock" = "Buka %1$@, ketuk Lainnya, lalu aktifkan Remote Layar Terkunci.";
 "end_voice" = "Akhiri pencarian suara";
-"ends_at" = "Selesai sekitar %1$@";
 "enter_key" = "Tekan Enter";
 "expired" = "Waktu perintah habis";
 "failed" = "Tidak dapat mengirim";
@@ -224,7 +222,6 @@
 "still_available" = "Anda masih bisa memakai remote. Coba lagi setelah kembali ke pemutaran YouTube.";
 "subtitle_failed" = "Tidak ada konfirmasi dari TV. Video ini mungkin tidak memiliki subtitel dalam bahasa itu.";
 "swipe" = "Usap";
-"swipe_confirm" = "Gesek untuk menavigasi, ketuk untuk memilih";
 "swipe_volume" = "Usap untuk atur volume";
 "switch_input" = "Ganti input";
 "switch_netflix" = "Beralih ke Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Masukkan manual";
 "camera_unavailable" = "Kamera tidak tersedia";
 "sony_connect_timeout" = "TV tidak merespons. Jika TV dalam mode siaga, ketuk “%1$@”.";
+"frequent_apps" = "App favorit";
+"directions" = "Tombol arah";
+"return_player" = "Ke pemutar";
+"ruler_hint" = "Geser untuk mengatur waktu";
+"release_seek" = "Lepas untuk melompat atau geser balik untuk batal";
+"return_time" = "Kembali ke %1$@";

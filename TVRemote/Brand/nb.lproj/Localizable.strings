@@ -50,13 +50,11 @@
 "discovery_failed" = "Søk mislyktes. Gi Lokal nettverk-tilgang i Innstillinger og prøv igjen.";
 "done" = "Ferdig";
 "down" = "Ned";
-"drag_back" = "Dra tilbake for å avbryte";
 "duplicate_video" = "Denne videoen spilles allerede av eller er i kø.";
 "enable" = "Aktiver";
 "enable_live" = "Tillat Live Activities for %1$@ i Innstillinger.";
 "enable_lock" = "Åpne %1$@, trykk Mer og slå på Fjernkontroll på låseskjerm.";
 "end_voice" = "Avslutt stemmesøk";
-"ends_at" = "Slutter ca. %1$@";
 "enter_key" = "Trykk Enter";
 "expired" = "Kommando tidsavbrøt";
 "failed" = "Kunne ikke sende";
@@ -224,7 +222,6 @@
 "still_available" = "Du kan fortsatt bruke fjernkontrollen. Prøv igjen etter at du går tilbake til YouTube-avspilling.";
 "subtitle_failed" = "Ingen bekreftelse fra TV-en. Denne videoen har kanskje ikke undertekster på det språket.";
 "swipe" = "Sveip";
-"swipe_confirm" = "Sveip for å navigere, trykk for å velge";
 "swipe_volume" = "Sveip for å justere volumet";
 "switch_input" = "Bytt inndata";
 "switch_netflix" = "Bytt til Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Skriv inn manuelt";
 "camera_unavailable" = "Kameraet er ikke tilgjengelig";
 "sony_connect_timeout" = "TV-en svarer ikke. Trykk på «%1$@» hvis den er i standby.";
+"frequent_apps" = "Favorittapper";
+"directions" = "Piltaster";
+"return_player" = "Til avspiller";
+"ruler_hint" = "Sveip for å finjustere tiden";
+"release_seek" = "Slipp for å hoppe, eller dra tilbake for å avbryte";
+"return_time" = "Tilbake til %1$@";

@@ -50,13 +50,11 @@
 "discovery_failed" = "Vyhledávání se nezdařilo. V Nastavení povol přístup k místní síti a zkus to znovu.";
 "done" = "Hotovo";
 "down" = "Dolů";
-"drag_back" = "Zrušte tažením zpět";
 "duplicate_video" = "Toto video se už přehrává nebo je ve frontě.";
 "enable" = "Povolit";
 "enable_live" = "V Nastavení povol pro %1$@ Aktivity naživo.";
 "enable_lock" = "Otevři %1$@, klepni na Více a zapni Dálkové ovládání na zamknuté obrazovce.";
 "end_voice" = "Ukončit hlasové hledání";
-"ends_at" = "Konec kolem %1$@";
 "enter_key" = "Stisknout Enter";
 "expired" = "Příkaz vypršel";
 "failed" = "Odeslání se nezdařilo";
@@ -224,7 +222,6 @@
 "still_available" = "Ovladač můžeš dál používat. Zkus to znovu po návratu k přehrávání YouTube.";
 "subtitle_failed" = "TV nepotvrdila odpověď. Toto video možná nemá titulky v tomto jazyce.";
 "swipe" = "Táhni prstem";
-"swipe_confirm" = "Přejetím se pohybujete, klepnutím vyberete";
 "swipe_volume" = "Přejeď pro úpravu hlasitosti";
 "switch_input" = "Přepnout vstup";
 "switch_netflix" = "Přepnout na Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Zadat ručně";
 "camera_unavailable" = "Fotoaparát není dostupný";
 "sony_connect_timeout" = "Televizor neodpovídá. Pokud je v pohotovostním režimu, klepněte na „%1$@“.";
+"frequent_apps" = "Oblíbené aplikace";
+"directions" = "Šipky";
+"return_player" = "Přehrávač";
+"ruler_hint" = "Tažením dolaďte čas";
+"release_seek" = "Pusťte pro přesun, tažením zpět zrušte";
+"return_time" = "Zpět na %1$@";

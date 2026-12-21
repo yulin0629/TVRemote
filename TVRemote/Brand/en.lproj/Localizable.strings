@@ -50,13 +50,11 @@
 "discovery_failed" = "Search failed. Allow Local Network access in Settings and try again.";
 "done" = "Done";
 "down" = "Down";
-"drag_back" = "Drag back to cancel";
 "duplicate_video" = "This video is already playing or queued.";
 "enable" = "Enable";
 "enable_live" = "Allow Live Activities for %1$@ in Settings.";
 "enable_lock" = "Open %1$@, tap More and enable Lock Screen Remote.";
 "end_voice" = "End voice search";
-"ends_at" = "Ends around %1$@";
 "enter_key" = "Press Enter";
 "expired" = "Command timed out";
 "failed" = "Couldn’t send";
@@ -224,7 +222,6 @@
 "still_available" = "You can still use the remote. Try again after returning to YouTube playback.";
 "subtitle_failed" = "No confirmation from the TV. This video may not have captions in that language.";
 "swipe" = "Swipe";
-"swipe_confirm" = "Swipe to navigate, tap to select";
 "swipe_volume" = "Swipe to adjust volume";
 "switch_input" = "Switch Input";
 "switch_netflix" = "Switch to Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Enter Manually";
 "camera_unavailable" = "Camera Unavailable";
 "sony_connect_timeout" = "The TV didn’t respond. If it’s in standby, tap “%1$@”.";
+"frequent_apps" = "Favorite apps";
+"directions" = "D-pad";
+"return_player" = "Back to player";
+"ruler_hint" = "Swipe to fine-tune";
+"release_seek" = "Release to seek or slide back to cancel";
+"return_time" = "Back to %1$@";

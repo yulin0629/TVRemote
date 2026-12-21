@@ -50,13 +50,11 @@
 "discovery_failed" = "Recherche impossible. Autorisez l'accès au réseau local dans Réglages, puis réessayez.";
 "done" = "Terminé";
 "down" = "Bas";
-"drag_back" = "Revenez au point de départ pour annuler";
 "duplicate_video" = "Cette vidéo est déjà en cours de lecture ou dans la file d'attente.";
 "enable" = "Activer";
 "enable_live" = "Autorisez Activités en direct pour %1$@ dans Réglages.";
 "enable_lock" = "Ouvrez %1$@, touchez Plus et activez Télécommande écran verrouillé.";
 "end_voice" = "Terminer la recherche vocale";
-"ends_at" = "Fin vers %1$@";
 "enter_key" = "Appuyer sur Entrée";
 "expired" = "Délai de la commande dépassé";
 "failed" = "Envoi impossible";
@@ -224,7 +222,6 @@
 "still_available" = "Vous pouvez toujours utiliser la télécommande. Réessayez après être revenu à la lecture YouTube.";
 "subtitle_failed" = "Aucune confirmation de la TV. Cette vidéo n'a peut-être pas de sous-titres dans cette langue.";
 "swipe" = "Balayer";
-"swipe_confirm" = "Balayez pour naviguer, touchez pour valider";
 "swipe_volume" = "Balayez pour régler le volume";
 "switch_input" = "Changer d'entrée";
 "switch_netflix" = "Basculer vers Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Saisir manuellement";
 "camera_unavailable" = "Caméra indisponible";
 "sony_connect_timeout" = "Le téléviseur ne répond pas. S’il est en veille, touchez « %1$@ ».";
+"frequent_apps" = "Apps favorites";
+"directions" = "Flèches";
+"return_player" = "Lecteur";
+"ruler_hint" = "Balayez pour ajuster";
+"release_seek" = "Relâchez pour valider ou revenez pour annuler";
+"return_time" = "Revenir à %1$@";

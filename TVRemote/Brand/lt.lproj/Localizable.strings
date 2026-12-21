@@ -50,13 +50,11 @@
 "discovery_failed" = "Paieška nepavyko. Nustatymuose leiskite prieigą prie vietinio tinklo ir bandykite dar kartą.";
 "done" = "Baigta";
 "down" = "Žemyn";
-"drag_back" = "Vilkite atgal, kad atšauktumėte";
 "duplicate_video" = "Šis vaizdo įrašas jau leidžiamas arba yra eilėje.";
 "enable" = "Įjungti";
 "enable_live" = "Leiskite %1$@ naudoti Live Activities Nustatymuose.";
 "enable_lock" = "Atidarykite %1$@, palieskite Daugiau ir įjunkite Užrakto ekrano nuotolinį valdymą.";
 "end_voice" = "Baigti balso paiešką";
-"ends_at" = "Baigsis apie %1$@";
 "enter_key" = "Paspauskite Enter";
 "expired" = "Komandos laikas baigėsi";
 "failed" = "Nepavyko išsiųsti";
@@ -224,7 +222,6 @@
 "still_available" = "Vis tiek galite naudoti nuotolinį pultą. Bandykite dar kartą grįžę į YouTube atkūrimą.";
 "subtitle_failed" = "TV patvirtinimo nėra. Šis vaizdo įrašas gali neturėti subtitrų ta kalba.";
 "swipe" = "Braukite";
-"swipe_confirm" = "Braukite norėdami naršyti, palieskite norėdami pasirinkti";
 "swipe_volume" = "Braukite garsumui reguliuoti";
 "switch_input" = "Keisti įvestį";
 "switch_netflix" = "Perjungti į Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Įvesti ranka";
 "camera_unavailable" = "Kamera nepasiekiama";
 "sony_connect_timeout" = "Televizorius neatsako. Jei jis veikia budėjimo režimu, palieskite „%1$@“.";
+"frequent_apps" = "Mėgstamos programos";
+"directions" = "Rodyklės";
+"return_player" = "Į leistuvą";
+"ruler_hint" = "Braukite laikui patikslinti";
+"release_seek" = "Atleiskite norėdami peršokti arba vilkite atgal, kad atšauktumėte";
+"return_time" = "Grįžti į %1$@";

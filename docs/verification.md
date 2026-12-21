@@ -10,7 +10,7 @@
 | 配對與按鍵 | [Remote](../TVRemote/Remote.swift) 管理目前連線和輸入。[PairingHandshake](../TVRemote/PairingHandshake.swift) 判定下一個合法回覆。 | [Remote](../Android/app/src/main/java/tw/yician/tvremote/Remote.java) 管理連線、送出佇列和 Cast 重試。鍵盤計數器由 Wire.Keyboard 同步。 |
 | YouTube | [YouTubeLounge](../TVRemote/YouTubeLounge.swift) 維護工作階段，YouTubeSheet 顯示控制項。 | [Lounge](../Android/app/src/main/java/tw/yician/tvremote/Lounge.java) 處理網路和影片狀態。[LoungePanel](../Android/app/src/main/java/tw/yician/tvremote/LoungePanel.java) 更新面板及操作列。 |
 
-[RemoteView](../TVRemote/TVRemoteApp.swift) 只在裝置上保存[介面偏好](../TVRemote/RemoteLayout.swift)。經典與動態共用 Remote、[方向圓盤](../TVRemote/DirectionPad.swift)與[音量手勢](../TVRemote/VolumePanel.swift)。[播放畫面](../TVRemote/PlaybackScene.swift)在拖曳期間保留接觸起點與 Cast 工作階段，結束時仍由 CastPlayback 核對工作階段、片長和狀態時效。
+[RemoteView](../TVRemote/TVRemoteApp.swift) 只在裝置上保存[介面偏好](../TVRemote/RemoteLayout.swift)。經典與動態共用 Remote、[方向圓盤](../TVRemote/DirectionPad.swift)與[音量手勢](../TVRemote/VolumePanel.swift)。[播放畫面](../TVRemote/PlaybackScene.swift) 在拖曳時保留起點和影片識別。[CastPlayback](../TVRemote/CastPlayback.swift) 核對接收端、工作階段、片長、可用的內容與清單項目識別，以及回報時效。換片、斷線或失去跳轉能力會清除復原位置。
 
 ## 語言與配對
 
@@ -49,8 +49,9 @@ Tests/VirtualTV/run.py
 | [畫面操作](../Tests/VirtualTV/Flow.swift) | [接收端](../Tests/VirtualTV/receivers.mjs)應觀察到的結果 |
 |---|---|
 | 首次配對 Google TV | 驗證六碼配對證明及控制連線的客戶端憑證，沒有按鍵 |
-| 從經典切到動態再切回 | 離線切換後重新啟動仍保留偏好。連線中切換介面不新增配對、遙控連線或按鍵。播放畫面中央連點兩次只出現兩次 OK。經典版的確認、播放與音量位置相同。 |
-| Google TV 重新連線後拖曳影片進度 | 透過本機 Cast TLS 接收端驗證暫停時往右、往左，播放時再往右。每次放手只收到一筆對應的 `SEEK`，保留播放狀態和原本音量。切換成不可跳轉的直播後收起進度條。測試只替換裝置探索，保留 Cast 憑證與工作階段檢查。 |
+| 從經典切到動態再切回 | 離線重啟保留偏好。連線中切換不新增配對、連線或按鍵。輕點播放中央不送鍵。「方向鍵」切到圓盤後，點右和 OK 各送一次。切回播放器後，切換鍵、播放與音量位置不變。切回經典版的按鍵位置也不變。 |
+| Google TV 重新連線後拖曳影片進度 | 透過本機 Cast TLS 接收端驗證時間尺雙向微調、復原和進度條大幅跳轉。每次放手只收到一筆對應的 `SEEK`，保留播放狀態和音量。切到不可跳轉的直播後收起時間尺與復原鍵，恢復圓盤。 |
+| YouTube 播放中直接操作 | 選「直接顯示」前不建立 Lounge 工作階段。選擇後讀回測試用的字幕語言、倍速與待播數量。 |
 | 切到 Samsung，按一次 OK | 首次核發權杖，只新增一筆 `Samsung Click KEY_ENTER` |
 | 切回 Google TV，按一次 OK | 沿用原憑證，只新增一筆 `Google 23 3` |
 | 再切到 Samsung，按一次 OK | 帶回原權杖，只新增一筆 `Samsung Click KEY_ENTER` |

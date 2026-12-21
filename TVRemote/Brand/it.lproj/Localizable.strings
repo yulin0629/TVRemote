@@ -50,13 +50,11 @@
 "discovery_failed" = "Ricerca non riuscita. Consenti l'accesso alla rete locale in Impostazioni e riprova.";
 "done" = "Fine";
 "down" = "Giù";
-"drag_back" = "Torna al punto iniziale per annullare";
 "duplicate_video" = "Questo video è già in riproduzione o in coda.";
 "enable" = "Attiva";
 "enable_live" = "Consenti Attività live per %1$@ in Impostazioni.";
 "enable_lock" = "Apri %1$@, tocca Altro e attiva Telecomando schermo bloccato.";
 "end_voice" = "Termina ricerca vocale";
-"ends_at" = "Fine verso le %1$@";
 "enter_key" = "Premi Invio";
 "expired" = "Timeout comando";
 "failed" = "Invio non riuscito";
@@ -224,7 +222,6 @@
 "still_available" = "Puoi comunque usare il telecomando. Riprova dopo essere tornato alla riproduzione di YouTube.";
 "subtitle_failed" = "Nessuna conferma dalla TV. Questo video potrebbe non avere sottotitoli in quella lingua.";
 "swipe" = "Scorri";
-"swipe_confirm" = "Scorri per navigare, tocca per selezionare";
 "swipe_volume" = "Scorri per regolare il volume";
 "switch_input" = "Cambia ingresso";
 "switch_netflix" = "Passa a Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Inserisci a mano";
 "camera_unavailable" = "Fotocamera non disponibile";
 "sony_connect_timeout" = "La TV non risponde. Se è in standby, tocca «%1$@».";
+"frequent_apps" = "App preferite";
+"directions" = "Frecce";
+"return_player" = "Al lettore";
+"ruler_hint" = "Scorri per regolare il tempo";
+"release_seek" = "Rilascia per saltare o torna indietro per annullare";
+"return_time" = "Torna a %1$@";

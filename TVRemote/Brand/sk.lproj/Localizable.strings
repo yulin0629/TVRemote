@@ -50,13 +50,11 @@
 "discovery_failed" = "Vyhľadávanie zlyhalo. V Nastaveniach povoľte prístup k lokálnej sieti a skúste znova.";
 "done" = "Hotovo";
 "down" = "Dole";
-"drag_back" = "Zrušte potiahnutím späť";
 "duplicate_video" = "Toto video sa už prehráva alebo je vo fronte.";
 "enable" = "Povoliť";
 "enable_live" = "V Nastaveniach povoľte Live Activities pre %1$@.";
 "enable_lock" = "Otvorte %1$@, klepnite na Viac a zapnite Ovládač na zamknutej obrazovke.";
 "end_voice" = "Ukončiť hlasové vyhľadávanie";
-"ends_at" = "Koniec okolo %1$@";
 "enter_key" = "Stlačiť Enter";
 "expired" = "Vypršal čas príkazu";
 "failed" = "Nepodarilo sa odoslať";
@@ -224,7 +222,6 @@
 "still_available" = "Diaľkové ovládanie môžete stále používať. Skúste znova po návrate do prehrávania YouTube.";
 "subtitle_failed" = "Od TV neprišlo potvrdenie. Toto video možno nemá titulky v tomto jazyku.";
 "swipe" = "Potiahnuť";
-"swipe_confirm" = "Potiahnutím sa presúvate, klepnutím vyberáte";
 "swipe_volume" = "Potiahnutím upravte hlasitosť";
 "switch_input" = "Prepnúť vstup";
 "switch_netflix" = "Prepnúť na Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Zadať ručne";
 "camera_unavailable" = "Kamera nie je k dispozícii";
 "sony_connect_timeout" = "Televízor nereaguje. Ak je v pohotovostnom režime, klepnite na „%1$@“.";
+"frequent_apps" = "Obľúbené aplikácie";
+"directions" = "Šípky";
+"return_player" = "Prehrávač";
+"ruler_hint" = "Potiahnutím spresníte čas";
+"release_seek" = "Pustením preskočíte, potiahnutím späť zrušíte";
+"return_time" = "Späť na %1$@";

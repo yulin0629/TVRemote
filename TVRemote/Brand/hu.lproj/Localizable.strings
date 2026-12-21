@@ -50,13 +50,11 @@
 "discovery_failed" = "A keresés sikertelen. Engedélyezd a Helyi hálózat hozzáférést a Beállításokban, és próbáld újra.";
 "done" = "Kész";
 "down" = "Le";
-"drag_back" = "A megszakításhoz húzza vissza";
 "duplicate_video" = "Ez a videó már lejátszás alatt áll, vagy a sorban van.";
 "enable" = "Engedélyezés";
 "enable_live" = "Engedélyezd a Live Activities-t a(z) %1$@ számára a Beállításokban.";
 "enable_lock" = "Nyisd meg a(z) %1$@-t, koppints a Továbbiakra, és engedélyezd a Zárolási képernyő távirányítót.";
 "end_voice" = "Hangalapú keresés befejezése";
-"ends_at" = "Befejezés kb. %1$@";
 "enter_key" = "Enter lenyomása";
 "expired" = "Parancs időtúllépése";
 "failed" = "Nem sikerült elküldeni";
@@ -224,7 +222,6 @@
 "still_available" = "A távirányítót továbbra is használhatod. Próbáld újra, miután visszatértél a YouTube-lejátszáshoz.";
 "subtitle_failed" = "Nincs visszaigazolás a TV-től. Lehet, hogy ehhez a videóhoz nincs felirat ezen a nyelven.";
 "swipe" = "Húzás";
-"swipe_confirm" = "Legyintéssel navigálhat, koppintással választhat";
 "swipe_volume" = "Húzz a hangerő állításához";
 "switch_input" = "Bemenet váltása";
 "switch_netflix" = "Váltás Netflixre";
@@ -290,3 +287,9 @@
 "manual_code" = "Kézi bevitel";
 "camera_unavailable" = "A kamera nem érhető el";
 "sony_connect_timeout" = "A tévé nem válaszol. Ha készenléti állapotban van, koppints a „%1$@” gombra.";
+"frequent_apps" = "Kedvenc appok";
+"directions" = "Nyilak";
+"return_player" = "Lejátszó";
+"ruler_hint" = "Simítással pontosíthatja az időt";
+"release_seek" = "Ugráshoz engedje el, elvetéshez húzza vissza";
+"return_time" = "Vissza ide: %1$@";

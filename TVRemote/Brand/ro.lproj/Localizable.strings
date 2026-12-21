@@ -50,13 +50,11 @@
 "discovery_failed" = "Căutarea a eșuat. Permite accesul la rețeaua locală în Setări și încearcă din nou.";
 "done" = "Gata";
 "down" = "Jos";
-"drag_back" = "Trageți înapoi pentru a anula";
 "duplicate_video" = "Acest video se redă deja sau este în coadă.";
 "enable" = "Activează";
 "enable_live" = "Permite Live Activities pentru %1$@ în Setări.";
 "enable_lock" = "Deschide %1$@, atinge Mai multe și activează Telecomandă pe ecranul de blocare.";
 "end_voice" = "Încheie căutarea vocală";
-"ends_at" = "Se termină în jurul orei %1$@";
 "enter_key" = "Apasă Enter";
 "expired" = "Comandă expirată";
 "failed" = "Nu s-a putut trimite";
@@ -224,7 +222,6 @@
 "still_available" = "Poți folosi în continuare telecomanda. Încearcă din nou după ce revii la redarea YouTube.";
 "subtitle_failed" = "Fără confirmare de la TV. Este posibil ca acest video să nu aibă subtitrări în acea limbă.";
 "swipe" = "Glisează";
-"swipe_confirm" = "Glisați pentru a naviga, atingeți pentru a selecta";
 "swipe_volume" = "Glisează pentru a regla volumul";
 "switch_input" = "Schimbă intrarea";
 "switch_netflix" = "Treci la Netflix";
@@ -290,3 +287,9 @@
 "manual_code" = "Introdu manual";
 "camera_unavailable" = "Camera nu este disponibilă";
 "sony_connect_timeout" = "Televizorul nu răspunde. Dacă este în standby, atinge „%1$@”.";
+"frequent_apps" = "Aplicații preferate";
+"directions" = "Săgeți";
+"return_player" = "La player";
+"ruler_hint" = "Glisează pentru reglaj fin";
+"release_seek" = "Ridică degetul pentru salt sau trage înapoi pentru anulare";
+"return_time" = "Înapoi la %1$@";

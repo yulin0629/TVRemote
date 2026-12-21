@@ -50,13 +50,11 @@
 "discovery_failed" = "検索に失敗しました。設定でローカルネットワークへのアクセスを許可して、再試行してください。";
 "done" = "完了";
 "down" = "下";
-"drag_back" = "元の位置に戻してキャンセル";
 "duplicate_video" = "この動画はすでに再生中またはキューにあります。";
 "enable" = "有効にする";
 "enable_live" = "設定で %1$@ のLive Activitiesを許可してください。";
 "enable_lock" = "%1$@を開き、［その他］をタップして［ロック画面リモート］を有効にしてください。";
 "end_voice" = "音声検索を終了";
-"ends_at" = "%1$@ ごろに終了";
 "enter_key" = "Enterを押す";
 "expired" = "コマンドがタイムアウトしました";
 "failed" = "送信できませんでした";
@@ -224,7 +222,6 @@
 "still_available" = "リモコンは引き続き使えます。YouTube再生に戻ってから再試行してください。";
 "subtitle_failed" = "TVから確認がありません。この動画にはその言語の字幕がない場合があります。";
 "swipe" = "スワイプ";
-"swipe_confirm" = "スワイプで移動、タップで決定";
 "swipe_volume" = "スワイプで音量を調整";
 "switch_input" = "入力を切り替え";
 "switch_netflix" = "Netflixに切り替え";
@@ -290,3 +287,9 @@
 "manual_code" = "手動で入力";
 "camera_unavailable" = "カメラを使用できません";
 "sony_connect_timeout" = "テレビが応答しません。待機中の場合は「%1$@」をタップしてください。";
+"frequent_apps" = "よく使うアプリ";
+"directions" = "十字キー";
+"return_player" = "プレーヤーに戻る";
+"ruler_hint" = "左右にスワイプして微調整";
+"release_seek" = "離すと移動、元に戻すとキャンセル";
+"return_time" = "%1$@ に戻る";

@@ -50,13 +50,11 @@
 "discovery_failed" = "Arama başarısız. Ayarlar'da Yerel Ağ erişimine izin verin ve yeniden deneyin.";
 "done" = "Bitti";
 "down" = "Aşağı";
-"drag_back" = "İptal etmek için geri sürükleyin";
 "duplicate_video" = "Bu video zaten oynuyor veya sırada.";
 "enable" = "Etkinleştir";
 "enable_live" = "Ayarlar'da %1$@ için Canlı Etkinlikler'e izin verin.";
 "enable_lock" = "%1$@ uygulamasını açın, Diğer'e dokunun ve Kilidi Ekranı Uzaktan Kumanda'yı etkinleştirin.";
 "end_voice" = "Sesli aramayı bitir";
-"ends_at" = "Yaklaşık bitiş %1$@";
 "enter_key" = "Enter'a bas";
 "expired" = "Komut zaman aşımına uğradı";
 "failed" = "Gönderilemedi";
@@ -224,7 +222,6 @@
 "still_available" = "Yine de uzaktan kumandayı kullanabilirsiniz. YouTube oynatmaya döndükten sonra yeniden deneyin.";
 "subtitle_failed" = "TV'den onay yok. Bu videoda o dilde altyazı olmayabilir.";
 "swipe" = "Kaydır";
-"swipe_confirm" = "Gezinmek için kaydırın, seçmek için dokunun";
 "swipe_volume" = "Sesi ayarlamak için kaydırın";
 "switch_input" = "Girişi değiştir";
 "switch_netflix" = "Netflix'e geç";
@@ -290,3 +287,9 @@
 "manual_code" = "Elle gir";
 "camera_unavailable" = "Kamera kullanılamıyor";
 "sony_connect_timeout" = "TV yanıt vermedi. Bekleme modundaysa “%1$@” düğmesine dokunun.";
+"frequent_apps" = "Favori uygulamalar";
+"directions" = "Yön tuşları";
+"return_player" = "Oynatıcıya dön";
+"ruler_hint" = "İnce ayar için yana kaydırın";
+"release_seek" = "Atlamak için bırakın, iptal için geri sürükleyin";
+"return_time" = "%1$@ konumuna dön";

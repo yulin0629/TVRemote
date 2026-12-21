@@ -50,13 +50,11 @@
 "discovery_failed" = "Suche fehlgeschlagen. Erlaube in den Einstellungen den Zugriff auf das lokale Netzwerk und versuche es erneut.";
 "done" = "Fertig";
 "down" = "Runter";
-"drag_back" = "Zum Abbrechen zurückziehen";
 "duplicate_video" = "Dieses Video wird bereits abgespielt oder ist in der Warteschlange.";
 "enable" = "Aktivieren";
 "enable_live" = "Erlaube Live-Aktivitäten für %1$@ in den Einstellungen.";
 "enable_lock" = "Öffne %1$@, tippe auf Mehr und aktiviere Fernbedienung auf dem Sperrbildschirm.";
 "end_voice" = "Sprachsuche beenden";
-"ends_at" = "Endet gegen %1$@";
 "enter_key" = "Enter drücken";
 "expired" = "Befehl Zeitüberschreitung";
 "failed" = "Senden nicht möglich";
@@ -224,7 +222,6 @@
 "still_available" = "Du kannst die Fernbedienung weiterhin verwenden. Versuche es erneut, nachdem du zu YouTube-Wiedergabe zurückgekehrt bist.";
 "subtitle_failed" = "Keine Bestätigung vom TV. Dieses Video hat möglicherweise keine Untertitel in dieser Sprache.";
 "swipe" = "Wischen";
-"swipe_confirm" = "Wischen zum Navigieren, Tippen zum Auswählen";
 "swipe_volume" = "Zum Anpassen der Lautstärke wischen";
 "switch_input" = "Eingang wechseln";
 "switch_netflix" = "Zu Netflix wechseln";
@@ -290,3 +287,9 @@
 "manual_code" = "Manuell eingeben";
 "camera_unavailable" = "Kamera nicht verfügbar";
 "sony_connect_timeout" = "Der Fernseher antwortet nicht. Tippe im Standby-Modus auf „%1$@“.";
+"frequent_apps" = "Häufige Apps";
+"directions" = "Steuerkreuz";
+"return_player" = "Zum Player";
+"ruler_hint" = "Zum Feinjustieren wischen";
+"release_seek" = "Loslassen zum Springen, zurückziehen zum Abbrechen";
+"return_time" = "Zurück zu %1$@";

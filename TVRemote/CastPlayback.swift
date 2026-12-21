@@ -22,6 +22,11 @@ enum CastWire {
 }
 
 struct CastPosition: Equatable {
+    // A receiver can reuse a session for the next queue item. Keep a local
+    // identity across incremental updates, never across a detached stream.
+    let trackID: UUID
+    private let contentID: String?
+    private let itemID: Int?
     let transport: String
     let session: Int
     let duration: Double
@@ -36,16 +41,31 @@ struct CastPosition: Equatable {
               let seconds = status["currentTime"] as? Double, seconds.isFinite, seconds >= 0,
               let flags = status["supportedMediaCommands"] as? Int, flags & 2 != 0,
               status["breakStatus"] == nil else { return nil }
+        let prior = previous.flatMap { $0.transport == transport && $0.session == id ? $0 : nil }
+        let item = status["currentItemId"] as? Int ?? prior?.itemID
         let length: Double?
+        let content: String?
         if let media = status["media"] as? [String: Any] {
             guard media["streamType"] as? String == "BUFFERED" else { return nil }
             length = media["duration"] as? Double
+            let mediaID = media["contentId"] as? String
+            let title = (media["metadata"] as? [String: Any])?["title"] as? String
+            content = mediaID ?? title.map { "title:" + String($0.prefix(180)) }
+                ?? (item == prior?.itemID ? prior?.contentID : nil)
         } else {
             // Incremental status updates can omit unchanged media metadata.
-            guard previous?.transport == transport, previous?.session == id else { return nil }
-            length = previous?.duration
+            guard let prior, item == prior.itemID else { return nil }
+            length = prior.duration
+            content = prior.contentID
         }
         guard let length, length.isFinite, length > 0, length <= 31_536_000, seconds <= length else { return nil }
+        if let prior, length == prior.duration, item == prior.itemID, content == prior.contentID {
+            trackID = prior.trackID
+        } else {
+            trackID = UUID()
+        }
+        itemID = item
+        contentID = content
         self.transport = transport
         self.session = id
         self.duration = length
@@ -79,8 +99,16 @@ final class CastPlayback {
     private var foreground: String?
     private var transport: String?
     private var request = 0
-    private(set) var seekTarget: Double?
-    private var pendingSeek: Int?
+    private struct Seek {
+        let request: Int
+        let target: Double
+        let tolerance: Double
+        let origin: Double?
+    }
+    private enum SeekOutcome { case cancelled, confirmed, failed }
+    private var pendingSeek: Seek?
+    var seekTarget: Double? { pendingSeek?.target }
+    private(set) var undoTime: Double?
     @ObservationIgnored private var confirmation: Task<Void, Never>?
     private var lastStatus = ContinuousClock.now
     private var lastReceiver = ContinuousClock.now
@@ -185,16 +213,19 @@ final class CastPlayback {
         }
     }
 
-    func seek(_ seconds: Double, from snapshot: CastPosition) {
-        guard let position, position.transport == snapshot.transport, position.session == snapshot.session,
-              position.duration == snapshot.duration,
+    func seek(_ seconds: Double, from snapshot: CastPosition, returningTo origin: Double? = nil) {
+        guard let position, position.trackID == snapshot.trackID,
               seconds.isFinite, lastStatus.duration(to: .now) < .seconds(9) else { return }
+        let target = max(0, min(position.duration, seconds))
+        // A stale position must not confirm a one-second nudge. For a second
+        // drag before the reply, only offer to return to a known position.
+        let start = pendingSeek?.origin ?? origin ?? position.current
+        let tolerance = min(2, abs(target - start) / 2)
+        let resume = origin == nil ? nil : (pendingSeek?.origin ?? origin)
         request += 1
         finishSeek()
         onDiagnostic?(.seek)
-        pendingSeek = request
-        let target = max(0, min(position.duration, seconds))
-        seekTarget = target
+        pendingSeek = Seek(request: request, target: target, tolerance: tolerance, origin: resume)
         send(CastWire.media, to: position.transport, [
             "type": "SEEK", "requestId": request, "mediaSessionId": position.session,
             "currentTime": target,
@@ -203,20 +234,20 @@ final class CastPlayback {
         confirmation = Task { [weak self, request] in
             for delay in [250, 550, 1000, 1500] {
                 do { try await Task.sleep(for: .milliseconds(delay)) } catch { return }
-                guard let self, self.pendingSeek == request else { return }
+                guard let self, self.pendingSeek?.request == request else { return }
                 self.fetchMedia(position.transport)
             }
-            if self?.pendingSeek == request { self?.finishSeek(failed: true) }
+            if self?.pendingSeek?.request == request { self?.finishSeek(.failed) }
         }
     }
 
-    private func finishSeek(failed: Bool = false) {
+    private func finishSeek(_ outcome: SeekOutcome = .cancelled) {
         confirmation?.cancel()
         confirmation = nil
+        undoTime = outcome == .confirmed ? pendingSeek?.origin : nil
         pendingSeek = nil
-        seekTarget = nil
-        if failed { onDiagnostic?(.seekFailed) }
-        seekFailed = failed
+        if outcome == .failed { onDiagnostic?(.seekFailed) }
+        seekFailed = outcome == .failed
     }
 
     private func attach(_ destination: String) {
@@ -328,15 +359,15 @@ final class CastPlayback {
                 titleSession = session
             }
             let next = entries?.first.flatMap { CastPosition($0, transport: source, previous: position) }
-            if position?.session != next?.session {
+            if position?.trackID != next?.trackID {
                 finishSeek()
-            } else if let next, let seekTarget, abs(next.seconds - seekTarget) <= 2 {
-                finishSeek()
+            } else if let next, let seek = pendingSeek, abs(next.seconds - seek.target) <= seek.tolerance {
+                finishSeek(.confirmed)
             }
             position = next
         case (CastWire.media, _) where source == transport:
-            if let id = body["requestId"] as? Int, id == pendingSeek, type.hasPrefix("INVALID") || type == "ERROR" {
-                finishSeek(failed: true)
+            if let id = body["requestId"] as? Int, id == pendingSeek?.request, type.hasPrefix("INVALID") || type == "ERROR" {
+                finishSeek(.failed)
                 fetchMedia(source)
             }
         default: break

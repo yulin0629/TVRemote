@@ -73,7 +73,7 @@ struct RemoteView: View {
     private var canLaunch: Bool { usable && remote.control.features.contains(.links) }
     private var netflix: Bool { remote.control.appPackage == "com.netflix.ninja" }
     private var presenting: Bool { devices || keyboard || youtubeSheet != nil || report != nil || panel != nil }
-    private var editingTime: Bool { adjustment?.isTime == true }
+    private var editingTime: Bool { adjustment == .time }
     private var playbackTint: Color {
         guard !classic && hasPlayer else { return accent }
         return dark ? Color(red: 1, green: 0.815, blue: 0.635) : Color(red: 0.63, green: 0.28, blue: 0.11)
@@ -105,7 +105,7 @@ struct RemoteView: View {
             .accessibilityHidden(presenting)
             .allowsHitTesting(!presenting)
         }
-        .background(layout.background(dark: dark, playing: hasPlayer).ignoresSafeArea())
+        .background(layout.background(dark: dark, playing: hasPlayer && !navigating).ignoresSafeArea())
         .foregroundStyle(ink)
         .buttonStyle(RemotePress())
         .sensoryFeedback(.impact(weight: .light), trigger: feedback)
@@ -122,6 +122,10 @@ struct RemoteView: View {
             action?()
         }) { sheet in
             options(sheet)
+        }
+        .onChange(of: remote.playback.position?.trackID) {
+            navigating = false
+            if editingTime { adjustment = nil }
         }
         .onChange(of: layout) {
             adjustment = nil
@@ -363,55 +367,25 @@ struct RemoteView: View {
 
     private func workspace(_ m: RemoteMetrics) -> some View {
         GeometryReader { g in
-            let size = min(m.pad, g.size.width, g.size.height)
-            let media = !classic && hasPlayer
-            let hasTrack = media && remote.playback.position != nil
-            let h = g.size.height
-            let drop = hasTrack ? min(83, h * 0.39) : 0
-            let area = max(1, h - drop)
-            let overlayPad = min(size, area * 0.92)
-            let padSize = media ? overlayPad : size
-            let active = media && !navigating
+            let track = !classic && hasPlayer ? remote.playback.position : nil
             ZStack {
-                if media {
-                    PlaybackScene(playback: remote.playback, accent: playbackTint, adjustment: $adjustment,
-                                  navigating: navigating, remote: remote)
-                        .opacity(adjustment == nil || editingTime ? 1 : 0)
-                        .allowsHitTesting(usable && !presenting && (adjustment == nil || editingTime))
-                }
-                DirectionPad(size: padSize, face: face, accent: playbackTint,
-                             remote: remote, press: press, dynamic: !classic, media: media,
-                             navigating: $navigating)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .disabled(!usable || adjustment != nil || presenting)
-                    .opacity(adjustment == nil ? usable ? 1 : 0.42 : 0)
-                    .position(x: g.size.width / 2, y: area / 2)
-                    .id(remote.selected?.id)
-                if active && usable && adjustment == nil && remote.playback.playing == false,
-                   let lounge = remote.playback.youtube {
-                    Group {
-                        if youtubeInline {
-                            YouTubeActions(lounge: lounge, face: face, tint: playbackTint) { youtubeSheet = lounge }
-                        } else {
-                            Button { youtubeHelp = true } label: {
-                                Label("youtube_settings", systemImage: "play.rectangle.fill")
-                                    .font(.subheadline.weight(.semibold)).lineLimit(1).padding(.horizontal, 15)
-                                    .frame(minHeight: 44).background(face, in: Capsule())
-                            }.accessibilityIdentifier("youtube-settings")
-                        }
+                Group {
+                    if let track, !navigating {
+                        PlaybackScene(remote: remote, position: track, accent: playbackTint,
+                                      adjustment: $adjustment, controls: { youtubeControls },
+                                      directions: { switchPlayer() })
+                            .disabled(!usable || presenting)
+                            .id(track.trackID)
+                    } else {
+                        navigation(m, size: g.size, track: track)
                     }
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, drop + 4)
-                } else if !classic && !media && usable && h - size > 52 && adjustment == nil {
-                    Label("swipe_confirm", systemImage: "hand.draw").font(.subheadline).foregroundStyle(ink.opacity(0.75))
-                        .lineLimit(1).minimumScaleFactor(0.72)
-                        .frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 5)
-                        .allowsHitTesting(false)
                 }
-                if let adjustment {
-                    AdjustmentDisplay(adjustment: adjustment, accent: editingTime ? playbackTint : accent)
-                        .padding(.bottom, editingTime ? drop : 0)
+                .frame(width: g.size.width, height: g.size.height)
+                .opacity(adjustment == nil || editingTime ? 1 : 0)
+                .allowsHitTesting(adjustment == nil || editingTime)
+                .accessibilityHidden(adjustment != nil && !editingTime)
+                if case let .volume(level, maximum) = adjustment {
+                    VolumeReadout(level: level, maximum: maximum, accent: accent)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
                 if let notice, adjustment == nil {
@@ -422,9 +396,79 @@ struct RemoteView: View {
                         .allowsHitTesting(false)
                 }
             }
-            .frame(width: g.size.width, height: h)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func navigation(_ m: RemoteMetrics, size: CGSize, track: CastPosition?) -> some View {
+        let player = track != nil
+        let compact = size.height < 325
+        let shortcuts = !classic && canLaunch && !hasPlayer && !netflix && !compact
+        let controls = !classic && hasPlayer && !player && remote.playback.youtube != nil && !compact
+        let heading = player && !compact && remote.playback.title != nil
+        let top: CGFloat = shortcuts ? (size.height >= 430 ? 105 : 64) : controls ? 72 : heading ? 44 : 0
+        let footer: CGFloat = player ? 54 : 0
+        let available = max(1, size.height - top - footer)
+        let diameter = min(m.pad, size.width, available)
+        return VStack(spacing: 0) {
+            if shortcuts {
+                VStack(alignment: .leading, spacing: 10) {
+                    if top > 70 {
+                        Text("frequent_apps").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 10) {
+                        shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
+                        shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
+                    }.frame(height: min(59, top - 10))
+                }.frame(height: top)
+            } else if controls {
+                youtubeControls.frame(height: top)
+            } else if heading, let title = remote.playback.title {
+                Text(verbatim: title).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading).frame(height: top)
+            }
+            DirectionPad(size: diameter, face: face, accent: accent, remote: remote,
+                         press: press, dynamic: !classic)
+                .environment(\.layoutDirection, .leftToRight)
+                .disabled(!usable || adjustment != nil || presenting)
+                .opacity(usable ? 1 : 0.42)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shortcuts ? .bottom : .center)
+                .id(remote.selected?.id)
+            if player {
+                switchPlayer().frame(width: min(116, size.width * 0.43))
+                    .frame(maxWidth: .infinity, minHeight: footer, alignment: .trailing)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func switchPlayer() -> some View {
+        Button {
+            remote.stopDrift()
+            remote.endHold()
+            navigating.toggle()
+        } label: {
+            Label(navigating ? "return_player" : "directions", systemImage: navigating ? "play.rectangle" : "dpad")
+                .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                .padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(playbackTint).background(playbackTint.opacity(0.11), in: Capsule())
+        }
+        .accessibilityIdentifier(navigating ? "show-player" : "show-directions")
+        .disabled(!usable || adjustment != nil)
+    }
+
+    @ViewBuilder private var youtubeControls: some View {
+        if let lounge = remote.playback.youtube {
+            if youtubeInline {
+                YouTubeActions(lounge: lounge, face: face, tint: playbackTint) { youtubeSheet = lounge }
+            } else {
+                Button { youtubeHelp = true } label: {
+                    Label("youtube_settings", systemImage: "play.rectangle.fill")
+                        .font(.subheadline.weight(.semibold)).lineLimit(1).padding(.horizontal, 15)
+                        .frame(minHeight: 44).background(face, in: Capsule())
+                }.accessibilityIdentifier("youtube-settings")
+            }
+        }
     }
 
     @ViewBuilder
@@ -455,7 +499,7 @@ struct RemoteView: View {
                         .disabled(!usable || (!canLaunch && remote.youtube == nil))
                     moreButton(label: false)
                 }.frame(height: m.row)
-                    .opacity(adjustment == nil ? 1 : 0.16)
+                    .opacity(adjustment == nil || editingTime ? 1 : 0.16)
                     .allowsHitTesting(adjustment == nil)
             }
             // A partial Kids sheet exposes the underlying controls to UIAccessibility.
@@ -468,7 +512,7 @@ struct RemoteView: View {
                     .frame(height: m.row)
                     .environment(\.layoutDirection, .leftToRight)
                     .disabled(!usable || !remote.control.features.contains(.volume) || editingTime || presenting)
-                    .opacity(editingTime ? 0.14 : usable && remote.control.features.contains(.volume) ? 1 : 0.45)
+                    .opacity(usable && remote.control.features.contains(.volume) ? 1 : 0.45)
                     .id(remote.selected?.id)
             }
             if classic {

@@ -12,7 +12,9 @@
 
 支援 Android TV Remote Service v2 的 Google TV／Android TV，以及支援加密網路遙控與授權的三星 Tizen 電視。Apple 裝置需要 iOS 或 iPadOS 17 以上，手錶需要 watchOS 10 以上及配對的 iPhone。Android 手機和平板需要 Android 9 以上。
 
-**切換介面**　iPhone 和 iPad 第 37 版起，點「更多（⋯）→ 遙控器介面」選擇「經典」或「動態」。經典版按鍵位置固定。動態版要等所連電視回報 Cast 播放狀態才會切換。透過 HDMI 播放的 Apple TV 盒子是另一部裝置，單獨連上電視無法取得盒子的播放進度。切到播放畫面後可滑動中央操作電視、輕點確認，用下方播放鍵暫停。拖曳進度條時往上移可以細調，拖回原位取消。兩種介面都用手指左右滑動下方的音量桿。
+**切換介面**　iPhone 和 iPad 第 37 版起，點「更多（⋯）→ 遙控器介面」選擇「經典」或「動態」。經典版按鍵位置固定。兩種介面都能左右滑動底部的音量桿。
+
+**動態版怎麼調進度？**　第 42 版起，選片時用圓盤。電視回報可跳轉的影片後，在中央時間尺左右滑動微調秒數，或拖曳下方進度條大幅跳轉。滑回原位取消，放開才跳轉。收到電視確認後可點「回到」復原。需要 OK 時，點「方向鍵」切換成圓盤，點「回播放器」切回。
 
 **語言**　iOS 第 36 版與 Android 第 6 版起，介面會跟隨裝置的偏好語言。舊版介面可能只顯示繁體中文。送出前可預覽的技術紀錄維持繁體中文，方便開發者核對。
 
@@ -25,7 +27,7 @@
 | 方向鍵有效，音量沒反應 | 請用 App 裡的加減鍵。iPhone 側鍵控制手機音量。Chromecast 可檢查「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，改為控制串流裝置本身也會影響實體遙控器。外接音響可能仍要用原廠遙控器。 |
 | 關機後無法開機 | 待機時電視必須還能接收網路指令。三星需支援並開啟網路喚醒。Sony BRAVIA 請在電視的網路或 BRAVIA 設定中開啟「遠端啟動」，並在電視開機時用第 38 版以上的 iPhone 或 iPad 連線一次。第 41 版起，在「選擇電視」點 Sony 旁的「開機」。即使顯示「已配對」或「目前未搜尋到」也可嘗試。點名稱只會連線。第 40 版起，部分舊款 BRAVIA 會先重連確認狀態，請按一次並等待回報。若找不到可用網路位址、路由器不再轉送或待機時停用網路，仍需用機身按鍵或原廠遙控器。外接串流裝置可能需要 HDMI-CEC。手機無法發射紅外線。 |
 | 手錶在手機鎖定後不能用 | 更新 iPhone 和手錶到相同版本。先在手機連上電視，再選「⋯ → 手錶背景遙控 → 啟用」。手機要保持開機、能連到手錶和電視，重開機後先解鎖一次。切換或中斷電視會取消授權。 |
-| 找不到字幕或時間軸 | iPhone、iPad 請切到「動態」。只有播放器回報可跳轉的內容才會出現時間軸。字幕與倍速請看「更多 → YouTube 設定」。YouTube Kids 和 Netflix 的進階控制有限。 |
+| 找不到字幕或時間軸 | iPhone、iPad 請切到「動態」。電視必須回報可跳轉的影片。只連到電視無法取得 HDMI 外接 Apple TV 的進度。YouTube 提供進階控制時，在「YouTube 設定」選「直接顯示」即可在播放畫面調整字幕和倍速。YouTube Kids 和 Netflix 的控制有限。 |
 
 ## 回報與刪除資料
 
@@ -39,7 +41,9 @@ For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yic
 
 **Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap **Select TV** at the top left. On supported iPhones and iPads from build 38, tap **Scan Pairing Code** and point the camera at all six characters on the Google TV screen to pair automatically. You can also enter the code manually. On Samsung, approve the “TVRemote” request you just initiated. Wait for a green dot and **Connected**. Tap an arrow to move once, swipe the pad to browse or tap OK to select.
 
-**Remote layout.** On iPhone and iPad from build 37, tap **More (⋯) → Remote layout**. Classic keeps buttons in place. Dynamic switches when the connected TV reports a Cast playback state and shows a timeline for seekable content. Connecting to the TV alone does not provide playback data from a separate Apple TV connected over HDMI. Swipe in the middle to navigate and tap to select. Use the separate playback button to pause. While dragging the timeline, slide up for precision or drag back to the starting position to cancel. Swipe the bottom bar to adjust TV volume in either layout.
+**Remote layout.** On iPhone and iPad from build 37, tap **More (⋯) → Remote layout**. Classic keeps buttons in place. Swipe the bottom bar to adjust TV volume in either layout.
+
+**Seeking in Dynamic.** From build 42, browse with the pad. When the TV reports a seekable video, swipe the ruler to adjust by seconds or drag the lower progress bar for larger jumps. Slide back to cancel. Release to seek. Once the TV confirms, you can return to your previous position. Tap **D-pad** for arrows and OK, then **Back to player** for the ruler.
 
 **Language.** Starting with iOS build 36 and Android build 6, the app follows your language preferences. In older builds, look for 選擇電視 (Select TV) and 已連線 (Connected). The diagnostic preview shows the exact technical report in Traditional Chinese.
 
@@ -48,5 +52,5 @@ For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yic
 - **TV missing** — Turn on the TV and check local network access. Use the help row at the bottom of the TV picker to enter the TV’s local IP address. Guest networks and hotspots can isolate devices.
 - **Volume or power** — Use the controls inside the app. iPhone side buttons adjust the phone. Chromecast volume settings, HDMI-CEC, network wake and external speakers affect which commands work. On a Sony BRAVIA, enable Remote Start in the TV’s network or BRAVIA settings and connect once while the TV is on using iOS build 38 or later. In build 41 or later, open Select TV and tap Power On beside the saved Sony, even if it still appears in discovery. Tapping the name only connects. In build 40 or later, the app reconnects to check power on some older BRAVIA models. Tap once and wait for confirmation. Network wake depends on address availability, router behavior and standby settings. The phone cannot send infrared signals.
 - **Apple Watch** — Keep both apps updated. Connect on iPhone, then choose **⋯ → Watch Background Control → Enable** for control while the phone is locked. Keep the phone powered on and reachable. Unlock it once after restarting. Switching TVs or disconnecting cancels the grant.
-- **Playback** — Seeking, subtitles and speed controls depend on the TV and player. Some apps only accept basic keys.
+- **Playback** — The TV must report a seekable video. Connecting to the TV alone cannot retrieve playback data from an Apple TV box connected over HDMI. YouTube captions and speed depend on the player.
 - **Privacy and diagnostics** — To remove a pairing, open the TV picker, tap ⋯ beside the TV and choose **Forget This TV**. Use **⋯ → Report a Problem** within a minute of a problem to preview an optional report. Reports expire after 14 days. Email the report number privately for earlier deletion. See our [privacy policy](privacy.md#privacy-policy).
