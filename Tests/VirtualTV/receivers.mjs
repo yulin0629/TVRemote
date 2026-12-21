@@ -364,6 +364,10 @@ const journal = http.createServer((req, res) => {
     googleOn = false
     if (bravia) wakeScenario = 'lost-datagram'
     control.close(() => res.end('sleep'))
+  } else if (bravia && req.method === 'POST' && req.url === '/pin/manual-on') {
+    googleOn = true
+    wakeScenario = ''
+    control.listen(6466, '127.0.0.1', () => res.end('manual-on'))
   } else if (req.method === 'POST' && req.url === '/pin/other') {
     control.setSecureContext({key: readFileSync('other.key'), cert: readFileSync('other.pem')})
     res.end('other')

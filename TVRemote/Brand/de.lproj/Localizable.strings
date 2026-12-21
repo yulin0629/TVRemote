@@ -290,4 +290,3 @@
 "manual_code" = "Manuell eingeben";
 "camera_unavailable" = "Kamera nicht verfügbar";
 "sony_connect_timeout" = "Der Fernseher antwortet nicht. Tippe im Standby-Modus auf „%1$@“.";
-"sony_wake_help" = "Aktiviere den Fernstart in den Netzwerkeinstellungen des Fernsehers. Verbinde dich einmal bei eingeschaltetem Gerät und versuche es erneut.";

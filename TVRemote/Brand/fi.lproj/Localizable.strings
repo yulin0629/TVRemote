@@ -290,4 +290,3 @@
 "manual_code" = "Syötä käsin";
 "camera_unavailable" = "Kamera ei ole käytettävissä";
 "sony_connect_timeout" = "Televisio ei vastaa. Jos se on valmiustilassa, napauta ”%1$@”.";
-"sony_wake_help" = "Ota etäkäynnistys käyttöön television verkkoasetuksista. Yhdistä kerran television ollessa päällä ja yritä uudelleen.";

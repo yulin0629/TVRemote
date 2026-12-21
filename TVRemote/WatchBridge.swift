@@ -138,7 +138,7 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
         if remote.online || remote.standby {
             remote.send(key, fromWatch: request)
             if [.play, .pause, .playPause].contains(key) { remote.playback.refreshAfterKey() }
-            if [.louder, .quieter, .mute].contains(key) {
+            if key.isVolume {
                 // Return only actual TV feedback. A write alone does not prove playback changed.
                 for _ in 0..<8 {
                     try? await Task.sleep(for: .milliseconds(45))

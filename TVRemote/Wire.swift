@@ -148,6 +148,7 @@ enum TVKey: Int {
     enum Action: Int { case longStart = 1, longEnd = 2, tap = 3 }
 
     var isPower: Bool { self == .power || self == .wake }
+    var isVolume: Bool { self == .louder || self == .quieter || self == .mute }
     var packet: Data { packet(.tap) }
 
     func packet(_ action: Action) -> Data {

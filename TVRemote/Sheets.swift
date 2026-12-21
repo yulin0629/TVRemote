@@ -56,7 +56,7 @@ struct DeviceSheet: View {
             }
         }
         .alert("pair_again_question", isPresented: presented($renewing), presenting: renewing) { tv in
-            Button("pair_again") { remote.connect(tv, pairAgain: true) }
+            Button("pair_again") { remote.connect(tv, .pairAgain) }
             Button("cancel", role: .cancel) {}
         } message: { tv in
             Text(String(format: String(localized: "repairing"), remote.library.name(tv)))
@@ -211,12 +211,8 @@ struct DeviceSheet: View {
                 }.padding(.vertical, 10).frame(minHeight: 80).contentShape(Rectangle())
             }.accessibilityIdentifier("tv-\(tv.name)")
             // Bonjour can still list a sleeping TV whose control socket has stopped responding.
-            if remote.canWakeFromPicker(choice) {
-                Button {
-                    guard remote.canWakeFromPicker(choice) else { return }
-                    if connected { remote.send(.wake) }
-                    else { remote.wakeSaved(tv) }
-                } label: {
+            if remote.wakeTarget(tv) != nil {
+                Button { remote.wake(tv) } label: {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 5) {
                             Image(systemName: "power")

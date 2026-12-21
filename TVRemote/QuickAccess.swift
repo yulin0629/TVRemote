@@ -113,7 +113,7 @@ enum QuickAccess {
             try await connection.connect()
             guard active(grant.token) != nil, try self.grant()?.token == grant.token,
                   grant.expiry > Date() else { throw CancellationError() }
-            try await connection.send(command.packet, requiring: key == .playback ? .keys : .volume)
+            try await connection.send(command.packet, requiring: command.isVolume ? .volume : .keys)
             if activity.content.state.failure {
                 await activity.update(ActivityContent(state: .init(), staleDate: grant.expiry))
             }

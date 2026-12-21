@@ -290,4 +290,3 @@
 "manual_code" = "Enter Manually";
 "camera_unavailable" = "Camera Unavailable";
 "sony_connect_timeout" = "The TV didn’t respond. If it’s in standby, tap “%1$@”.";
-"sony_wake_help" = "Enable Remote Start in your TV’s network settings. Connect once with the TV on, then try again.";

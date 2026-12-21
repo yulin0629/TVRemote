@@ -110,8 +110,8 @@ final class Routing: XCTestCase {
         item("tv-" + name).tap()
     }
 
-    @MainActor private func pairGoogle() async throws {
-        select("Google Test")
+    @MainActor private func pairGoogle(_ name: String = "Google Test") async throws {
+        select(name)
         let input = item("code")
         let code = String(decoding: try await read("challenge"), as: UTF8.self)
         XCTAssertEqual(code.count, 6)
@@ -119,7 +119,7 @@ final class Routing: XCTestCase {
         input.typeText(code)
         item("確認配對").tap()
         XCTAssertTrue(input.waitForNonExistence(timeout: 8))
-        await ready("Google Test")
+        await ready(name)
     }
 
     @MainActor private func checkGoogleVolume(_ keys: inout [String], challenges: Int, controls: Int) async throws {
@@ -277,6 +277,45 @@ final class Routing: XCTestCase {
         item("tv-wake-Google Test").tap()
         await ready()
         try await check(1, 4, keys: keys + [toggle, "Sony wake", toggle])
+    }
+
+    @MainActor func testBraviaLegacyPairing() async throws {
+        continueAfterFailure = false
+        // The original pairing had no usable wake adapter.
+        app.launchArguments += ["-LabBravia", "-LabIPv4Only"]
+        app.launch()
+        try await pairGoogle("KD-Test")
+        app.terminate()
+        try await pin("sleep")
+        app.launchArguments.append("-LabAsleep")
+        app.launch()
+        item("devices").tap()
+        XCTAssertTrue(item("tv-KD-Test").label.contains("目前未搜尋到"))
+        item("tv-wake-KD-Test").tap()
+        let prompt = NSPredicate(format: "label CONTAINS '電視電源鍵' AND label CONTAINS '重連'")
+        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 20))
+        try await check(1, 1)
+
+        // Follow the recovery prompt while Bonjour is still unavailable.
+        try await pin("manual-on")
+        item("關閉").tap()
+        item("重連").tap()
+        await ready("KD-Test")
+        try await check(1, 2)
+
+        // The next authenticated session with complete discovery can learn the adapter.
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-LabIPv4Only" || $0 == "-LabAsleep" }
+        app.launch()
+        await ready("KD-Test")
+        try await check(1, 3)
+        app.terminate()
+        try await pin("sleep")
+        app.launchArguments.append("-LabAsleep")
+        app.launch()
+        item("wake-saved").tap()
+        await ready("KD-Test")
+        try await check(1, 4, keys: ["Sony wake", "Sony wake", "Google 26 3"])
     }
 
     @MainActor func testBraviaPower() async throws {

@@ -290,4 +290,3 @@
 "manual_code" = "Nhập thủ công";
 "camera_unavailable" = "Không thể dùng camera";
 "sony_connect_timeout" = "TV không phản hồi. Nếu TV đang ở chế độ chờ, hãy chạm vào “%1$@”.";
-"sony_wake_help" = "Bật khởi động từ xa trong cài đặt mạng của TV. Kết nối một lần khi TV đang bật rồi thử lại.";

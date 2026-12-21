@@ -290,4 +290,3 @@
 "manual_code" = "Zadať ručne";
 "camera_unavailable" = "Kamera nie je k dispozícii";
 "sony_connect_timeout" = "Televízor nereaguje. Ak je v pohotovostnom režime, klepnite na „%1$@“.";
-"sony_wake_help" = "V sieťových nastaveniach televízora zapnite vzdialené spustenie. Pripojte sa raz k zapnutému televízoru a skúste to znova.";

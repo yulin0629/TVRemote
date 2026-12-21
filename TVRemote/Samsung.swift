@@ -204,7 +204,7 @@ final class SamsungRemote {
         return device
     }
 
-    func start(_ tv: Television, renew: Bool, savedOnly: Bool, watchGrant: SamsungGrant? = nil) {
+    func start(_ tv: Television, _ intent: ConnectionIntent, watchGrant: SamsungGrant? = nil) {
         reader = Task { [weak self] in
             do {
                 let device = try await Self.identify(host: tv.host)
@@ -217,9 +217,9 @@ final class SamsungRemote {
                     }
                     grant = watchGrant
                 } else {
-                    grant = renew ? nil : try SamsungGrant.load(for: device)
+                    grant = intent == .pairAgain ? nil : try SamsungGrant.load(for: device)
                 }
-                guard grant != nil || !savedOnly else { throw CommandError(String(localized: "samsung_select")) }
+                guard grant != nil || !intent.savedOnly else { throw CommandError(String(localized: "samsung_select")) }
                 self?.device = device
                 if let grant, device.powerOn == false {
                     self?.standby?(device, grant)
@@ -284,7 +284,7 @@ final class SamsungRemote {
     func connectWatch(_ tv: Television, grant: SamsungGrant) async throws {
         failure = { [weak self] _ in self?.watchFailed = true }
         standby = { [weak self] _, _ in self?.watchFailed = true }
-        start(tv, renew: false, savedOnly: true, watchGrant: grant)
+        start(tv, .reconnect, watchGrant: grant)
         let deadline = ContinuousClock.now + .seconds(4)
         while !watchReady {
             guard !watchFailed, ContinuousClock.now < deadline else { throw CommandError(String(localized: "samsung_connect")) }
@@ -298,7 +298,7 @@ final class SamsungRemote {
         guard key != .power || device?.powerOn == true else { throw RemoteError.unsupported }
         try await socket.send(.string(message))
         var result = ControlSession.samsung(powerOn: key == .power ? nil : device?.powerOn)
-        if [.louder, .quieter, .mute].contains(key) {
+        if key.isVolume {
             try? await Task.sleep(for: .milliseconds(140))
             if maximum == nil { maximum = await status.volumeMaximum() }
             let sample = await status.audio(maximum: maximum)
@@ -314,11 +314,8 @@ final class SamsungRemote {
                 guard let self, self.socket != nil else { return }
                 self.sent?(key, error == nil)
                 if error != nil { self.failure?(String(localized: "send_retry")); return }
-                switch key {
-                case .louder, .quieter, .mute: self.watchAudio(afterKey: true)
-                case .home, .input, .back: self.watchYouTube(afterKey: true)
-                default: break
-                }
+                if key.isVolume { self.watchAudio(afterKey: true) }
+                else if key == .home || key == .input || key == .back { self.watchYouTube(afterKey: true) }
             }
         }
     }

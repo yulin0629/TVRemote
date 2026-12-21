@@ -98,7 +98,7 @@ final class WatchLink {
                 guard valid(), let google else { throw CancellationError() }
                 if let key {
                     try await google.sendWatchKey(key)
-                    if [.louder, .quieter, .mute, .power, .wake].contains(key) {
+                    if key.isPower || key.isVolume {
                         try? await Task.sleep(for: .milliseconds(140))
                     }
                 }

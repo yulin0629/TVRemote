@@ -290,4 +290,3 @@
 "manual_code" = "Ange manuellt";
 "camera_unavailable" = "Kameran är inte tillgänglig";
 "sony_connect_timeout" = "TV:n svarar inte. Tryck på ”%1$@” om den är i standbyläge.";
-"sony_wake_help" = "Aktivera fjärrstart i tv:ns nätverksinställningar. Anslut en gång med tv:n på och försök igen.";

@@ -290,4 +290,3 @@
 "manual_code" = "Introdu manual";
 "camera_unavailable" = "Camera nu este disponibilă";
 "sony_connect_timeout" = "Televizorul nu răspunde. Dacă este în standby, atinge „%1$@”.";
-"sony_wake_help" = "Activează pornirea de la distanță în configurările de rețea ale televizorului. Conectează-te o dată cu televizorul pornit și reîncearcă.";

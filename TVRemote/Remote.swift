@@ -62,6 +62,11 @@ private final class RemoteInputCoordinator {
     }
 }
 
+enum ConnectionIntent {
+    case select, pairAgain, reconnect, wake
+    var savedOnly: Bool { self == .reconnect || self == .wake }
+}
+
 @Observable
 @MainActor
 final class Remote {
@@ -286,7 +291,7 @@ final class Remote {
         // A failed connection can retire the Lock Screen grant. Retain its room for this attempt.
         guard watchID == nil || watchID == last.id, devices.quickID == nil || devices.quickID == last.id else { return }
         let allowSwitch = watchID == nil && devices.quickID == nil
-        connect(last, savedOnly: true)
+        connect(last, .reconnect)
         guard state == .connecting else { return }
         automatic = true
         recovery = Task { [weak self] in
@@ -329,7 +334,7 @@ final class Remote {
         guard automatic, state == .connecting || state == .offline,
               let tv = library.recovery(for: last, nearby: discovery.devices,
                                         allowSwitch: allowSwitch && watchID == nil && devices.quickID == nil) else { return }
-        connect(tv, savedOnly: true)
+        connect(tv, .reconnect)
     }
 
     private func endRecovery() {
@@ -392,40 +397,35 @@ final class Remote {
         }
         let target = library.available(discovery.devices).first { $0.id == saved.id }
             ?? library.replacement(for: saved, nearby: discovery.devices) ?? saved
-        connect(target, savedOnly: true)
+        connect(target, .reconnect)
+    }
+
+    // Both the header and the picker resolve the current pairing again at tap time.
+    func wakeTarget(_ tv: Television) -> Television? {
+        if online, selected?.id == tv.id { return standby && isSony ? selected : nil }
+        guard !tv.samsung, let saved = library.known.first(where: { $0.id == tv.id }),
+              saved.braviaName || SonyWake.load(saved.id) != nil else { return nil }
+        return saved
     }
 
     var showSavedPower: Bool {
         guard state == .offline || (state == .connecting && automatic), !standby, let selected else { return false }
-        return canWakeSaved(selected)
+        return wakeTarget(selected) != nil
     }
 
-    func canWakeSaved(_ tv: Television) -> Bool {
-        !tv.samsung && library.known.contains(where: { $0.id == tv.id }) &&
-            (tv.braviaName || SonyWake.load(tv.id) != nil)
+    func wake(_ tv: Television) {
+        guard !inBackground, !powerBusy, !busy, let target = wakeTarget(tv) else { return }
+        if online, selected?.id == target.id { send(.wake) }
+        else { connect(target, .wake) }
     }
 
-    func canWakeFromPicker(_ choice: TVLibrary.Choice) -> Bool {
-        switch choice.status {
-        case .connected: return online && selected?.id == choice.id && standby && isSony
-        case .paired, .missing: return canWakeSaved(choice.tv)
-        case .nearby: return false
-        }
-    }
-
-    func wakeSaved(_ tv: Television) {
-        guard !inBackground, !powerBusy, !busy, let saved = library.known.first(where: { $0.id == tv.id }),
-              canWakeSaved(saved), !(online && selected?.id == saved.id) else { return }
-        connect(saved, savedOnly: true, wakeSony: true)
-    }
-
-    func connect(_ tv: Television, pairAgain: Bool = false, savedOnly: Bool = false, wakeSony: Bool = false) {
+    func connect(_ tv: Television, _ intent: ConnectionIntent = .select) {
         disconnect()
-        if let watchID, watchID != tv.id || pairAgain {
+        if let watchID, watchID != tv.id || intent == .pairAgain {
             do { try endWatchAccess() }
             catch { self.error = String(localized: "watch_stop"); return }
         }
-        if let quickID = devices.quickID, quickID != tv.id || pairAgain {
+        if let quickID = devices.quickID, quickID != tv.id || intent == .pairAgain {
             do { try devices.stopQuick() }
             catch { self.error = error.localizedDescription; return }
         }
@@ -471,17 +471,17 @@ final class Remote {
                 self?.diagnostics.record(success ? .sent(key) : .sendFailed)
             }
             deadline()
-            client.start(tv, renew: pairAgain, savedOnly: savedOnly)
+            client.start(tv, intent)
             return
         }
         do {
-            if !pairAgain, let saved = try RemoteIdentity.load(tv.id), saved.pinnedServer != nil {
-                if wakeSony { try connectForSonyPower(tv, saved, step: .request(on: true, watch: nil)) }
+            if intent != .pairAgain, let saved = try RemoteIdentity.load(tv.id), saved.pinnedServer != nil {
+                if intent == .wake { try connectForSonyPower(tv, saved, step: .request(on: true, watch: nil)) }
                 else { try open(tv, saved, pairing: false) }
                 return
             }
-            guard !savedOnly else {
-                disconnect(wakeSony ? String(localized: "identity_check") : nil)
+            guard !intent.savedOnly else {
+                disconnect(intent == .wake ? String(localized: "identity_check") : nil)
                 return
             }
             state = .pairing
@@ -506,6 +506,9 @@ final class Remote {
         let target = step.wantsOn ? SonyWake.load(tv.id) : nil
         let adapter = target.flatMap { $0.matches(pin) ? $0.endpoint : nil }
         if let adapter { try? SamsungSearch.wakeSony(adapter) }
+        // One deadline spans the retries. A timeout cannot tell us the TV's Remote Start setting.
+        let needsAdapter = adapter == nil && step.wantsOn && step != .readback
+        deadline(failure: needsAdapter ? String(localized: "power_retry") : String(localized: "power_unknown"))
         try open(tv, credentials, pairing: false)
 
         // If the network is still asleep after 3 seconds, repeat just the
@@ -604,7 +607,7 @@ final class Remote {
                 }
             }
         }
-        if sonyPower == nil || powerTask == nil { deadline() }
+        if sonyPower == nil { deadline() }
         connection.start()
     }
 
@@ -628,14 +631,14 @@ final class Remote {
         catch { self.error = error.localizedDescription }
     }
 
-    private func deadline(_ seconds: Double = 15) {
+    private func deadline(_ seconds: Double = 15, failure: String? = nil) {
         timeout?.cancel()
         let timer = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.diagnostics.record(.timeout)
-            if self.sonyPower?.wantsOn == true {
-                self.disconnect(String(localized: "sony_wake_help"))
-            } else if self.sonyPower == nil, self.state == .connecting, let tv = self.selected, self.canWakeSaved(tv) {
+            if let failure {
+                self.disconnect(failure)
+            } else if self.state == .connecting, let tv = self.selected, self.wakeTarget(tv) != nil {
                 self.disconnect(String(format: String(localized: "sony_connect_timeout"), String(localized: "turn_on")))
             } else {
                 self.disconnect(String(localized: "connection_timeout"))

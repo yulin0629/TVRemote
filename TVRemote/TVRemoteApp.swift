@@ -218,8 +218,7 @@ struct RemoteView: View {
 
     private var watchOffer: UUID? {
         guard remote.hasWatch, !offeredWatchAccess, remote.online, !remote.inBackground, !remote.standby,
-              remote.watchID == nil, !devices, !keyboard, report == nil, youtubeSheet == nil,
-              panel == nil, !watchHelp, !volumeHelp, !quickHelp, !youtubeHelp else { return nil }
+              remote.watchID == nil, !presenting, !watchHelp, !volumeHelp, !quickHelp, !youtubeHelp else { return nil }
         return remote.watchSelection
     }
 
@@ -230,7 +229,7 @@ struct RemoteView: View {
     }
 
     private var statusText: String {
-        guard remote.online, !remote.standby, !remote.powerBusy else { return remote.status }
+        guard usable else { return remote.status }
         if remote.isSamsung { return remote.youtube == nil ? String(localized: "connected_samsung") : String(localized: "connected_youtube") }
         switch remote.voice.state {
         case .waiting: return String(localized: "voice_wait")
@@ -272,9 +271,10 @@ struct RemoteView: View {
             }.accessibilityIdentifier("devices")
             Spacer(minLength: 0)
             if usable && remote.control.features.contains(.voice) { voiceButton }
-            if (remote.state == .offline && !remote.standby) || remote.showSavedPower, let tv = remote.selected {
-                if remote.showSavedPower {
-                    Button { remote.wakeSaved(tv) } label: {
+            let showPower = remote.showSavedPower
+            if (remote.state == .offline && !remote.standby) || showPower, let tv = remote.selected {
+                if showPower {
+                    Button { remote.wake(tv) } label: {
                         Image(systemName: "power").font(.title3.bold()).frame(width: 46, height: 46)
                             .foregroundStyle(.white).background(Color(red: 0.13, green: 0.47, blue: 0.38), in: Circle())
                     }

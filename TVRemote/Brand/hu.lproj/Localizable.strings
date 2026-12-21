@@ -290,4 +290,3 @@
 "manual_code" = "Kézi bevitel";
 "camera_unavailable" = "A kamera nem érhető el";
 "sony_connect_timeout" = "A tévé nem válaszol. Ha készenléti állapotban van, koppints a „%1$@” gombra.";
-"sony_wake_help" = "Engedélyezd a távoli indítást a tévé hálózati beállításaiban. Csatlakozz egyszer bekapcsolt tévével, majd próbáld újra.";

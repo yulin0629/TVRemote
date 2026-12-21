@@ -290,4 +290,3 @@
 "manual_code" = "手動輸入";
 "camera_unavailable" = "無法使用相機";
 "sony_connect_timeout" = "電視未回應。若電視在待機，請點「%1$@」。";
-"sony_wake_help" = "請在電視的網路設定中開啟「遠端啟動」，開機後連線一次，再試一次。";

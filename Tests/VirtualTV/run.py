@@ -24,6 +24,7 @@ TESTS = {
     "sony-wake": "testSonyWake",
     "bravia-power": "testBraviaPower",
     "bravia-picker": "testBraviaPicker",
+    "bravia-legacy": "testBraviaLegacyPairing",
 }
 FIRST = '["Samsung Click KEY_ENTER"]'
 FAULTS = {
@@ -67,7 +68,8 @@ def prepare(work):
     start = text.index("        let search = NetServiceBrowser()")
     end = text.index("\n    }", start)
     text = text[:start] + '''        if CommandLine.arguments.contains("-LabAsleep") { devices = []; return }
-        devices = [Television(id: "google", name: "Google Test",
+        let name = CommandLine.arguments.contains("-LabBravia") ? "KD-Test" : "Google Test"
+        devices = [Television(id: "google", name: name,
                               host: "127.0.0.1", port: 6466)]''' + text[end:]
     start = text.index("        guard let address = IPv4Address(host)")
     end = text.index("        return Television(", start)
@@ -93,7 +95,11 @@ extension CastTarget {{
     sony = work / "TVRemote/SonyWake.swift"
     text = replace_once(sony.read_text(),
                         "guard let addresses = resolvedAddresses(for: tv) else { return nil }",
-                        '''let addresses: Set<Data> = [Data([127, 0, 0, 1]),
+                        '''if CommandLine.arguments.contains("-LabAsleep") { return nil }
+        if CommandLine.arguments.contains("-LabIPv4Only") {
+            return SonyWake.Endpoint(peer: peer, addresses: [Data([127, 0, 0, 1])])
+        }
+        let addresses: Set<Data> = [Data([127, 0, 0, 1]),
             Data([0xfe, 0x80, 0, 0, 0, 0, 0, 0, 2, 0x11, 0x22, 0xff, 0xfe, 0x33, 0x44, 0x55])]''')
     sony.write_text(text)
     search = work / "TVRemote/SamsungSearch.swift"
@@ -180,7 +186,7 @@ def run_case(work, device, case):
         command.append("--cast")
     if case == "sony-wake":
         command.append("--sony")
-    elif case in ("bravia-power", "bravia-picker"):
+    elif case.startswith("bravia-"):
         command.extend(["--sony", "--bravia-2015"])
     with sp.Popen(command, cwd=work) as server:
         try:

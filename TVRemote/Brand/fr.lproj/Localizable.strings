@@ -290,4 +290,3 @@
 "manual_code" = "Saisir manuellement";
 "camera_unavailable" = "Caméra indisponible";
 "sony_connect_timeout" = "Le téléviseur ne répond pas. S’il est en veille, touchez « %1$@ ».";
-"sony_wake_help" = "Activez le démarrage à distance dans les réglages réseau du téléviseur. Connectez-vous une fois avec le téléviseur allumé, puis réessayez.";
