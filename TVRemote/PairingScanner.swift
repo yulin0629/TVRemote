@@ -2,15 +2,18 @@ import AVFoundation
 import SwiftUI
 import VisionKit
 
-// Only accept a whole line of six printed hex digits. Don't try alternate
-// readings of O/0 or I/1 against the TV's challenge.
+// Only accept a whole line of six digits. Vision may read a zero as O or ø.
+// Normalize only in a numeric context, never search for alternate codes.
 enum PrintedPairingCode {
     static func single(in items: [String]) -> String? {
         var codes = Set<String>()
         for line in items.flatMap({ $0.split(whereSeparator: \.isNewline) }) {
-            let digits = line.filter { !$0.isWhitespace }
-            if digits.utf8.count == 6 && digits.allSatisfy({ $0.isASCII && $0.isHexDigit }) {
-                codes.insert(digits.uppercased())
+            let printed = line.filter { !$0.isWhitespace }
+            guard printed.count == 6 else { continue }
+            let hasNumber = printed.utf8.contains { (48...57).contains($0) }
+            let digits = printed.map { hasNumber && "OoØø".contains($0) ? Character("0") : $0 }
+            if digits.allSatisfy({ $0.isASCII && $0.isHexDigit }) {
+                codes.insert(String(digits).uppercased())
             }
         }
         return codes.count == 1 ? codes.first : nil

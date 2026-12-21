@@ -39,7 +39,12 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(PrintedPairingCode.single(in: ["Enter code\nE30 0ab", "e300AB"]), "E300AB")
         XCTAssertNil(PrintedPairingCode.single(in: ["E30 0ab", "123456"]))
         XCTAssertNil(PrintedPairingCode.single(in: ["123", "456"]))
-        for wrong in ["E3O0AB", "E300Ａb", "E30-0ab", "PIN E300AB", "1E300AB", "E300A", "12:3456"] {
+        for (source, expected) in [("OA7B2C", "0A7B2C"), ("ø12345", "012345"), ("A1FOCE", "A1F0CE"),
+                                   ("E2OC4A", "E20C4A"), ("B4o 8Ø7", "B40807")] {
+            XCTAssertEqual(PrintedPairingCode.single(in: [source]), expected)
+        }
+        XCTAssertNil(PrintedPairingCode.single(in: ["OA7B2C", "012345"]))
+        for wrong in ["COFFEE", "OOoOOO", "1A2I4B", "E300Ａb", "E30-0ab", "PIN E300AB", "1E300AB", "E300A", "12:3456"] {
             XCTAssertNil(PrintedPairingCode.single(in: [wrong]))
         }
     }
