@@ -286,6 +286,28 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(TVKey.pause.packet.hex, "5204087f1003")
     }
 
+    func testFineScrubUsesAContinuousMinuteAndCancelsAtOrigin() throws {
+        let status: [String: Any] = ["mediaSessionId": 1, "playerState": "PAUSED", "currentTime": 300.0,
+                                     "supportedMediaCommands": 3, "media": ["duration": 1200.0, "streamType": "BUFFERED"]]
+        let source = try XCTUnwrap(CastPosition(status, transport: "app", previous: nil))
+        var drag = SeekDrag(position: source, start: source.current, width: 300, y: 20)
+        drag.update(x: 150, y: 20)
+        XCTAssertEqual(drag.value, 600)
+        drag.update(x: 150, y: -30)
+        XCTAssertTrue(drag.fine)
+        XCTAssertEqual(drag.value, 600)
+        drag.update(x: 155, y: -30)
+        XCTAssertEqual(drag.value, 601, accuracy: 0.001)
+        drag.update(x: 75.5, y: 20)
+        XCTAssertTrue(drag.cancelled)
+        XCTAssertEqual(drag.value, 300)
+        drag.update(x: 395, y: 20)
+        XCTAssertFalse(drag.cancelled)
+        XCTAssertEqual(drag.value, 1200)
+        drag.update(x: -30, y: 20)
+        XCTAssertEqual(drag.value, 0)
+    }
+
     func testTimelineRequiresSeekableMediaInSameSession() throws {
         var status: [String: Any] = ["mediaSessionId": 42, "playerState": "PAUSED", "currentTime": 30.0,
                                      "supportedMediaCommands": 3, "media": ["duration": 90.0, "streamType": "BUFFERED"]]

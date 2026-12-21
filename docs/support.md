@@ -12,6 +12,8 @@
 
 支援 Android TV Remote Service v2 的 Google TV／Android TV，以及支援加密網路遙控與授權的三星 Tizen 電視。Apple 裝置需要 iOS 或 iPadOS 17 以上，手錶需要 watchOS 10 以上及配對的 iPhone。Android 手機和平板需要 Android 9 以上。
 
+**切換介面**　iPhone 和 iPad 第 37 版起，點「更多（⋯）→ 遙控器介面」選擇「經典」或「動態」。經典版按鍵位置固定。動態版在播放時可滑動中央操作電視、輕點確認，用下方播放鍵暫停。拖曳進度條時往上移可以細調，拖回原位取消。兩種介面都用手指左右滑動下方的音量桿。
+
 **語言**　iOS 第 36 版與 Android 第 6 版起，介面會跟隨裝置的偏好語言。舊版介面可能只顯示繁體中文。送出前可預覽的技術紀錄維持繁體中文，方便開發者核對。
 
 ## 常見問題
@@ -23,7 +25,7 @@
 | 方向鍵有效，音量沒反應 | 請用 App 裡的加減鍵。iPhone 側鍵控制手機音量。Chromecast 可檢查「設定 → 遙控器與配件 → 設定遙控器按鈕 → 音量控制」，改為控制串流裝置本身也會影響實體遙控器。外接音響可能仍要用原廠遙控器。 |
 | 關機後無法開機 | 待機時電視必須還能接收網路指令。三星需支援並開啟網路喚醒，外接串流裝置可能需要 HDMI-CEC。手機無法發射紅外線。 |
 | 手錶在手機鎖定後不能用 | 更新 iPhone 和手錶到相同版本。先在手機連上電視，再選「⋯ → 手錶背景遙控 → 啟用」。手機要保持開機、能連到手錶和電視，重開機後先解鎖一次。切換或中斷電視會取消授權。 |
-| 找不到字幕或時間軸 | 要看電視和播放器有沒有回報。一般 YouTube 可在支援時調整字幕及倍速。YouTube Kids 和 Netflix 的進階控制有限，仍可試方向鍵和播放鍵。 |
+| 找不到字幕或時間軸 | iPhone、iPad 請切到「動態」。只有播放器回報可跳轉的內容才會出現時間軸。字幕與倍速請看「更多 → YouTube 設定」。YouTube Kids 和 Netflix 的進階控制有限。 |
 
 ## 回報與刪除資料
 
@@ -36,6 +38,8 @@
 For help, email the developer at [wheremote@yician0629.com](mailto:wheremote@yician0629.com). Include your TV model, operating system, app version, what you tried and what happened. A diagnostic report number is optional. Never send passwords, pairing codes, network addresses or screenshots of accounts.
 
 **Connect your TV.** Use the same Wi-Fi network and allow Local Network access. Tap **Select TV** at the top left. Enter the six characters shown on Google TV or approve the “TVRemote” request you just initiated on Samsung. Wait for a green dot and **Connected**. Tap an arrow to move once, swipe the pad to browse or tap OK to select.
+
+**Remote layout.** On iPhone and iPad from build 37, tap **More (⋯) → Remote layout**. Classic keeps buttons in place. Dynamic shows a timeline for seekable content. Swipe in the middle to navigate and tap to select. Use the separate playback button to pause. While dragging the timeline, slide up for precision or drag back to the starting position to cancel. Swipe the bottom bar to adjust TV volume in either layout.
 
 **Language.** Starting with iOS build 36 and Android build 6, the app follows your language preferences. In older builds, look for 選擇電視 (Select TV) and 已連線 (Connected). The diagnostic preview shows the exact technical report in Traditional Chinese.
 

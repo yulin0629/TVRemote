@@ -10,6 +10,8 @@
 | 配對與按鍵 | [Remote](../TVRemote/Remote.swift) 管理目前連線和輸入。[PairingHandshake](../TVRemote/PairingHandshake.swift) 判定下一個合法回覆。 | [Remote](../Android/app/src/main/java/tw/yician/tvremote/Remote.java) 管理連線、送出佇列和 Cast 重試。鍵盤計數器由 Wire.Keyboard 同步。 |
 | YouTube | [YouTubeLounge](../TVRemote/YouTubeLounge.swift) 維護工作階段，YouTubeSheet 顯示控制項。 | [Lounge](../Android/app/src/main/java/tw/yician/tvremote/Lounge.java) 處理網路和影片狀態。[LoungePanel](../Android/app/src/main/java/tw/yician/tvremote/LoungePanel.java) 更新面板及操作列。 |
 
+[RemoteView](../TVRemote/TVRemoteApp.swift) 只在裝置上保存[介面偏好](../TVRemote/RemoteLayout.swift)。經典與動態共用 Remote、[方向圓盤](../TVRemote/DirectionPad.swift)與[音量手勢](../TVRemote/VolumePanel.swift)。[播放畫面](../TVRemote/PlaybackScene.swift)在拖曳期間保留接觸起點與 Cast 工作階段，結束時仍由 CastPlayback 核對工作階段、片長和狀態時效。
+
 ## 語言與配對
 
 用 [資源檢查](../Tests/check-localizations.py) 比對 Apple 和 Android 的語言清單、名稱、鍵值與格式參數。檢查包含區域網路和麥克風用途，會在本機驗證和 GitHub 檢查執行。技術報告沿用伺服器的固定繁體中文詞彙。資源齊全無法保證每一句都通順。
@@ -31,6 +33,7 @@ Tests/VirtualTV/run.py
 | [畫面操作](../Tests/VirtualTV/Flow.swift) | [接收端](../Tests/VirtualTV/receivers.mjs)應觀察到的結果 |
 |---|---|
 | 首次配對 Google TV | 驗證六碼配對證明及控制連線的客戶端憑證，沒有按鍵 |
+| 從經典切到動態再切回 | 離線切換後重新啟動仍保留偏好。連線中切換介面不新增配對、遙控連線或按鍵。播放畫面中央連點兩次只出現兩次 OK。經典版的確認、播放與音量位置相同。 |
 | Google TV 重新連線後拖曳影片進度 | 透過本機 Cast TLS 接收端驗證暫停時往右、往左，播放時再往右。每次放手只收到一筆對應的 `SEEK`，保留播放狀態和原本音量。切換成不可跳轉的直播後收起進度條。測試只替換裝置探索，保留 Cast 憑證與工作階段檢查。 |
 | 切到 Samsung，按一次 OK | 首次核發權杖，只新增一筆 `Samsung Click KEY_ENTER` |
 | 切回 Google TV，按一次 OK | 沿用原憑證，只新增一筆 `Google 23 3` |
@@ -40,7 +43,7 @@ Tests/VirtualTV/run.py
 
 每次等到目標名稱正確且 OK 可用，檢查兩台累計收到的按鍵，再點一下 OK。一秒後及 App 結束後核對紀錄。首次連上 Samsung 及切回 Google TV 時，各做以下操作，再切到另一台。
 
-| [圓盤操作](../TVRemote/TVRemoteApp.swift#L727) | 接收條件 |
+| [圓盤操作](../TVRemote/DirectionPad.swift) | 接收條件 |
 |---|---|
 | 依序短按上、下、左、右 | 每次只新增一筆同方向短按 |
 | 原地按住左鍵再放開 | 至少兩筆向左短按，放手後停止 |
@@ -48,7 +51,7 @@ Tests/VirtualTV/run.py
 | 從 OK 滑到底部邊緣，停住再放開 | 向下短按後，恰好一組同方向的按下和放開。Samsung 為 `Press`、`Release`，Google TV 為動作 1、2 |
 | 從 OK 向右甩動後切台 | 只允許原電視收到向右短按，下一台按 OK 前不得收到方向鍵 |
 
-[慣性](../TVRemote/Remote.swift#L26) 可能在選單開啟前就結束。故障驗證另用兩個相同時序的副本，讓一步向右的慣性等到另一台連線。[開啟選單](../TVRemote/TVRemoteApp.swift#L98) 或[中斷連線](../TVRemote/Remote.swift#L215) 應取消這一步。`queued` 保留取消機制，必須通過。`leak` 故意略過取消，必須抓到另一台收到向右指令。故障副本把慣性延遲到 1.5 秒，兩者都在切台完成後觀察 550 毫秒再按 OK，避免 OK 本身取消慣性。
+[慣性](../TVRemote/Remote.swift#L26) 可能在選單開啟前就結束。故障驗證另用兩個相同時序的副本，讓一步向右的慣性等到另一台連線。[開啟選單](../TVRemote/TVRemoteApp.swift) 或[中斷連線](../TVRemote/Remote.swift#L215) 應取消這一步。`queued` 保留取消機制，必須通過。`leak` 故意略過取消，必須抓到另一台收到向右指令。故障副本把慣性延遲到 1.5 秒，兩者都在切台完成後觀察 550 毫秒再按 OK，避免 OK 本身取消慣性。
 
 狀態轉移的所有權集中在 [RemoteInputCoordinator](../TVRemote/Remote.swift#L5)：
 

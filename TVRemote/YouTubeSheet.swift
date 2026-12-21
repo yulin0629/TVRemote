@@ -99,7 +99,10 @@ struct YouTubeSheet: View {
                 }
                 .font(.headline).buttonStyle(.bordered).buttonBorderShape(.capsule)
                 if remote.control.features.contains(.volume) {
-                    VolumePanel(remote: remote, control: remote.control, accent: tint, press: press)
+                    VolumePanel(remote: remote, control: remote.control, accent: tint, press: press,
+                                classic: true, adjustment: .constant(nil))
+                        .frame(height: 56)
+                        .environment(\.layoutDirection, .leftToRight)
                         .buttonStyle(.plain)
                 }
                 Button("detect_mode") { lounge.start() }

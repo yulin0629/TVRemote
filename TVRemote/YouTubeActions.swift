@@ -61,7 +61,7 @@ private extension View {
     func pill(_ face: Color, tint: Color? = nil) -> some View {
         font(.system(size: 16, weight: .semibold, design: .rounded))
             .lineLimit(1).minimumScaleFactor(0.72)
-            .frame(maxWidth: .infinity, minHeight: 57)
+            .frame(maxWidth: .infinity, minHeight: 46)
             .foregroundStyle(tint ?? Color.primary)
             .background(tint?.opacity(0.16) ?? face, in: Capsule())
     }

@@ -13,6 +13,13 @@ final class Routing: XCTestCase {
         return element
     }
 
+    @MainActor private func chooseLayout(_ name: String) {
+        item("more").tap()
+        let choice = item("layout-" + name)
+        choice.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor private func ready(_ name: String = "Google Test") async {
         let ok = item("dpad-23")
         if !ok.isEnabled {
@@ -108,10 +115,14 @@ final class Routing: XCTestCase {
         XCTAssertTrue(item("Privacy Policy").isHittable)
         XCTAssertTrue(item("report-preview").label.contains("TVRemote 問題回報"))
         item("Close").tap()
+        chooseLayout("dynamic")
         app.terminate()
         app.launchArguments = originalLanguage
         app.launch()
         XCTAssertFalse(item("dpad-23").isEnabled)
+        // The preference must survive process death and locale changes, even offline.
+        XCTAssertTrue(item("remote-apps").exists)
+        chooseLayout("classic")
         // A user who cannot pair still needs help and the policy before sharing diagnostics.
         item("more").tap()
         XCTAssertTrue(item("使用說明與支援").isHittable)
@@ -163,6 +174,11 @@ final class Routing: XCTestCase {
         app.launch()
         await ready()
         try await check(2, 3)
+        let anchors = ["dpad-23", "media-toggle", "volume-slider"]
+        func centers() -> [CGPoint] {
+            anchors.map { let frame = item($0).frame; return CGPoint(x: frame.midX, y: frame.midY) }
+        }
+        let classic = centers()
         item("dpad-23").tap()
         var keys = ["Google 23 3"]
         let original = "音量 12，最高 25"
@@ -181,12 +197,13 @@ final class Routing: XCTestCase {
         for (delta, code, feedback) in [(1.0, 24, higher), (-1.0, 25, original)] {
             let slider = item("volume-slider")
             let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
-            let end = start.withOffset(CGVector(dx: delta * slider.frame.width / 25, dy: 0))
+            let end = start.withOffset(CGVector(dx: delta * max(10, slider.frame.width / 25), dy: 0))
             start.press(forDuration: 0.05, thenDragTo: end)
             keys.append("Google \(code) 3")
             await volume(feedback)
             try await check(2, 3, keys: keys)
         }
+        item("more").tap()
         item("鍵盤").tap()
         let field = item("輸入文字")
         field.tap()
@@ -195,12 +212,32 @@ final class Routing: XCTestCase {
         item("完成").tap()
         keys.append("Google text")
         try await check(2, 3, keys: keys)
+        item("transport-forward").tap()
+        item("transport-back").tap()
+        keys += ["SEEK 292 PLAYBACK_PAUSE", "SEEK 282 PLAYBACK_PAUSE"]
+        chooseLayout("dynamic")
+        try await check(2, 3, keys: keys)
+        // Artwork and the revealed pad must both send OK, never a playback key.
+        let track = item("cast-timeline").frame
+        let top = item("devices").frame.maxY
+        let center = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: track.midX, dy: (top + track.minY) / 2))
+        center.tap()
+        center.tap()
+        keys += ["Google 23 3", "Google 23 3"]
+        try await check(2, 3, keys: keys)
         try await checkScrubbing(&keys)
+        chooseLayout("classic")
+        XCTAssertEqual(centers(), classic)
+        XCTAssertFalse(item("transport-forward").isEnabled)
         try await check(2, 3, keys: keys)
         item("NETFLIX").tap()
         item("netflix-toggle").tap()
+        XCTAssertFalse(item("transport-back").isEnabled)
         keys += ["Google Netflix", "Google 85 3"]
         try await check(2, 3, keys: keys)
+        XCTAssertEqual(item("dpad-23").frame.midX, classic[0].x)
+        XCTAssertEqual(item("netflix-toggle").frame.midY, classic[1].y)
         item("返回").tap()
         item("首頁").tap()
         item("more").tap()
@@ -385,15 +422,21 @@ final class Routing: XCTestCase {
                                     ("Samsung Test", "Samsung Click KEY_POWER", "Samsung wake")] {
             if name == "Samsung Test" { select(name) }
             await ready(name)
+            if name == "Samsung Test" { chooseLayout("dynamic") }
             item("電源").tap()
             expected.append(sleep)
             XCTAssertTrue(app.buttons["開機"].waitForExistence(timeout: 10))
             try await check()
+            if name == "Samsung Test" {
+                XCTAssertFalse(app.descendants(matching: .any)["volume-slider"].exists)
+                XCTAssertFalse(app.descendants(matching: .any)["dpad-23"].exists)
+            }
             app.buttons["開機"].tap()
             expected.append(wake)
             await ready(name)
             try await check()
         }
+        chooseLayout("classic")
         // Reuse the same saved pairing in an RTL locale. Check real hit targets
         // and delivery, not just translated text or symbol names.
         app.terminate()
