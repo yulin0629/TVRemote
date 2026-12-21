@@ -128,12 +128,11 @@ final class Remote {
   private void state(int message) {
     status = message;
     // The diagnostic vocabulary on the wire is independent of UI resources.
-    if (message == R.string.samsung_approval) log.add(Events.SAMSUNG_APPROVAL);
-    else if (message == R.string.paired_connecting) log.add("配對成功，正在連線");
-    else if (message == R.string.requesting_pairing) log.add("要求配對中");
-    else if (message == R.string.enter_pairing_code) log.add("請輸入電視上的 6 碼");
-    else if (message == R.string.code_mismatch) log.add("配對碼不符，請重新輸入");
-    else if (message == R.string.send_failed) log.add("傳送失敗，請重新連線");
+    if (message == R.string.samsung_approval || message == R.string.requesting_pairing) log.add("開始配對");
+    else if (message == R.string.paired_connecting) log.add("開始連線");
+    else if (message == R.string.enter_pairing_code) log.add("等待輸入配對碼");
+    else if (message == R.string.code_mismatch) log.add("配對驗證未通過");
+    else if (message == R.string.send_failed) log.add("手機傳送失敗");
     else if (message == R.string.connected) log.add("已連線");
     else if (message == R.string.rejected) log.add("電視拒絕操作");
     else if (message != R.string.voice_timeout && message != R.string.voice_failed

@@ -11,14 +11,20 @@ final class Events {
     this.clock = clock;
   }
 
-  private final ArrayDeque<String> rows = new ArrayDeque<>();
-  private final ArrayDeque<Long> times = new ArrayDeque<>();
+  private static final class Entry {
+    final long time;
+    final String label;
+
+    Entry(long time, String label) {
+      this.time = time;
+      this.label = label;
+    }
+  }
+
+  private final ArrayDeque<Entry> rows = new ArrayDeque<>();
 
   private void trim(long time) {
-    while (!times.isEmpty() && (times.getLast() < time - 60000 || times.size() > 120)) {
-      times.removeLast();
-      rows.removeLast();
-    }
+    while (!rows.isEmpty() && (rows.getLast().time < time - 60000 || rows.size() > 120)) rows.removeLast();
   }
 
   static String keyName(int code) {
@@ -51,32 +57,26 @@ final class Events {
       case "語音未確認，請再試一次":
       case "麥克風無法使用":
         return;
-      case "配對成功，正在連線":
-        label = "開始連線";
-        break;
       case SAMSUNG_APPROVAL:
-      case "要求配對中":
         label = "開始配對";
         break;
-      case "請輸入電視上的 6 碼":
-        label = "等待輸入配對碼";
-        break;
-      case "配對碼不符，請重新輸入":
-        label = "配對驗證未通過";
-        break;
-      case "傳送失敗，請重新連線":
-        label = "手機傳送失敗";
+      case "開始配對":
+      case "開始連線":
+      case "等待輸入配對碼":
+      case "配對驗證未通過":
+      case "手機傳送失敗":
+      case "使用鍵盤傳送文字":
+      case "使用 App 捷徑":
+      case "已連線":
+      case "電視拒絕操作":
+      case "連線結束":
         break;
       default:
-        if (!label.startsWith("電視回報 · ")
-            && !label.startsWith("點按 · ")
-            && !label.startsWith("手機已送出 · ")
-            && !Arrays.asList("使用鍵盤傳送文字", "使用 App 捷徑", "已連線", "電視拒絕操作", "連線結束", "開始連線")
-                .contains(label)) label = "連線或配對發生錯誤";
+        if (!label.startsWith("電視回報 · ") && !label.startsWith("點按 · ")
+            && !label.startsWith("手機已送出 · ")) label = "連線或配對發生錯誤";
     }
     long now = clock.getAsLong();
-    times.addFirst(now);
-    rows.addFirst(label);
+    rows.addFirst(new Entry(now, label));
     trim(now);
   }
 
@@ -84,10 +84,9 @@ final class Events {
     long now = clock.getAsLong();
     trim(now);
     StringBuilder s = new StringBuilder();
-    Iterator<Long> iter = times.iterator();
-    for (String row : rows) {
-      long age = (now - iter.next()) / 100;
-      s.append(age / 10).append('.').append(age % 10).append(" 秒前  ").append(row).append('\n');
+    for (Entry row : rows) {
+      long age = (now - row.time) / 100;
+      s.append(age / 10).append('.').append(age % 10).append(" 秒前  ").append(row.label).append('\n');
     }
     if (rows.isEmpty()) s.append("這段時間沒有操作紀錄");
     return s.toString().trim();
