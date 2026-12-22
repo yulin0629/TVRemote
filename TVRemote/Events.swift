@@ -68,7 +68,7 @@ private extension TVKey {
         case .left: "左"
         case .right: "右"
         case .ok: "確認"
-        case .input: "輸入來源"
+        case .input, .hdmi1, .hdmi2, .hdmi3, .hdmi4: "輸入來源"
         case .enter, .delete: "鍵盤"
         case .play: "播放"
         case .pause: "暫停"

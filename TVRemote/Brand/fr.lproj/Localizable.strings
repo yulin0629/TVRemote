@@ -273,7 +273,7 @@
 "widget_up" = "Augmenter le volume de la TV";
 "wifi_check" = "Vérifiez que la TV est allumée et connectée au même Wi-Fi ou au même hotspot que cet appareil.";
 "youtube_data" = "Les réglages et les titres viennent directement de YouTube. L'ajout d'une vidéo modifie la file d'attente sur votre TV.";
-"youtube_failed" = "La TV n'a pas confirmé le changement. Réessayez plus tard.";
+"change_unconfirmed" = "La TV n'a pas confirmé le changement. Réessayez plus tard.";
 "youtube_link" = "Coller un lien vidéo YouTube";
 "youtube_network" = "Ouvrez YouTube sur la TV et vérifiez la connexion Internet de cet appareil.";
 "youtube_offline" = "Impossible de se connecter à YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Balayez pour ajuster";
 "release_seek" = "Relâchez pour valider ou revenez pour annuler";
 "return_time" = "Revenir à %1$@";
+"sony_permission" = "Si l’entrée ne change pas, essayez la commande directe Sony. Utilisez uniquement un Wi-Fi de confiance. Sony transmet le code PIN et l’autorisation par HTTP non chiffré. L’autorisation reste dans le trousseau local.";
+"sony_pin" = "Saisissez le code PIN à 4 chiffres affiché sur le téléviseur Sony";

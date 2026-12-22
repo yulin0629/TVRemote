@@ -273,7 +273,7 @@
 "widget_up" = "TVの音量を上げる";
 "wifi_check" = "TVの電源が入っていて、このデバイスと同じWi-Fiまたはホットスポットに接続されていることを確認してください。";
 "youtube_data" = "設定とタイトルはYouTubeから直接取得されます。動画を追加すると、TV上のキューが変更されます。";
-"youtube_failed" = "TVが変更を確認しませんでした。後でもう一度お試しください。";
+"change_unconfirmed" = "TVが変更を確認しませんでした。後でもう一度お試しください。";
 "youtube_link" = "YouTube動画のリンクを貼り付け";
 "youtube_network" = "TVでYouTubeを開き、このデバイスのインターネット接続を確認してください。";
 "youtube_offline" = "YouTubeに接続できません";
@@ -293,3 +293,5 @@
 "ruler_hint" = "左右にスワイプして微調整";
 "release_seek" = "離すと移動、元に戻すとキャンセル";
 "return_time" = "%1$@ に戻る";
+"sony_permission" = "入力が切り替わらない場合は Sony の直接操作をお試しください。信頼できる Wi-Fi でのみ使用してください。Sony は暗号化されていない HTTP で PIN と認証情報を送信します。認証情報はこの端末のキーチェーンに保存されます。";
+"sony_pin" = "Sony テレビに表示された4桁の PIN を入力";

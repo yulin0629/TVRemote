@@ -273,7 +273,7 @@
 "widget_up" = "Øg TV-lydstyrken";
 "wifi_check" = "Sørg for, at TV'et er tændt og forbundet til det samme Wi-Fi eller hotspot som denne enhed.";
 "youtube_data" = "Indstillinger og titler kommer direkte fra YouTube. Tilføjelse af en video ændrer køen på dit TV.";
-"youtube_failed" = "TV'et har ikke bekræftet ændringen. Prøv igen senere.";
+"change_unconfirmed" = "TV'et har ikke bekræftet ændringen. Prøv igen senere.";
 "youtube_link" = "Indsæt et YouTube-videolink";
 "youtube_network" = "Åbn YouTube på TV'et, og tjek denne enheds internetforbindelse.";
 "youtube_offline" = "Kan ikke oprette forbindelse til YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Skub for at finjustere tiden";
 "release_seek" = "Slip for at hoppe, eller træk tilbage for at annullere";
 "return_time" = "Tilbage til %1$@";
+"sony_permission" = "Hvis indgangen ikke skifter, kan du prøve direkte Sony-styring. Brug kun et pålideligt Wi-Fi. Sony sender pinkode og godkendelse via ukrypteret HTTP. Godkendelsen gemmes i den lokale nøglering.";
+"sony_pin" = "Indtast den 4-cifrede pinkode, der vises på Sony-tv’et";

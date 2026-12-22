@@ -47,4 +47,4 @@ Tests/verify-before-refactor.sh
 
 [GitHub 工作流程](../.github/workflows/ios.yml) 依異動選擇 Ubuntu 的 Android、驗證工具、語系或診斷服務檢查，以及 macOS 的 iPhone 或 Watch 測試。iPad 留在本機候選驗收。虛擬電視及變異測試留在本機完整檢查。另查當次提交的 CodeQL 結果。
 
-虛擬電視使用本機迴路，未驗證 Bonjour、SSDP、實體觸控、鎖定畫面與分享延伸功能、Android 實機、韌體、HDMI、音響、長時間資源消耗或 Netflix 原生播放狀態。效能比較須另固定裝置、網路與操作序列。
+虛擬電視使用本機迴路，未驗證 Bonjour、SSDP、實體觸控、鎖定畫面與分享延伸功能、Android 實機、韌體、Sony 實體 HDMI、音響、長時間資源消耗或 Netflix 原生播放狀態。虛擬接收端可另驗[HDMI 按鍵、Sony 授權與來源回報](verification.md#sony-bravia-的-hdmi-切換)。效能比較須另固定裝置、網路與操作序列。

@@ -273,7 +273,7 @@
 "widget_up" = "Puja el volum del TV";
 "wifi_check" = "Assegura't que el TV estigui encès i connectat al mateix Wi-Fi o hotspot que aquest dispositiu.";
 "youtube_data" = "La configuració i els títols venen directament de YouTube. Afegir un vídeo canvia la cua del teu TV.";
-"youtube_failed" = "El TV no ha confirmat el canvi. Torna-ho a provar més tard.";
+"change_unconfirmed" = "El TV no ha confirmat el canvi. Torna-ho a provar més tard.";
 "youtube_link" = "Enganxa un enllaç de vídeo de YouTube";
 "youtube_network" = "Obre YouTube al TV i comprova la connexió a internet d'aquest dispositiu.";
 "youtube_offline" = "No es pot connectar a YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Llisca per ajustar el temps";
 "release_seek" = "Deixa anar per saltar o torna a l’inici per cancel·lar";
 "return_time" = "Torna a %1$@";
+"sony_permission" = "Si l’entrada no canvia, prova el control directe de Sony. Fes servir només Wi-Fi de confiança. Sony envia el PIN i l’autorització per HTTP sense xifrar. L’autorització es desa al clauer local.";
+"sony_pin" = "Introdueix el PIN de 4 dígits que mostra el televisor Sony";

@@ -98,7 +98,17 @@ final class Channel {
                     guard let peer = self.verification.certificate else { self.fail(String(localized: "verify_failed")); return }
                     self.onReady?(peer)
                     self.receive()
-                case .failed(let error):
+                case .waiting(let error), .failed(let error):
+                    // A BRAVIA rejecting a saved client certificate can leave the
+                    // connection waiting. Another network path cannot renew access.
+                    if case .tls(let code) = error,
+                       [errSSLPeerBadCert, errSSLPeerCertUnknown, errSSLPeerCertExpired,
+                        errSSLPeerCertRevoked, errSSLPeerUnknownCA].contains(code) {
+                        self.fail(String(localized: "pair_rejected") + "\n" +
+                                  String(localized: "choose_tv") + " → ⋯ → " + String(localized: "pair_again"))
+                        return
+                    }
+                    guard case .failed = state else { return }
                     switch error {
                     case .dns, .posix: self.unreachable = true
                     default: break

@@ -24,7 +24,7 @@ struct SonyWake: Codable, Equatable {
             let adapters = Set(addresses.compactMap(Self.adapter))
             guard addresses.contains(remote), hosts.count == 1,
                   let bytes = hosts.first, let ip = IPv4Address(bytes),
-                  Television.samsungAddress(ip.debugDescription) != nil,
+                  Television.privateIPv4(ip.debugDescription),
                   adapters.count == 1, let adapter = adapters.first else { return nil }
             host = ip.debugDescription
             mac = adapter

@@ -273,7 +273,7 @@
 "widget_up" = "Palielināt TV skaļumu";
 "wifi_check" = "Pārliecinieties, ka TV ir ieslēgts un savienots ar to pašu Wi-Fi vai šīs ierīces hotspot.";
 "youtube_data" = "Iestatījumi un nosaukumi nāk tieši no YouTube. Video pievienošana maina rindu jūsu TV.";
-"youtube_failed" = "TV nav apstiprinājis izmaiņas. Mēģiniet vēlāk.";
+"change_unconfirmed" = "TV nav apstiprinājis izmaiņas. Mēģiniet vēlāk.";
 "youtube_link" = "Ielīmējiet YouTube video saiti";
 "youtube_network" = "Atveriet YouTube TV un pārbaudiet šīs ierīces interneta savienojumu.";
 "youtube_offline" = "Nevar savienot ar YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Pavelciet, lai precizētu laiku";
 "release_seek" = "Atlaidiet, lai pārietu, vai velciet atpakaļ, lai atceltu";
 "return_time" = "Atpakaļ uz %1$@";
+"sony_permission" = "Ja ieeja nemainās, izmēģiniet Sony tiešo vadību. Izmantojiet tikai uzticamu Wi-Fi. Sony nosūta PIN un atļauju, izmantojot nešifrētu HTTP. Atļauja glabājas vietējā atslēgu saišķī.";
+"sony_pin" = "Ievadiet Sony televizorā redzamo 4 ciparu PIN";

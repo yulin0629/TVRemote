@@ -273,7 +273,7 @@
 "widget_up" = "Suurenda TV heli";
 "wifi_check" = "Veendu, et TV oleks sisse lülitatud ja ühendatud sama Wi-Fi või mobiilse leviala kaudu nagu see seade.";
 "youtube_data" = "Seaded ja pealkirjad tulevad otse YouTube'ist. Video lisamine muudab järjekorda sinu TV-s.";
-"youtube_failed" = "TV ei kinnitanud muudatust. Proovi hiljem uuesti.";
+"change_unconfirmed" = "TV ei kinnitanud muudatust. Proovi hiljem uuesti.";
 "youtube_link" = "Kleebi YouTube'i video link";
 "youtube_network" = "Ava TV-s YouTube ja kontrolli selle seadme internetiühendust.";
 "youtube_offline" = "YouTube'iga ei saa ühendust";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Aja täpsustamiseks nipsa";
 "release_seek" = "Liikumiseks vabasta, tühistamiseks lohista tagasi";
 "return_time" = "Tagasi ajale %1$@";
+"sony_permission" = "Kui sisend ei muutu, proovige Sony otsejuhtimist. Kasutage ainult usaldusväärset Wi‑Fi-võrku. Sony saadab PIN-koodi ja volituse krüptimata HTTP kaudu. Volitus salvestatakse seadme võtmehoidjasse.";
+"sony_pin" = "Sisestage Sony teleris kuvatav neljakohaline PIN-kood";

@@ -19,6 +19,7 @@ python3 -B Tests/VirtualTV/run.py --case pairing
 python3 -B Tests/VirtualTV/run.py --case google-volume --case samsung-volume
 python3 -B Tests/VirtualTV/run.py --case playback
 python3 -B Tests/VirtualTV/run.py --case switching
+python3 -B Tests/VirtualTV/run.py --case bravia-inputs --case bravia-native
 python3 -B Tests/VirtualTV/run.py --case sony-wake --case bravia-power --case bravia-picker --case bravia-legacy
 ```
 

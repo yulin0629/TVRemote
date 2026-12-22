@@ -273,7 +273,7 @@
 "widget_up" = "TV-volume harder";
 "wifi_check" = "Zorg dat de TV aan staat en verbonden is met hetzelfde Wi-Fi of hotspot als dit apparaat.";
 "youtube_data" = "Instellingen en titels komen rechtstreeks van YouTube. Als je een video toevoegt, verandert de wachtrij op je TV.";
-"youtube_failed" = "De TV heeft de wijziging niet bevestigd. Probeer later opnieuw.";
+"change_unconfirmed" = "De TV heeft de wijziging niet bevestigd. Probeer later opnieuw.";
 "youtube_link" = "YouTube-videolink plakken";
 "youtube_network" = "Open YouTube op de TV en controleer de internetverbinding van dit apparaat.";
 "youtube_offline" = "Kan geen verbinding maken met YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Veeg om de tijd precies in te stellen";
 "release_seek" = "Laat los om te springen of sleep terug om te annuleren";
 "return_time" = "Terug naar %1$@";
+"sony_permission" = "Verandert de ingang niet, probeer dan directe Sony-bediening. Gebruik alleen vertrouwde wifi. Sony verstuurt de pincode en machtiging via onversleutelde HTTP. De machtiging blijft in de lokale sleutelhanger.";
+"sony_pin" = "Voer de 4-cijferige pincode van de Sony-tv in";

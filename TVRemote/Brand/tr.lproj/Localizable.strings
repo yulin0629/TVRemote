@@ -273,7 +273,7 @@
 "widget_up" = "TV sesini artır";
 "wifi_check" = "TV'nin açık ve bu cihazla aynı Wi-Fi'a veya hotspot'a bağlı olduğundan emin olun.";
 "youtube_data" = "Ayarlar ve başlıklar doğrudan YouTube'dan gelir. Video eklemek, TV'nizdeki sırayı değiştirir.";
-"youtube_failed" = "TV değişikliği onaylamadı. Daha sonra yeniden deneyin.";
+"change_unconfirmed" = "TV değişikliği onaylamadı. Daha sonra yeniden deneyin.";
 "youtube_link" = "Bir YouTube video bağlantısı yapıştır";
 "youtube_network" = "TV'de YouTube'u açın ve bu cihazın internet bağlantısını kontrol edin.";
 "youtube_offline" = "YouTube'a bağlanılamıyor";
@@ -293,3 +293,5 @@
 "ruler_hint" = "İnce ayar için yana kaydırın";
 "release_seek" = "Atlamak için bırakın, iptal için geri sürükleyin";
 "return_time" = "%1$@ konumuna dön";
+"sony_permission" = "Giriş değişmezse Sony doğrudan kontrolünü deneyin. Yalnızca güvenilir Wi-Fi kullanın. Sony, PIN’i ve yetkiyi şifrelenmemiş HTTP ile iletir. Yetki yerel anahtar zincirinde saklanır.";
+"sony_pin" = "Sony TV’de görünen 4 haneli PIN’i girin";

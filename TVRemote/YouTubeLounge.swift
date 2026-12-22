@@ -466,7 +466,7 @@ final class YouTubeLounge: Identifiable {
                     if matches(self) { return }
                     if i == 1 || i == 8 { try await link.send("getNowPlaying") }
                 }
-                self.notice = name == "setSubtitlesTrack" ? String(localized: "subtitle_failed") : String(localized: "youtube_failed")
+                self.notice = name == "setSubtitlesTrack" ? String(localized: "subtitle_failed") : String(localized: "change_unconfirmed")
             } catch {
                 if self.channel === link { self.fail() }
             }

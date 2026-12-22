@@ -273,7 +273,7 @@
 "widget_up" = "Naikkan Bunyi TV";
 "wifi_check" = "Pastikan TV dihidupkan dan disambungkan ke Wi-Fi atau hotspot yang sama seperti peranti ini.";
 "youtube_data" = "Tetapan dan tajuk datang terus daripada YouTube. Menambah video mengubah giliran pada TV anda.";
-"youtube_failed" = "TV belum mengesahkan perubahan. Cuba lagi nanti.";
+"change_unconfirmed" = "TV belum mengesahkan perubahan. Cuba lagi nanti.";
 "youtube_link" = "Tampal pautan video YouTube";
 "youtube_network" = "Buka YouTube pada TV dan semak sambungan internet peranti ini.";
 "youtube_offline" = "Tak dapat sambung ke YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Leret untuk melaras masa";
 "release_seek" = "Lepaskan untuk lompat atau seret semula untuk batal";
 "return_time" = "Kembali ke %1$@";
+"sony_permission" = "Jika input tidak berubah, cuba kawalan langsung Sony. Gunakan Wi-Fi yang dipercayai sahaja. Sony menghantar PIN dan kebenaran melalui HTTP tanpa penyulitan. Kebenaran disimpan dalam Rantai Kunci setempat.";
+"sony_pin" = "Masukkan PIN 4 digit yang tertera pada TV Sony";

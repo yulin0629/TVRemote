@@ -273,7 +273,7 @@
 "widget_up" = "Crește volumul TV-ului";
 "wifi_check" = "Asigură-te că TV-ul este pornit și conectat la același Wi-Fi sau hotspot ca acest dispozitiv.";
 "youtube_data" = "Setările și titlurile vin direct de la YouTube. Adăugarea unui video schimbă coada de pe TV.";
-"youtube_failed" = "TV-ul nu a confirmat modificarea. Încearcă mai târziu.";
+"change_unconfirmed" = "TV-ul nu a confirmat modificarea. Încearcă mai târziu.";
 "youtube_link" = "Lipește un link video YouTube";
 "youtube_network" = "Deschide YouTube pe TV și verifică conexiunea la internet a acestui dispozitiv.";
 "youtube_offline" = "Nu se poate conecta la YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Glisează pentru reglaj fin";
 "release_seek" = "Ridică degetul pentru salt sau trage înapoi pentru anulare";
 "return_time" = "Înapoi la %1$@";
+"sony_permission" = "Dacă intrarea nu se schimbă, încearcă să controlezi direct televizorul Sony. Folosește numai o rețea Wi-Fi de încredere. Sony trimite codul PIN și autorizarea prin HTTP necriptat. Autorizarea se salvează în Portcheiul local.";
+"sony_pin" = "Introdu codul PIN de 4 cifre afișat pe televizorul Sony";

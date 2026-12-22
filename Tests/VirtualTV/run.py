@@ -22,6 +22,8 @@ TESTS = {
     "playback": "testPlayback",
     "switching": "testSwitching",
     "sony-wake": "testSonyWake",
+    "bravia-inputs": "testBraviaInputs",
+    "bravia-native": "testBraviaNative",
     "bravia-power": "testBraviaPower",
     "bravia-picker": "testBraviaPicker",
     "bravia-legacy": "testBraviaLegacyPairing",
@@ -71,9 +73,9 @@ def prepare(work):
         let name = CommandLine.arguments.contains("-LabBravia") ? "KD-Test" : "Google Test"
         devices = [Television(id: "google", name: name,
                               host: "127.0.0.1", port: 6466)]''' + text[end:]
-    start = text.index("        guard let address = IPv4Address(host)")
-    end = text.index("        return Television(", start)
-    text = text[:start] + '        guard host == "127.0.0.1" else { return nil }\n' + text[end:]
+    start = text.index("\n", text.index("    static func privateIPv4("))
+    end = text.index("\n    }", start)
+    text = text[:start] + '\n        host == "127.0.0.1"' + text[end:]
     # Substitute only discovery. The normal Cast connection still verifies the
     # receiver UUID from its TLS certificate, on the authenticated Remote peer.
     cast_id = uuid.uuid4()
@@ -90,6 +92,9 @@ extension CastTarget {{
     }}
 }}
 ''')
+    # Keep the optional BRAVIA queries on the loopback receiver.
+    inputs = work / "TVRemote/SonyInput.swift"
+    inputs.write_text(replace_once(inputs.read_text(), r'http://\(host)/sony/', r'http://\(host):18217/sony/'))
     # A synthetic link-local adapter for the pinned loopback peer. Only a
     # receiver identifying itself as Sony will remember it for explicit wake.
     sony = work / "TVRemote/SonyWake.swift"

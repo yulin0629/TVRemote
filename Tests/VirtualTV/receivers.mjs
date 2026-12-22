@@ -16,6 +16,9 @@ let googleOn = true, samsungOn = true
 let wakeScenario = ''
 let standbyWithSocket = false
 let pairedPeer
+let inputList = 'fallback'
+let registration, pin, activeInput, nextInput, sonyFailure
+const grant = 'auth=' + randomBytes(24).toString('hex')
 let volume = 12, muted = false
 const sessions = { challenges: 0, controls: 0 }
 
@@ -100,6 +103,15 @@ function google(pairing) {
       } else if (message[10]) {
         const key = parse(message[10])
         events.push(['Google', key[1], key[2]].join(' '))
+        if (key[1] >= 243 && key[1] <= 246) {
+          assert.equal(key[2], 3)
+          assert(bravia && googleOn)
+          if (key[1] === 246) {
+            // A RemoteError may include the specific rejected RemoteKeyInject.
+            send(field(3, concat(number(1, 1), field(2, field(10, message[10])))))
+          }
+          return
+        }
         if (key[1] === 126 || key[1] === 127) updatePlayer?.(key[1])
         if (key[1] === 26 || key[1] === 224) {
           assert.equal(key[2], 3)
@@ -357,9 +369,97 @@ async function lounge(req, res, url) {
 
 const control = google(false)
 // Rotate the server identity for subsequent connections. The journal stays cumulative.
-const journal = http.createServer((req, res) => {
+const journal = http.createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   const url = new URL(req.url, 'http://localhost')
+  if (bravia && req.method === 'POST' && ['/pin/ports', '/pin/no-ports'].includes(url.pathname)) {
+    inputList = url.pathname.slice(5)
+    return res.end(inputList)
+  }
+  if (bravia && req.method === 'POST' && ['/pin/expired', '/pin/redirect'].includes(req.url)) {
+    sonyFailure = req.url.slice(5)
+    return res.end(sonyFailure)
+  }
+  assert.notEqual(req.url, '/unexpected', 'the receiver must not be able to redirect a local command')
+  if (bravia && req.url === '/sony-pin') return res.end(pin || '')
+  if (url.pathname.startsWith('/sony/')) {
+    assert(bravia && pairedPeer && googleOn)
+    assert.equal(req.method, 'POST')
+    const body = await requestBody(req)
+    if (body === null) return
+    const request = JSON.parse(body)
+    assert.equal(request.version, '1.0')
+    const reply = result => res.end(JSON.stringify({ id: request.id, result }))
+    if (url.pathname === '/sony/accessControl') {
+      assert.equal(req.headers.cookie, undefined)
+      assert.equal(request.method, 'actRegister')
+      assert.equal(request.params[0].level, 'private')
+      assert(request.params[0].clientid && request.params[0].nickname)
+      assert.deepEqual(request.params[1], [{ function: 'WOL', value: 'no' }])
+      if (!req.headers.authorization) {
+        registration = request.params
+        pin = String(randomInt(10000)).padStart(4, '0')
+        events.push('Sony PIN')
+      } else {
+        assert.deepEqual(request.params, registration)
+        assert(pin)
+        const valid = req.headers.authorization === 'Basic ' + Buffer.from(':' + pin).toString('base64')
+        pin = undefined
+        events.push(valid ? 'Sony paired' : 'Sony rejected')
+        if (valid) {
+          res.setHeader('Set-Cookie', grant + '; Path=/sony/; Max-Age=3600; HttpOnly')
+          return reply([])
+        }
+      }
+      return res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="BRAVIA"' }).end()
+    }
+    assert.equal(req.headers.authorization, undefined)
+    if (['setPlayContent', 'getPlayingContentInfo'].includes(request.method)) {
+      assert.equal(url.pathname, '/sony/avContent')
+      assert(req.headers.cookie === grant)
+      if (request.method === 'setPlayContent') {
+        const uri = request.params[0].uri
+        assert.deepEqual(request.params, [{ uri }])
+        assert.match(uri, /^extInput:hdmi\?port=[24]$/)
+        events.push('Sony ' + uri)
+        if (sonyFailure === 'redirect') {
+          sonyFailure = undefined
+          return res.writeHead(307, { Location: '/unexpected' }).end()
+        }
+        if (sonyFailure === 'expired') {
+          sonyFailure = undefined
+          return res.end(JSON.stringify({ id: request.id, error: [401, 'Unauthorized'] }))
+        }
+        if (uri.endsWith('2')) nextInput = uri
+        // A 200 for HDMI 4 without a change must never mark it selected.
+        return reply([])
+      }
+      assert.deepEqual(request.params, [])
+      const current = activeInput || 'tv:dvbt?trip=1'
+      if (nextInput) {
+        activeInput = nextInput
+        nextInput = undefined
+        // Some sets have no reportable input during a transition.
+        return res.end(JSON.stringify({ id: request.id, error: [7, 'Illegal State'] }))
+      }
+      return reply([{ uri: current }])
+    }
+    assert.equal(req.headers.cookie, undefined)
+    assert.deepEqual(request.params, [])
+    if (url.pathname === '/sony/avContent') {
+      assert.equal(request.method, 'getCurrentExternalInputsStatus')
+      if (inputList === 'ports') {
+        const ports = [3, 2, 1, 4].map(port => ({ uri: 'extInput:hdmi?port=' + port, connection: port === 2 }))
+        return res.end(JSON.stringify({ id: request.id, result: [ports] }))
+      }
+      // A KD-65X8500D returned 500 while still serving its controller key list.
+      return res.writeHead(500).end(JSON.stringify({ error: [500, 'Internal Server Error'] }))
+    }
+    assert.equal(request.method, 'getRemoteControllerInfo')
+    if (inputList === 'no-ports') return res.writeHead(403).end()
+    const names = ['Input', 'Hdmi4', 'Hdmi2', 'Hdmi4', 'Hdmi10', 'Hdmi02', 'PowerOff']
+    return res.end(JSON.stringify({ id: request.id, result: [{ type: 'IR_REMOTE' }, names.map(name => ({ name }))] }))
+  }
   if (url.pathname.startsWith('/api/lounge/')) return lounge(req, res, url)
   if (url.pathname === '/oembed') return res.end(JSON.stringify({ title: 'Test video' }))
   const scenarios = ['/pin/already-on', '/pin/already-off', '/pin/settling', '/pin/lost-reply']

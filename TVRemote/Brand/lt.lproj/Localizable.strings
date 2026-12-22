@@ -273,7 +273,7 @@
 "widget_up" = "Didinti TV garsą";
 "wifi_check" = "Įsitikinkite, kad TV įjungtas ir prijungtas prie to paties Wi-Fi arba šio įrenginio taško.";
 "youtube_data" = "Nustatymai ir pavadinimai gaunami tiesiai iš YouTube. Pridėjus vaizdo įrašą, eilė jūsų TV pasikeičia.";
-"youtube_failed" = "TV nepatvirtino pakeitimo. Bandykite vėliau.";
+"change_unconfirmed" = "TV nepatvirtino pakeitimo. Bandykite vėliau.";
 "youtube_link" = "Įklijuokite YouTube vaizdo įrašo nuorodą";
 "youtube_network" = "Atidarykite YouTube TV ir patikrinkite šio įrenginio interneto ryšį.";
 "youtube_offline" = "Nepavyksta prisijungti prie YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Braukite laikui patikslinti";
 "release_seek" = "Atleiskite norėdami peršokti arba vilkite atgal, kad atšauktumėte";
 "return_time" = "Grįžti į %1$@";
+"sony_permission" = "Jei įvestis nepasikeitė, išbandykite tiesioginį „Sony“ valdymą. Naudokite tik patikimą „Wi-Fi“. „Sony“ siunčia PIN ir leidimą nešifruotu HTTP ryšiu. Leidimas saugomas vietinėje raktinėje.";
+"sony_pin" = "Įveskite „Sony“ televizoriuje rodomą 4 skaitmenų PIN";

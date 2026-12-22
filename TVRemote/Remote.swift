@@ -216,6 +216,7 @@ final class Remote {
     private(set) var error: String?
     private(set) var control = ControlSession()
     private var channel: Channel?
+    private(set) var sonyInputs: SonyInputs?
     private var samsung: SamsungRemote?
     private var samsungYouTube: YouTubeLounge?
     var youtube: YouTubeLounge? { isSamsung ? samsungYouTube : playback.youtube }
@@ -381,6 +382,7 @@ final class Remote {
         samsungYouTube = nil
         channel?.close()
         channel = nil
+        closeInputs()
         identity = nil
         pairingID = nil
         control = ControlSession()
@@ -580,6 +582,7 @@ final class Remote {
                     return
                 }
                 if wasAsleep != self.standby {
+                    if self.standby { self.closeInputs() }
                     if self.online { self.sonyPower = nil }
                     self.powerTask?.cancel()
                     self.powerTask = nil
@@ -716,6 +719,36 @@ final class Remote {
         else { input.tap(key) }
     }
 
+    func closeInputs() {
+        sonyInputs?.close()
+        sonyInputs = nil
+    }
+
+    func loadHDMIInputs() async {
+        guard online, !standby, !powerBusy, control.sony == true, let tv = selected,
+              let channel, channel.authenticated, let peer = channel.peerHost,
+              let credentials = try? RemoteIdentity.load(tv.id), let pin = credentials.pinnedServer else { return }
+        let host: String
+        if case .ipv4(let address) = peer {
+            host = address.rawValue.map(String.init).joined(separator: ".")
+        } else {
+            // A Bonjour record can offer a second address. Verify the pinned
+            // server on that address before allowing Sony traffic, including PINs.
+            guard let endpoint = discovery.sonyEndpoint(for: tv, peer: peer) else { return }
+            host = endpoint.host
+            let ipv4 = Television(id: tv.id, name: tv.name, host: host, port: tv.port)
+            guard let probe = try? PairedCommand(tv: ipv4, identity: credentials) else { return }
+            defer { probe.close() }
+            do { try await probe.connect() } catch { return }
+            guard probe.control.sony == true else { return }
+        }
+        guard !Task.isCancelled, self.channel === channel, online, !standby, !powerBusy,
+              let inputs = SonyInputs(host: host, id: tv.id, binding: credentials.certificate + pin) else { return }
+        closeInputs()
+        sonyInputs = inputs
+        await inputs.load()
+    }
+
     private func showStandby(_ device: SamsungDevice, grant: SamsungGrant) {
         disconnect()
         selected = device.tv
@@ -779,6 +812,7 @@ final class Remote {
     private func changePower(_ key: TVKey, fromWatch request: WatchCommandEnvelope?) {
         guard let tv = selected, control.features.contains(.power), let powerOn = control.powerOn,
               powerOn != (key == .wake) else { return }
+        closeInputs()
         if control.needsWakeToggle {
             reconnectForSonyPower(tv, step: .request(on: key == .wake, watch: request))
             return

@@ -273,7 +273,7 @@
 "widget_up" = "Tăng âm lượng TV";
 "wifi_check" = "Đảm bảo TV đang bật và kết nối cùng Wi-Fi hoặc điểm truy cập với thiết bị này.";
 "youtube_data" = "Cài đặt và tiêu đề đến trực tiếp từ YouTube. Thêm video sẽ thay đổi hàng đợi trên TV của bạn.";
-"youtube_failed" = "TV chưa xác nhận thay đổi. Thử lại sau.";
+"change_unconfirmed" = "TV chưa xác nhận thay đổi. Thử lại sau.";
 "youtube_link" = "Dán liên kết video YouTube";
 "youtube_network" = "Mở YouTube trên TV và kiểm tra kết nối internet của thiết bị này.";
 "youtube_offline" = "Không kết nối được với YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Vuốt ngang để chỉnh thời gian";
 "release_seek" = "Thả để chuyển hoặc kéo lại để hủy";
 "return_time" = "Trở về %1$@";
+"sony_permission" = "Nếu đầu vào không đổi, hãy thử điều khiển Sony trực tiếp. Chỉ dùng Wi-Fi đáng tin cậy. Sony gửi mã PIN và thông tin cấp quyền qua HTTP không mã hóa. Thông tin cấp quyền được lưu trong Chuỗi khóa cục bộ.";
+"sony_pin" = "Nhập mã PIN 4 chữ số trên TV Sony";

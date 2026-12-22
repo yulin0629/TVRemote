@@ -273,7 +273,7 @@
 "widget_up" = "Zvýšiť hlasitosť TV";
 "wifi_check" = "Uistite sa, že TV je zapnutý a pripojený na rovnaké Wi-Fi alebo hotspot ako toto zariadenie.";
 "youtube_data" = "Nastavenia a názvy pochádzajú priamo z YouTube. Pridaním videa sa zmení fronta na vašom TV.";
-"youtube_failed" = "TV nepotvrdil zmenu. Skúste neskôr.";
+"change_unconfirmed" = "TV nepotvrdil zmenu. Skúste neskôr.";
 "youtube_link" = "Vložiť odkaz na YouTube video";
 "youtube_network" = "Otvorte YouTube na TV a skontrolujte internetové pripojenie tohto zariadenia.";
 "youtube_offline" = "Nedá sa pripojiť k YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Potiahnutím spresníte čas";
 "release_seek" = "Pustením preskočíte, potiahnutím späť zrušíte";
 "return_time" = "Späť na %1$@";
+"sony_permission" = "Ak sa vstup nezmení, skúste priame ovládanie Sony. Používajte len dôveryhodnú sieť Wi-Fi. Sony odosiela PIN a oprávnenie cez nešifrované HTTP. Oprávnenie sa uloží do miestnej kľúčenky.";
+"sony_pin" = "Zadajte štvorciferný PIN z televízora Sony";

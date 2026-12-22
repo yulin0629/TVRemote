@@ -273,7 +273,7 @@
 "widget_up" = "提高电视音量";
 "wifi_check" = "请确认电视已开机，并和手机或平板连上同一个 Wi-Fi 或个人热点。";
 "youtube_data" = "设置和视频标题会直接向 YouTube 查找。加入视频会改变电视上的播放队列。";
-"youtube_failed" = "电视未确认变更，请稍后再试。";
+"change_unconfirmed" = "电视未确认变更，请稍后再试。";
 "youtube_link" = "粘贴 YouTube 视频链接";
 "youtube_network" = "请确认电视已打开 YouTube，且手机能连上互联网。";
 "youtube_offline" = "无法连接到 YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "左右滑动微调时间";
 "release_seek" = "松开跳转，滑回原位取消";
 "return_time" = "回到 %1$@";
+"sony_permission" = "若输入源没有切换，请试用 Sony 直连。仅在可信的 Wi-Fi 下使用。Sony 通过未加密的 HTTP 传输 PIN 和授权信息。授权保存在本机钥匙串中。";
+"sony_pin" = "输入 Sony 电视上的 4 位 PIN";

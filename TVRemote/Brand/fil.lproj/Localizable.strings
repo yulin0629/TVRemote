@@ -273,7 +273,7 @@
 "widget_up" = "Lakasan ang volume ng TV";
 "wifi_check" = "Tiyaking naka-on ang TV at nakakonekta sa kaparehong Wi-Fi o hotspot ng device na ito.";
 "youtube_data" = "Direktang mula sa YouTube ang mga setting at pamagat. Ang pagdagdag ng video ay nagpapalit ng queue sa iyong TV.";
-"youtube_failed" = "Hindi kinumpirma ng TV ang pagbabago. Subukan ulit mamaya.";
+"change_unconfirmed" = "Hindi kinumpirma ng TV ang pagbabago. Subukan ulit mamaya.";
 "youtube_link" = "Idikit ang link ng video sa YouTube";
 "youtube_network" = "Buksan ang YouTube sa TV at suriin ang internet connection ng device na ito.";
 "youtube_offline" = "Hindi makakonekta sa YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Mag-swipe para ayusin ang oras";
 "release_seek" = "Bitawan para lumipat o i-slide pabalik para kanselahin";
 "return_time" = "Bumalik sa %1$@";
+"sony_permission" = "Kung hindi nagbago ang input, subukan ang direktang kontrol ng Sony. Gumamit lang ng pinagkakatiwalaang Wi-Fi. Ipinapadala ng Sony ang PIN at pahintulot sa hindi naka-encrypt na HTTP. Nasa lokal na Keychain ang pahintulot.";
+"sony_pin" = "Ilagay ang 4 na digit na PIN sa screen ng Sony TV";

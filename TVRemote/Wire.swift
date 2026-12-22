@@ -144,6 +144,8 @@ enum TVKey: Int {
     case louder = 24, quieter = 25, power = 26, enter = 66, delete = 67
     case play = 126, pause = 127
     case playPause = 85, rewind = 89, fastForward = 90, mute = 164, input = 178
+    // Android KeyEvent direct input keys. The input menu itself is key 178.
+    case hdmi1 = 243, hdmi2 = 244, hdmi3 = 245, hdmi4 = 246
 
     enum Action: Int { case longStart = 1, longEnd = 2, tap = 3 }
 

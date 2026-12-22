@@ -273,7 +273,7 @@
 "widget_up" = "Nosta TV:n äänenvoimakkuutta";
 "wifi_check" = "Varmista, että TV on päällä ja yhdistetty samaan Wi-Fi-verkkoon tai tämän laitteen hotspot-verkkoon.";
 "youtube_data" = "Asetukset ja otsikot tulevat suoraan YouTubesta. Videon lisääminen muuttaa TV:n jonon.";
-"youtube_failed" = "TV ei vahvistanut muutosta. Yritä myöhemmin uudelleen.";
+"change_unconfirmed" = "TV ei vahvistanut muutosta. Yritä myöhemmin uudelleen.";
 "youtube_link" = "Liitä YouTube-videolinkki";
 "youtube_network" = "Avaa YouTube TV:ssä ja tarkista tämän laitteen internet-yhteys.";
 "youtube_offline" = "YouTubeen ei saada yhteyttä";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Hienosäädä aikaa pyyhkäisemällä";
 "release_seek" = "Siirry vapauttamalla tai peru vetämällä takaisin";
 "return_time" = "Takaisin kohtaan %1$@";
+"sony_permission" = "Jos tulo ei vaihdu, kokeile Sonyn suoraa ohjausta. Käytä vain luotettua Wi-Fi-verkkoa. Sony lähettää PIN-koodin ja valtuutuksen salaamattoman HTTP-yhteyden kautta. Valtuutus säilytetään paikallisessa avainnipussa.";
+"sony_pin" = "Anna Sony-televisiossa näkyvä nelinumeroinen PIN-koodi";

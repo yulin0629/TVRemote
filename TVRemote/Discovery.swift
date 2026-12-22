@@ -10,12 +10,16 @@ struct Television: Codable, Identifiable, Equatable {
 
     var samsung: Bool { id.hasPrefix("samsung:") || id.hasPrefix("samsung-ip:") }
 
+    static func privateIPv4(_ host: String) -> Bool {
+        guard let address = IPv4Address(host) else { return false }
+        let b = address.rawValue
+        return b[0] == 10 || (b[0] == 172 && (16...31).contains(b[1])) ||
+               (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)
+    }
+
     static func samsungAddress(_ value: String) -> Television? {
         let host = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let address = IPv4Address(host) else { return nil }
-        let b = address.rawValue
-        guard b[0] == 10 || (b[0] == 172 && (16...31).contains(b[1])) ||
-                (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254) else { return nil }
+        guard privateIPv4(host) else { return nil }
         return Television(id: "samsung-ip:" + host, name: "Samsung · " + host, host: host, port: 8002)
     }
 

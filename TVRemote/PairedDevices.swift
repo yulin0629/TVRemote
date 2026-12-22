@@ -47,6 +47,7 @@ final class PairedDevices {
         var remaining = library
         remaining.forget(tv)
         if !tv.samsung {
+            try LocalCredential.remove(service: SonyInputs.service, id: tv.id)
             try LocalCredential.remove(service: SonyWake.service, id: tv.id)
             try QuickAccess.stopIfPaired(with: tv)
             if quickID == tv.id { quickID = nil }

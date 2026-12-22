@@ -58,6 +58,7 @@
 		941B07A2C3B9BBDBB41311ED /* RemoteWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D9111551C81AC8F12E0D6E /* RemoteWidget.swift */; };
 		A023B0F7B5DDA4EA1C00C504 /* SonyWake.swift in Sources */ = {isa = PBXBuildFile; fileRef = 351A42F924366DD8B7012F9D /* SonyWake.swift */; };
 		A0E910A3D4519E86E8D59A32 /* WatchRemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC1E3F93411EC7B132145D4C /* WatchRemoteView.swift */; };
+		A32EF0BC478BDE43F03EBDE1 /* SonyInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EE8AE72E9C24BCE8132F326 /* SonyInput.swift */; };
 		A40D84FEE360AB3271E507DB /* CastPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */; };
 		A677E828FA68524315B80BE8 /* Discovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27214AE42E9EB8A1163B834 /* Discovery.swift */; };
 		A98CE30303FA988E7A07CE64 /* QuickRemote.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C9FCA31D6255B0B0F3220387 /* QuickRemote.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -227,6 +228,7 @@
 		8361502503907196A4F607DB /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		8B387B7BE31070D06FFAFCBC /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/Localizable.strings; sourceTree = "<group>"; };
 		8CF4D8FA034004E8E4D0525D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		8EE8AE72E9C24BCE8132F326 /* SonyInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonyInput.swift; sourceTree = "<group>"; };
 		922ED160B9A6B44E36393AD9 /* fi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fi; path = fi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		925633583D00DA6A161781CF /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		92E01C2D30AAE64BFC1B22AC /* sl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sl; path = sl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -345,6 +347,7 @@
 				1CCBACF4727C8EDC9A42E2C7 /* SamsungStatus.swift */,
 				A1518A7BEB4868EC288FC5C9 /* SharedVideo.swift */,
 				D8F8E21A290A84DE2791A6AF /* Sheets.swift */,
+				8EE8AE72E9C24BCE8132F326 /* SonyInput.swift */,
 				351A42F924366DD8B7012F9D /* SonyWake.swift */,
 				41725602B80D562AE51F5AAD /* TVLibrary.swift */,
 				94A46E339FC62F654E112631 /* TVRemoteApp.swift */,
@@ -753,6 +756,7 @@
 				3884B600AF8542F045A17EF9 /* SamsungStatus.swift in Sources */,
 				3280238309342D8B5746304E /* SharedVideo.swift in Sources */,
 				F503EA355FA14715C6C82F7A /* Sheets.swift in Sources */,
+				A32EF0BC478BDE43F03EBDE1 /* SonyInput.swift in Sources */,
 				A023B0F7B5DDA4EA1C00C504 /* SonyWake.swift in Sources */,
 				B943B42204641CB65DAE2AD0 /* TVLibrary.swift in Sources */,
 				4F6F27EB18FD9B0FF713D7AB /* TVRemoteApp.swift in Sources */,

@@ -244,6 +244,110 @@ final class Routing: XCTestCase {
         try await checkPlayback(&keys, classic: centers(), challenges: 1, controls: 1)
     }
 
+    @MainActor func testBraviaInputs() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        item("more").tap()
+        // The TV publishes only two discrete input keys, out of order.
+        let second = item("hdmi-2")
+        XCTAssertFalse(app.buttons["hdmi-1"].exists)
+        XCTAssertFalse(app.buttons["hdmi-3"].exists)
+        XCTAssertTrue(item("hdmi-4").exists)
+        try await check(1, 1)
+        second.tap()
+        try await check(1, 1, keys: ["Google 244 3"])
+        chooseLayout("dynamic")
+        item("more").tap()
+        item("hdmi-4").tap()
+        XCTAssertTrue(item("電視未接受此操作。").exists)
+        var keys = ["Google 244 3", "Google 246 3"]
+        try await check(1, 1, keys: keys)
+        try await pin("ports")
+        item("more").tap()
+        // Direct ports take precedence. A connected cable does not imply selection.
+        for port in 1...4 {
+            let button = item("hdmi-\(port)")
+            XCTAssertTrue(button.isEnabled && !button.isSelected)
+            XCTAssertGreaterThanOrEqual(button.frame.width.rounded(), 44)
+        }
+        item("hdmi-1").tap()
+        keys.append("Google 243 3")
+        try await check(1, 1, keys: keys)
+        item("more").tap()
+        item("hdmi-3").tap()
+        keys.append("Google 245 3")
+        try await check(1, 1, keys: keys)
+        try await pin("no-ports")
+        item("more").tap()
+        let source = item("切換輸入來源")
+        XCTAssertTrue(app.buttons["hdmi-2"].waitForNonExistence(timeout: 5))
+        source.tap()
+        try await check(1, 1, keys: keys + ["Google 178 3"])
+    }
+
+    @MainActor func testBraviaNative() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        item("more").tap()
+        let link = item("sony-direct")
+        link.tap()
+        app.alerts.buttons["取消"].tap()
+        try await check(1, 1)  // Visiting More or cancelling never requests a PIN.
+        for valid in [false, true] {
+            link.tap()
+            app.alerts.buttons["啟用"].tap()
+            let field = app.alerts.secureTextFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 6))
+            let code = String(decoding: try await read("sony-pin"), as: UTF8.self)
+            XCTAssertEqual(code.count, 4)
+            field.tap()
+            let wrong = (code.first == "0" ? "1" : "0") + code.dropFirst()
+            field.typeText(valid ? code : wrong)
+            app.alerts.buttons["確認配對"].tap()
+            if !valid { XCTAssertTrue(item("sony-notice").label.contains("配對")) }
+        }
+        var log = ["Sony PIN", "Sony rejected", "Sony PIN", "Sony paired"]
+        let second = item("hdmi-2")
+        XCTAssertTrue(second.wait(for: \.isEnabled, toEqual: true, timeout: 6))
+        XCTAssertFalse(second.isSelected)
+        try await check(1, 1, keys: log)
+        second.tap()
+        XCTAssertTrue(second.wait(for: \.isSelected, toEqual: true, timeout: 6))
+        log.append("Sony extInput:hdmi?port=2")
+        try await check(1, 1, keys: log)
+        app.terminate()
+        app.launch()
+        await ready()
+        item("more").tap()
+        XCTAssertTrue(second.wait(for: \.isSelected, toEqual: true, timeout: 6))
+        item("hdmi-4").tap()
+        XCTAssertTrue(item("sony-notice").label.contains("未確認"))
+        XCTAssertFalse(item("hdmi-4").isSelected)
+        XCTAssertTrue(second.isSelected)
+        log.append("Sony extInput:hdmi?port=4")
+        try await check(1, 2, keys: log)
+        try await pin("redirect")
+        second.tap()
+        log.append("Sony extInput:hdmi?port=2")
+        XCTAssertTrue(item("sony-notice").label.contains("未接受"))
+        try await pin("expired")
+        second.tap()
+        log.append("Sony extInput:hdmi?port=2")
+        XCTAssertTrue(item("sony-notice").label.contains("配對"))
+        // Revocation affects only Sony's extra authorization. Keep Remote v2
+        // paired and never send a second command for a denied selection.
+        try await check(1, 2, keys: log)
+        app.terminate()
+        app.launch()
+        await ready()
+        item("more").tap()
+        XCTAssertFalse(item("hdmi-2").isSelected)
+        item("hdmi-2").tap()
+        try await check(1, 3, keys: log + ["Google 244 3"])
+    }
+
     @MainActor func testSonyWake() async throws {
         continueAfterFailure = false
         app.launch()
@@ -525,6 +629,7 @@ final class Routing: XCTestCase {
             item("返回").tap()
             item("首頁").tap()
             item("more").tap()
+            XCTAssertFalse(app.buttons["hdmi-2"].exists)
             item("切換輸入來源").tap()
             keys += ["Google 4 3", "Google 3 3", "Google 178 3"]
             try await check(2, 3, keys: keys)
@@ -582,7 +687,10 @@ final class Routing: XCTestCase {
         for (label, code) in [("返回", "RETURN"), ("首頁", "HOME"), ("提高音量", "VOLUP"),
                               ("降低音量", "VOLDOWN"), ("靜音", "MUTE"), ("取消靜音", "MUTE"), ("播放", "PLAY"),
                               ("暫停", "PAUSE"), ("切換輸入來源", "SOURCE")] {
-            if code == "SOURCE" { item("more").tap() }
+            if code == "SOURCE" {
+                item("more").tap()
+                XCTAssertFalse(app.buttons["hdmi-2"].exists)
+            }
             item(label).tap()
             expected.append("Samsung Click KEY_" + code)
             try await delivery(expected)

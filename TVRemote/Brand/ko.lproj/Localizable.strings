@@ -273,7 +273,7 @@
 "widget_up" = "TV 볼륨 높이기";
 "wifi_check" = "TV가 켜져 있고 이 기기와 같은 Wi-Fi 또는 핫스팟에 연결되어 있는지 확인하세요.";
 "youtube_data" = "설정과 제목은 YouTube에서 직접 가져옵니다. 동영상을 추가하면 TV의 대기열이 변경됩니다.";
-"youtube_failed" = "TV가 변경을 확인하지 않았습니다. 나중에 다시 시도하세요.";
+"change_unconfirmed" = "TV가 변경을 확인하지 않았습니다. 나중에 다시 시도하세요.";
 "youtube_link" = "YouTube 동영상 링크 붙여넣기";
 "youtube_network" = "TV에서 YouTube를 열고 이 기기의 인터넷 연결을 확인하세요.";
 "youtube_offline" = "YouTube에 연결할 수 없음";
@@ -293,3 +293,5 @@
 "ruler_hint" = "좌우로 밀어 시간 미세 조절";
 "release_seek" = "손을 떼면 이동하고 원위치로 밀면 취소됩니다";
 "return_time" = "%1$@로 돌아가기";
+"sony_permission" = "입력이 바뀌지 않으면 Sony 직접 제어를 사용해 보세요. 신뢰할 수 있는 Wi-Fi에서만 사용하세요. Sony는 암호화되지 않은 HTTP로 PIN과 인증 정보를 전송합니다. 인증 정보는 이 기기의 키체인에 저장됩니다.";
+"sony_pin" = "Sony TV에 표시된 4자리 PIN 입력";

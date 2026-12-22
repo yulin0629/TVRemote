@@ -273,7 +273,7 @@
 "widget_up" = "TV hangerő fel";
 "wifi_check" = "Győződj meg róla, hogy a TV be van kapcsolva, és ugyanahhoz a Wi-Fi-hez vagy hotspothoz csatlakozik, mint ez az eszköz.";
 "youtube_data" = "A beállítások és címek közvetlenül a YouTube-ból származnak. Egy videó hozzáadása megváltoztatja a TV-n lévő sort.";
-"youtube_failed" = "A TV nem erősítette meg a változást. Próbáld meg később.";
+"change_unconfirmed" = "A TV nem erősítette meg a változást. Próbáld meg később.";
 "youtube_link" = "YouTube-videólink beillesztése";
 "youtube_network" = "Nyisd meg a YouTube-ot a TV-n, és ellenőrizd ennek az eszköznek az internetkapcsolatát.";
 "youtube_offline" = "Nem lehet csatlakozni a YouTube-hoz";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Simítással pontosíthatja az időt";
 "release_seek" = "Ugráshoz engedje el, elvetéshez húzza vissza";
 "return_time" = "Vissza ide: %1$@";
+"sony_permission" = "Ha a bemenet nem vált, próbálja ki a Sony közvetlen vezérlését. Csak megbízható Wi-Fi-hálózaton használja. A Sony a PIN-kódot és az engedélyt titkosítatlan HTTP-kapcsolaton küldi. Az engedély a helyi kulcskarikára kerül.";
+"sony_pin" = "Adja meg a Sony tévén látható négyjegyű PIN-kódot";

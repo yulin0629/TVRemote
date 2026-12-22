@@ -273,7 +273,7 @@
 "widget_up" = "Raise TV Volume";
 "wifi_check" = "Make sure the TV is on and connected to the same Wi-Fi or hotspot as this device.";
 "youtube_data" = "Settings and titles come directly from YouTube. Adding a video changes the queue on your TV.";
-"youtube_failed" = "The TV didn’t confirm the change. Try again later.";
+"change_unconfirmed" = "The TV didn’t confirm the change. Try again later.";
 "youtube_link" = "Paste a YouTube video link";
 "youtube_network" = "Open YouTube on the TV and check this device’s internet connection.";
 "youtube_offline" = "Can’t connect to YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Swipe to fine-tune";
 "release_seek" = "Release to seek or slide back to cancel";
 "return_time" = "Back to %1$@";
+"sony_permission" = "If the input hasn’t changed, try Sony direct control. Use only on trusted Wi-Fi. Sony sends the PIN and authorization over unencrypted HTTP. Authorization is kept in the local Keychain.";
+"sony_pin" = "Enter the 4-digit PIN on your Sony TV";

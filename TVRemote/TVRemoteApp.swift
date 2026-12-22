@@ -720,6 +720,10 @@ struct RemoteView: View {
                     }
                 }
             }
+            .task(id: usable && sheet == .more ? remote.selected?.id : nil) {
+                if usable && sheet == .more { await remote.loadHDMIInputs() }
+            }
+            .onDisappear { if sheet == .more { remote.closeInputs() } }
             .navigationTitle(sheet == .more ? Text("more") : Text("apps"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -731,8 +735,30 @@ struct RemoteView: View {
         .presentationDragIndicator(.visible)
     }
 
+    private var inputSection: some View {
+        Section {
+            Button("switch_input", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input); panel = nil }
+                .disabled(remote.sonyInputs?.busy == true)
+            if let inputs = remote.sonyInputs, !inputs.ports.isEmpty {
+                SonyInputControls(inputs: inputs) { key in
+                    guard remote.sonyInputs === inputs else { return }
+                    press(key)
+                    panel = nil
+                }
+                .id(ObjectIdentifier(inputs))
+            }
+        } footer: {
+            if let notice = remote.sonyInputs?.notice {
+                Text(notice).foregroundStyle(.primary).accessibilityIdentifier("sony-notice")
+            } else if remote.sonyInputs?.ports.isEmpty ?? true {
+                Text("input_requires")
+            }
+        }
+    }
+
     @ViewBuilder private var moreControls: some View {
         if usable {
+            if remote.control.sony == true { inputSection }
             Section {
                 if !classic, let track = remote.playback.position {
                     Button("rewind", systemImage: "gobackward.10") { skip(-10, from: track); panel = nil }
@@ -753,9 +779,7 @@ struct RemoteView: View {
                 }
                 if !remote.control.features.contains(.power) { Text("no_power") }
             }
-            Section {
-                Button("switch_input", systemImage: "rectangle.portrait.and.arrow.forward") { press(.input); panel = nil }
-            } footer: { Text("input_requires") }
+            if remote.control.sony != true { inputSection }
         }
         Section {
             if youtubeInline && !remote.isSamsung {

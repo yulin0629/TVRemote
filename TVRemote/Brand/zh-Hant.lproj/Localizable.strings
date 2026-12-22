@@ -273,7 +273,7 @@
 "widget_up" = "提高電視音量";
 "wifi_check" = "請確認電視已開機，並和手機或平板連上同一個 Wi-Fi 或個人熱點。";
 "youtube_data" = "設定和影片標題會直接向 YouTube 查詢。加入影片會改變電視上的播放佇列。";
-"youtube_failed" = "電視未確認變更，請稍後再試。";
+"change_unconfirmed" = "電視未確認變更，請稍後再試。";
 "youtube_link" = "貼上 YouTube 影片連結";
 "youtube_network" = "請確認電視已開啟 YouTube，且手機能連上網際網路。";
 "youtube_offline" = "無法連線到 YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "左右滑動，微調時間";
 "release_seek" = "放開跳到這裡，滑回原位取消";
 "return_time" = "回到 %1$@";
+"sony_permission" = "電視沒切換時，試用 Sony 直連。請只在信任的 Wi-Fi 使用。Sony 會以未加密的 HTTP 傳送 PIN 和授權資料。授權存在本機鑰匙圈。";
+"sony_pin" = "輸入 Sony 電視上的 4 位數 PIN";

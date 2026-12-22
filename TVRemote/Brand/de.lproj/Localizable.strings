@@ -273,7 +273,7 @@
 "widget_up" = "TV-Lautstärke erhöhen";
 "wifi_check" = "Stelle sicher, dass der TV eingeschaltet und mit demselben Wi-Fi oder Hotspot wie dieses Gerät verbunden ist.";
 "youtube_data" = "Einstellungen und Titel stammen direkt von YouTube. Das Hinzufügen eines Videos ändert die Warteschlange auf deinem TV.";
-"youtube_failed" = "Der TV hat die Änderung nicht bestätigt. Später erneut versuchen.";
+"change_unconfirmed" = "Der TV hat die Änderung nicht bestätigt. Später erneut versuchen.";
 "youtube_link" = "YouTube-Videolink einfügen";
 "youtube_network" = "Öffne YouTube auf dem TV und prüfe die Internetverbindung dieses Geräts.";
 "youtube_offline" = "Verbindung mit YouTube nicht möglich";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Zum Feinjustieren wischen";
 "release_seek" = "Loslassen zum Springen, zurückziehen zum Abbrechen";
 "return_time" = "Zurück zu %1$@";
+"sony_permission" = "Bleibt der Eingang gleich, probiere die Sony-Direktsteuerung. Nutze sie nur in einem vertrauenswürdigen WLAN. Sony überträgt PIN und Berechtigung per unverschlüsseltem HTTP. Die Berechtigung bleibt im lokalen Schlüsselbund.";
+"sony_pin" = "Vierstellige PIN vom Sony-Fernseher eingeben";

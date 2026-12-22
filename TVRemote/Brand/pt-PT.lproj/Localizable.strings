@@ -273,7 +273,7 @@
 "widget_up" = "Aumentar volume da TV";
 "wifi_check" = "Certifica-te de que a TV está ligada e conectada ao mesmo Wi-Fi ou hotspot que este dispositivo.";
 "youtube_data" = "As definições e os títulos vêm diretamente do YouTube. Adicionar um vídeo altera a fila na tua TV.";
-"youtube_failed" = "A TV não confirmou a alteração. Tenta mais tarde.";
+"change_unconfirmed" = "A TV não confirmou a alteração. Tenta mais tarde.";
 "youtube_link" = "Colar link de vídeo do YouTube";
 "youtube_network" = "Abre o YouTube na TV e verifica a ligação à internet deste dispositivo.";
 "youtube_offline" = "Não foi possível ligar ao YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Deslize para ajustar o tempo";
 "release_seek" = "Solte para avançar ou recue para cancelar";
 "return_time" = "Voltar a %1$@";
+"sony_permission" = "Se a entrada não mudar, experimente o controlo direto da Sony. Use apenas Wi-Fi de confiança. A Sony transmite o PIN e a autorização por HTTP sem cifragem. A autorização fica guardada no porta-chaves local.";
+"sony_pin" = "Introduza o PIN de 4 dígitos apresentado na TV Sony";

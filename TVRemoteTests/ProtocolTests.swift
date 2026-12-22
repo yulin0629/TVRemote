@@ -7,6 +7,9 @@ final class ProtocolTests: XCTestCase {
         // The report receiver has a single power category, independent of the button labels.
         XCTAssertEqual(Diagnostics.Event.requested(.wake, .tap).label, "點按 · 電源")
         XCTAssertEqual(Diagnostics.Event.sent(.wake).label, Diagnostics.Event.sent(.power).label)
+        for key in [TVKey.hdmi1, .hdmi2, .hdmi3, .hdmi4] {
+            XCTAssertEqual(Diagnostics.Event.sent(key).label, "手機已送出 · 輸入來源")
+        }
         var log = Diagnostics()
         let t = ContinuousClock.now
         log.record(.pairing, at: t)
@@ -55,9 +58,11 @@ final class ProtocolTests: XCTestCase {
     // Expected wire bytes generated independently with androidtvremote2 0.3.3.
     func testPairingAndDirections() throws {
         XCTAssertEqual(Pairing.request.hex, "080210c80152150a0961747672656d6f74651208545652656d6f7465")
-        let keys: [TVKey] = [.up, .down, .left, .right, .ok, .mute, .input]
+        let keys: [TVKey] = [.up, .down, .left, .right, .ok, .mute, .input,
+                             .hdmi1, .hdmi2, .hdmi3, .hdmi4]
         XCTAssertEqual(keys.map { $0.packet.hex }, ["520408131003", "520408141003", "520408151003",
-                                                  "520408161003", "520408171003", "520508a4011003", "520508b2011003"])
+                                                  "520408161003", "520408171003", "520508a4011003", "520508b2011003",
+                                                  "520508f3011003", "520508f4011003", "520508f5011003", "520508f6011003"])
         let client = Data([1, 2, 3])
         let server = Data([4, 5, 6])
         let secret = try Pairing.proof(code: "E300ab", client: client, server: server)

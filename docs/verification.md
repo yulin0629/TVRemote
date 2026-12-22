@@ -18,6 +18,19 @@
 
 虛擬電視測試會從英文的離線說明與回報預覽切回繁體中文配對，再用阿拉伯文重啟，檢查左右鍵、音量加減的實際位置和接收順序。重連測試另涵蓋改名、連接埠變動、授權鎖定的房間與忘記裝置。只有實際連線通過身分核對後才更新位址。搜尋結果只用來找候選位址。
 
+## Sony BRAVIA 的 HDMI 切換
+
+iPhone 和 iPad 的「更多」共用 [SonyInputs](../TVRemote/SonyInput.swift)。開發時執行 `python3 -B Tests/VirtualTV/run.py --case bravia-inputs --case bravia-native`。這兩條路徑使用隔離接收端，不會在實體電視上切換訊號。
+
+| 操作 | 可驗證的行為 |
+| --- | --- |
+| 展開「更多」 | 只在已配對的 Remote v2 回報 Sony 且能核對私人 IPv4 時查詢。若主連線是 IPv6，先在對應的 IPv4 核對同一張電視憑證。拿不到輸入埠清單時，改查電視支援的遙控鍵。只列出明確回報的 HDMI 1–4，纜線連接狀態不當成目前來源。 |
+| 未另行啟用 Sony HDMI | 每次點號碼只送一次 [Android TV 直選鍵](https://developer.android.com/reference/android/view/KeyEvent#KEYCODE_TV_INPUT_HDMI_2)（243–246）。選單鍵維持 178，三星維持 KEY_SOURCE。未回報輸入埠或直選鍵時只顯示選單。 |
+| 首次啟用 | 使用者確認後才向電視送出 `actRegister`。按取消不註冊。輸錯 PIN 不重送，每次重新申請都等電視顯示新碼。四位數 PIN 不寫入鑰匙圈。授權綁定目前這份手機與電視配對，和 Google TV 的六碼配對分開。 |
+| 已啟用 | 點號碼只送一次 [setPlayContent](https://pro-bravia.sony.net/remote-display-control/rest-api/guide/)，再讀 [getPlayingContentInfo](https://pro-bravia.sony.net/remote-display-control/rest-api/reference/)。僅用明確的 HDMI URI 標記來源。當下沒有來源時可重查，回覆不同來源就保留實際回報並提示未確認。拒絕重新導向，授權失效不自動改送按鍵。關閉面板、待機或離線會中止該次工作。 |
+
+**實機邊界**　KD-65X8500D 在開機時曾對輸入埠查詢回覆 HTTP 500，仍列出 Hdmi1–4 遙控鍵。這只能確認電視公布這些鍵。現場驗收需用已配對的手機選 HDMI 2，核對實際畫面及可取得的來源回報。只看到送出成功、已連線或偵測到 HDMI 2 的線材，都不能判定通過。
+
 ## 已配對 Sony 的網路開機
 
 執行 `python3 -B Tests/VirtualTV/run.py --case sony-wake --case bravia-power --case bravia-picker --case bravia-legacy`。測試用合成網路介面和虛擬接收端，核對電源操作的連線次數與完整指令順序。

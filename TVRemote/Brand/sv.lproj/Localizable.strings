@@ -273,7 +273,7 @@
 "widget_up" = "Höj TV-volymen";
 "wifi_check" = "Kontrollera att TV:n är på och ansluten till samma Wi-Fi eller hotspot som den här enheten.";
 "youtube_data" = "Inställningar och titlar kommer direkt från YouTube. När du lägger till en video ändras kön på din TV.";
-"youtube_failed" = "TV:n har inte bekräftat ändringen. Försök igen senare.";
+"change_unconfirmed" = "TV:n har inte bekräftat ändringen. Försök igen senare.";
 "youtube_link" = "Klistra in en YouTube-videolänk";
 "youtube_network" = "Öppna YouTube på TV:n och kontrollera internetanslutningen för den här enheten.";
 "youtube_offline" = "Kan inte ansluta till YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Svep för att finjustera tiden";
 "release_seek" = "Släpp för att hoppa eller dra tillbaka för att avbryta";
 "return_time" = "Tillbaka till %1$@";
+"sony_permission" = "Om ingången inte ändras kan du prova direktstyrning från Sony. Använd bara betrodda Wi-Fi-nätverk. Sony skickar PIN-kod och behörighet via okrypterad HTTP. Behörigheten sparas i den lokala nyckelringen.";
+"sony_pin" = "Ange den fyrsiffriga PIN-koden som visas på Sony-tv:n";

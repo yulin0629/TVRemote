@@ -273,7 +273,7 @@
 "widget_up" = "Naikkan volume TV";
 "wifi_check" = "Pastikan TV menyala dan terhubung ke Wi-Fi atau hotspot yang sama dengan perangkat ini.";
 "youtube_data" = "Setelan dan judul diambil langsung dari YouTube. Menambah video mengubah queue di TV Anda.";
-"youtube_failed" = "TV belum mengonfirmasi perubahan. Coba lagi nanti.";
+"change_unconfirmed" = "TV belum mengonfirmasi perubahan. Coba lagi nanti.";
 "youtube_link" = "Tempel tautan video YouTube";
 "youtube_network" = "Buka YouTube di TV dan periksa koneksi internet perangkat ini.";
 "youtube_offline" = "Tidak dapat terhubung ke YouTube";
@@ -293,3 +293,5 @@
 "ruler_hint" = "Geser untuk mengatur waktu";
 "release_seek" = "Lepas untuk melompat atau geser balik untuk batal";
 "return_time" = "Kembali ke %1$@";
+"sony_permission" = "Jika input tidak berubah, coba kontrol langsung Sony. Gunakan hanya Wi-Fi tepercaya. Sony mengirim PIN dan otorisasi melalui HTTP tanpa enkripsi. Otorisasi disimpan di Rantai Kunci lokal.";
+"sony_pin" = "Masukkan PIN 4 digit yang muncul di TV Sony";
