@@ -17,3 +17,5 @@ schemes:
         TVRemote: all
     test:
       targets: [VirtualTests]
+      # run.py deletes the result bundle, so nobody could watch a recording.
+      captureScreenshotsAutomatically: false

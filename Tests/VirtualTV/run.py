@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise selected iPhone controls on isolated, local TV receivers."""
 import argparse
+import inspect
 import json
 import re
 import hashlib
@@ -218,32 +219,36 @@ def template():
     """A simulator that finished its first-boot work and never had the app installed.
 
     Cloning it spares every run the migration and indexing of a new device. The name
-    carries the device type, Xcode and runtime builds, so a change of any makes a new one.
+    covers the device type, Xcode and runtime builds and this recipe, so a change of any
+    makes a new one. The second boot matters: some first-boot work only runs then, and
+    clones of a template booted once repeated it in every run.
     """
     sim = ["xcrun", "simctl"]
     versions = sp.check_output(["xcodebuild", "-version"]) + sp.check_output(sim + ["list", "runtimes"])
-    name = TEMPLATE + hashlib.sha256(versions + DEVICE_TYPE.encode()).hexdigest()[:12]
+    recipe = DEVICE_TYPE + inspect.getsource(template) + inspect.getsource(simulator_load)
+    name = TEMPLATE + hashlib.sha256(versions + recipe.encode()).hexdigest()[:12]
     listed = json.loads(sp.check_output(sim + ["list", "devices", "-j"]))["devices"]
     found = [d for group in listed.values() for d in group if d["name"].startswith(TEMPLATE)]
     ready = next((d["udid"] for d in found if d["name"] == name and d["state"] == "Shutdown"), None)
     if ready:
         return ready
-    print("Preparing the simulator template, once per Xcode or runtime version", flush=True)
+    print("Preparing the simulator template, about 5 minutes (new Xcode, runtime, device type or recipe)", flush=True)
     for old in found:
         sp.run(sim + ["delete", old["udid"]], check=True)
     device = sp.check_output(sim + ["create", TEMPLATE + "preparing", DEVICE_TYPE], text=True).strip()
     try:
-        sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=300)
-        started, quiet = time.monotonic(), 0
-        while quiet < 6:
-            if time.monotonic() - started > 600:
-                raise RuntimeError("The simulator template did not settle within 10 minutes")
-            time.sleep(5)
-            load = simulator_load(device)
-            if load is None:
-                raise RuntimeError("The simulator template stopped while settling")
-            quiet = quiet + 1 if load < 15 else 0
-        sp.run(sim + ["shutdown", device], check=True)
+        for _ in range(2):
+            sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=300)
+            started, quiet = time.monotonic(), 0
+            while quiet < 6:
+                if time.monotonic() - started > 600:
+                    raise RuntimeError("The simulator template did not settle within 10 minutes")
+                time.sleep(5)
+                load = simulator_load(device)
+                if load is None:
+                    raise RuntimeError("The simulator template stopped while settling")
+                quiet = quiet + 1 if load < 15 else 0
+            sp.run(sim + ["shutdown", device], check=True)
         # Only a finished template gets the name that later runs look for.
         sp.run(sim + ["rename", device, name], check=True)
     except BaseException:
