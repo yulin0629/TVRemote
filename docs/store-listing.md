@@ -19,7 +19,7 @@
 **App Store 關鍵字**
 
 ```text
-智慧電視,無線,觸控板,方向鍵,靜音,快轉,字幕,倍速,待播清單,WiFi
+智慧電視,無線,觸控板,方向鍵,靜音,快轉,WiFi
 ```
 
 **App Store 說明**
@@ -33,7 +33,7 @@
 
 手機放在桌上也沒關係。戴著 Apple Watch，抬起手腕就能暫停，轉動數位錶冠就能調音量。手錶透過配對的 iPhone 傳送指令。想在手機鎖定時操作，請先在 App 的「更多」啟用「手錶背景遙控」，並讓 iPhone 保持開機、連上電視所在的網路。
 
-在支援的 Google TV 上，可以用手機鍵盤找片，也能從分享選單把 YouTube 影片送到電視。電視提供進階控制時，還能調整字幕、播放速度和待播清單。
+在支援的 Google TV 上，可以用手機鍵盤找片，也能從分享選單把 YouTube 影片送到電視。
 
 第一次使用
 把手機或平板和電視連到同一個能互通的 Wi-Fi，點「選擇電視」。Google TV 請輸入電視顯示的 6 碼。三星電視請確認是你剛發出的「TVRemote」要求，再選「允許」。電視不用另外安裝 App。
@@ -85,7 +85,7 @@ Swipe to browse, tap to play
 **App Store keywords**
 
 ```text
-smart,wireless,wifi,volume,mute,touchpad,keyboard,subtitles,queue,playback,watch,control
+smart,wireless,wifi,volume,mute,touchpad,keyboard,playback,watch,control
 ```
 
 **App Store description**
@@ -99,7 +99,7 @@ Swipe across the pad to browse a row of movies. Just one title away? Tap an arro
 
 Leave your phone on the table. Pause from your Apple Watch or turn the Digital Crown to adjust the volume. Your watch sends commands through your paired iPhone. To use it while your phone is locked, enable background watch control in the app’s More menu. Keep your iPhone powered on and connected to the TV’s network.
 
-On supported Google TV devices, type with your phone’s keyboard or share a YouTube video straight to the TV. When YouTube makes them available, you can also adjust captions, playback speed and the queue.
+On supported Google TV devices, type with your phone’s keyboard or share a YouTube video straight to the TV.
 
 Getting started
 Connect your device and TV to the same Wi-Fi network and allow local network access. Pick your TV. On Google TV, enter the six-character code shown on screen. On Samsung, approve the “TVRemote” request you just initiated. There’s nothing to install on the TV.
