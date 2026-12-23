@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise selected iPhone controls on isolated, local TV receivers."""
 import argparse
+import inspect
 import json
 import re
 import hashlib
@@ -32,6 +33,8 @@ TESTS = {
     "bravia-picker": "testBraviaPicker",
     "bravia-legacy": "testBraviaLegacyPairing",
 }
+TEMPLATE = "virtual-tv-template-"
+DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-16"
 FIRST = '["Samsung Click KEY_ENTER"]'
 FAULTS = {
     "drop": "[]",
@@ -188,6 +191,72 @@ def source(case):
     return text
 
 
+def xcodebuild(work, device, case, *action, timeout=None):
+    with (work / "test.log").open("w") as log:
+        return sp.run([
+            "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "VirtualTV",
+            "-destination", f"id={device}", "-derivedDataPath", "DerivedData",
+            "-parallel-testing-enabled", "NO", "-collect-test-diagnostics", "never",
+            "-test-timeouts-enabled", "YES", f"TVREMOTE_BUNDLE_ID=org.example.TVRemote.Lab.{case}",
+            f"-only-testing:VirtualTests/Routing/{TESTS.get(case, 'testPadAfterSwitch')}", *action
+        ], cwd=work, stdout=log, stderr=sp.STDOUT, timeout=timeout)
+
+
+def print_log(work):
+    lines = (work / "test.log").read_text().splitlines()
+    print(*[line for line in lines if "error:" in line], *lines[-20:], sep="\n")
+
+
+def simulator_load(device):
+    """Summed %CPU of the processes inside one simulator, or None if it is not running."""
+    rows = [line.split(None, 3) for line in
+            sp.check_output(["ps", "-axo", "pid=,ppid=,%cpu=,command="], text=True).splitlines()]
+    root = next((pid for pid, _, _, name in rows if name.startswith("launchd_sim") and device in name), None)
+    return root and sum(float(cpu) for _, parent, cpu, _ in rows if parent == root)
+
+
+def template():
+    """A simulator that finished its first-boot work and never had the app installed.
+
+    Cloning it spares every run the migration and indexing of a new device. The name
+    covers the device type, Xcode and runtime builds and this recipe, so a change of any
+    makes a new one. The second boot matters: some first-boot work only runs then, and
+    clones of a template booted once repeated it in every run.
+    """
+    sim = ["xcrun", "simctl"]
+    versions = sp.check_output(["xcodebuild", "-version"]) + sp.check_output(sim + ["list", "runtimes"])
+    recipe = DEVICE_TYPE + inspect.getsource(template) + inspect.getsource(simulator_load)
+    name = TEMPLATE + hashlib.sha256(versions + recipe.encode()).hexdigest()[:12]
+    listed = json.loads(sp.check_output(sim + ["list", "devices", "-j"]))["devices"]
+    found = [d for group in listed.values() for d in group if d["name"].startswith(TEMPLATE)]
+    ready = next((d["udid"] for d in found if d["name"] == name and d["state"] == "Shutdown"), None)
+    if ready:
+        return ready
+    print("Preparing the simulator template, about 5 minutes (new Xcode, runtime, device type or recipe)", flush=True)
+    for old in found:
+        sp.run(sim + ["delete", old["udid"]], check=True)
+    device = sp.check_output(sim + ["create", TEMPLATE + "preparing", DEVICE_TYPE], text=True).strip()
+    try:
+        for _ in range(2):
+            sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=300)
+            started, quiet = time.monotonic(), 0
+            while quiet < 6:
+                if time.monotonic() - started > 600:
+                    raise RuntimeError("The simulator template did not settle within 10 minutes")
+                time.sleep(5)
+                load = simulator_load(device)
+                if load is None:
+                    raise RuntimeError("The simulator template stopped while settling")
+                quiet = quiet + 1 if load < 15 else 0
+            sp.run(sim + ["shutdown", device], check=True)
+        # Only a finished template gets the name that later runs look for.
+        sp.run(sim + ["rename", device, name], check=True)
+    except BaseException:
+        sp.run(sim + ["delete", device], check=False)
+        raise
+    return device
+
+
 def run_case(work, device, case):
     started = time.monotonic()
     print(f"{case}: starting", flush=True)
@@ -209,16 +278,7 @@ def run_case(work, device, case):
                     raise RuntimeError("Receivers failed to start")
                 time.sleep(0.1)
             bundle = work / f"{case}.xcresult"
-            test = TESTS.get(case, "testPadAfterSwitch")
-            with (work / "test.log").open("w") as log:
-                result = sp.run([
-                    "xcodebuild", "-project", "TVRemote.xcodeproj", "-scheme", "VirtualTV",
-                    "-resultBundlePath", bundle, "-destination", f"id={device}",
-                    "-derivedDataPath", "DerivedData", "-parallel-testing-enabled", "NO",
-                    "-collect-test-diagnostics", "never", "-test-timeouts-enabled", "YES",
-                    f"TVREMOTE_BUNDLE_ID=org.example.TVRemote.Lab.{case}",
-                    f"-only-testing:VirtualTests/Routing/{test}", "test"
-                ], cwd=work, stdout=log, stderr=sp.STDOUT, timeout=300)
+            result = xcodebuild(work, device, case, "-resultBundlePath", bundle, "test", timeout=300)
             summary = {}
             if bundle.exists():
                 report = sp.run(["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", bundle],
@@ -236,8 +296,8 @@ def run_case(work, device, case):
                 marker = "one passing UI test"
                 ok = result.returncode == 0 and summary.get("passedTests") == 1
             if not ok or server.poll() is not None:
-                lines = (work / "test.log").read_text().splitlines()
-                print(*[line for line in lines if "error:" in line], *lines[-20:], failures, sep="\n")
+                print_log(work)
+                print(failures)
                 raise RuntimeError(f"{case}: expected {marker}")
             print(f"{case}: {marker} ({time.monotonic() - started:.1f}s)", flush=True)
         finally:
@@ -258,11 +318,16 @@ def main():
         work = Path(folder)
         prepare(work)
         sim = ["xcrun", "simctl"]
-        device = sp.check_output(sim + ["create", work.name, "com.apple.CoreSimulator.SimDeviceType.iPhone-16"],
-                                 text=True).strip()
+        device = sp.check_output(sim + ["clone", template(), work.name], text=True).strip()
         try:
+            cases = list(dict.fromkeys(args.case or ("baseline", "lifecycle")))
+            # Compile before booting, so the two heaviest phases do not overlap.
+            if xcodebuild(work, device, cases[0], "build-for-testing").returncode:
+                print_log(work)
+                raise RuntimeError("Build failed")
+            print(f"Built in {time.monotonic() - started:.1f}s", flush=True)
             sp.run(sim + ["bootstatus", device, "-b"], check=True, stdout=sp.DEVNULL, timeout=150)
-            for case in dict.fromkeys(args.case or ("baseline", "lifecycle")):
+            for case in cases:
                 run_case(work, device, case)
             if args.verify_faults:
                 for case in [*FAULTS, "queued", *GESTURE_FAULTS, "restored"]:

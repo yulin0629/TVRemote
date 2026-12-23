@@ -57,7 +57,7 @@ Tests/VirtualTV/run.py
 
 改動手勢、送鍵或測試本身時，可執行 `Tests/VirtualTV/run.py --verify-faults`。它在暫存副本逐一注入 OK 漏送、重送、送錯台、短按重送、滑動誤送 OK、長按漏放和慣性跨台。只有 Xcode 在預期的按鍵檢查回報對應差異才算抓到故障。正常版本與還原後的版本都必須通過。完整重構前門檻另會執行 `python3 Tests/mutation.py`，確認測試能殺掉關鍵協定與手勢的故意錯誤。
 
-[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、8009、8080、9197、18217 七個 TCP 連接埠及 UDP 18218。每次執行會建立並移除專用模擬器，各案例使用不同的 App 識別碼。正常路徑另跑一次[配對與背景恢復測試](refactor-verification.md)，讀取模擬電視的配對碼發出次數及控制連線次數。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。YouTube 連線及標題查詢也限定在測試副本的本機接收端，測試用識別資訊不會送到 YouTube。
+[執行腳本](../Tests/VirtualTV/run.py) 在暫存目錄使用 XcodeGen 產生測試專案。找不到 XcodeGen 時，腳本會下載 2.49.1 並核對 SHA-256。npm 依鎖定版本安裝 ws。請預留本機 6466、6467、8002、8009、8080、9197、18217 七個 TCP 連接埠及 UDP 18218。每次執行會從範本複製專用模擬器，測完移除。範本 `virtual-tv-template-*` 會保留，已跑完首次開機的背景工作，從未安裝 App。Xcode、模擬器執行環境、機型或範本步驟改變時自動重建，約多花五分鐘。懷疑範本狀態時，用 `xcrun simctl delete <範本名稱>` 刪除，下次執行會重建。各案例使用不同的 App 識別碼。正常路徑另跑一次[配對與背景恢復測試](refactor-verification.md)，讀取模擬電視的配對碼發出次數及控制連線次數。測試副本將搜尋範圍限於本機，略過 Bonjour、SSDP 和區域網路位址限制。YouTube 連線及標題查詢也限定在測試副本的本機接收端，測試用識別資訊不會送到 YouTube。
 
 | [畫面操作](../Tests/VirtualTV/Flow.swift) | [接收端](../Tests/VirtualTV/receivers.mjs)應觀察到的結果 |
 |---|---|
