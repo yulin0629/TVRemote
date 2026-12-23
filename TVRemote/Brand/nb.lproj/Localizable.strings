@@ -101,7 +101,7 @@
 "link_sent" = "Avspillingslenke sendt";
 "lock_address" = "Kunne ikke oppdatere fjernadressen for låseskjerm. Aktiver den på nytt.";
 "lock_off" = "Avslutt fjernkontroll på låseskjerm";
-"lock_permission" = "I opptil 8 timer kan alle som holder denne telefonen kontrollere avspilling og volum mens den er låst, hvis systemet tillater det. En separat kopi av paringsdataene vil være tilgjengelig i den lokale nøkkelringen mens den er låst. Slå dette av i Mer eller bytt TV for å avslutte økten.";
+"lock_permission" = "Til du slår dette av, kan alle som holder denne telefonen kontrollere avspilling og volum mens den er låst, hvis systemet tillater det. En separat kopi av paringsdataene vil være tilgjengelig i den lokale nøkkelringen mens den er låst. Slå dette av i Mer. Tilgangen er satt på pause mens du bruker en annen TV.";
 "lock_prompt" = "Aktivere fjernkontroll på låseskjerm?";
 "lock_remote" = "Fjernkontroll på låseskjerm";
 "louder" = "Volum opp";

@@ -101,7 +101,7 @@
 "link_sent" = "Wiedergabelink gesendet";
 "lock_address" = "Die Adresse für die Fernbedienung auf dem Sperrbildschirm konnte nicht aktualisiert werden. Aktiviere sie erneut.";
 "lock_off" = "Fernbedienung auf dem Sperrbildschirm beenden";
-"lock_permission" = "Bis zu 8 Stunden kann jede Person mit diesem Telefon möglicherweise Wiedergabe und Lautstärke steuern, solange es gesperrt ist, wenn das System es zulässt. Eine separate Kopie der Kopplungsdaten ist dann im lokalen Schlüsselbund verfügbar. Schalte dies unter Mehr aus oder wechsle den TV, um die Sitzung zu beenden.";
+"lock_permission" = "Bis du dies ausschaltest, kann jede Person mit diesem Telefon möglicherweise Wiedergabe und Lautstärke steuern, solange es gesperrt ist, wenn das System es zulässt. Eine separate Kopie der Kopplungsdaten ist dann im lokalen Schlüsselbund verfügbar. Schalte dies unter Mehr aus. Während du einen anderen TV verwendest, pausiert der Zugriff.";
 "lock_prompt" = "Fernbedienung auf dem Sperrbildschirm aktivieren?";
 "lock_remote" = "Fernbedienung auf dem Sperrbildschirm";
 "louder" = "Lauter";

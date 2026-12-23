@@ -400,7 +400,7 @@ final class Routing: XCTestCase {
         XCTAssertEqual(wakeRow.label, "開機")
         item("tv-Google Test").tap()
         let timeout = app.staticTexts["電視未回應。若電視在待機，請點「開機」。"]
-        XCTAssertTrue(timeout.waitForExistence(timeout: 20))
+        XCTAssertTrue(timeout.waitForExistence(timeout: 8))
         try await check(1, 1)
         XCTAssertTrue(wakeRow.exists && wakeRow.isHittable, "A listed paired Sony needs an explicit wake action after timeout")
         wakeRow.tap()
@@ -438,7 +438,7 @@ final class Routing: XCTestCase {
         XCTAssertTrue(item("tv-KD-Test").label.contains("目前未搜尋到"))
         item("tv-wake-KD-Test").tap()
         let prompt = NSPredicate(format: "label CONTAINS '電視電源鍵' AND label CONTAINS '重連'")
-        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 8))
         try await check(1, 1)
 
         // Follow the recovery prompt while Bonjour is still unavailable.
@@ -704,6 +704,205 @@ final class Routing: XCTestCase {
     @MainActor private func delivery(_ expected: [String]) async throws {
         let actual = try await events()
         XCTAssertEqual(actual, expected, "DELIVERY expected=\(expected) received=\(actual)")
+    }
+
+    @MainActor func testShortcuts() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        chooseLayout("dynamic")
+        XCTAssertTrue(item("YouTube").isHittable && item("NETFLIX").isHittable)
+        // Offer only an app this TV has shown to be installed.
+        XCTAssertFalse(app.buttons["Prime Video"].exists)
+        try await pin("prime")
+        try await Task.sleep(for: .seconds(1))
+        try await pin("home")
+        try await Task.sleep(for: .seconds(1))
+        // Buttons never move during a connection. The next one starts with the new order.
+        XCTAssertFalse(app.buttons["Prime Video"].exists)
+        app.terminate()
+        app.launch()
+        await ready()
+        XCTAssertTrue(item("Prime Video").isHittable && item("Prime Video").isEnabled)
+        XCTAssertLessThan(item("Prime Video").frame.midX, item("YouTube").frame.midX)
+        item("Prime Video").tap()
+        try await arrives(["Google Prime"])
+        // Never shown on the other TV.
+        select("Samsung Test")
+        await ready("Samsung Test")
+        XCTAssertFalse(app.buttons["Prime Video"].exists)
+    }
+
+    // The card follows the simulator language, which is English.
+    // The simulator has no passcode. A phone may still ask for Face ID on the card.
+    @MainActor private func key(_ label: String) -> XCUIElement {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[label].firstMatch
+    }
+
+    @MainActor private func lock() async throws {
+        try await pressLockButton()
+        try await pressLockButton()
+    }
+
+    @MainActor private func pressLockButton() async throws {
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        try await Task.sleep(for: .seconds(2))
+    }
+
+    // The simulator sometimes shows a new card late, for a reason not yet known. Allow two more wakes.
+    @MainActor private func cardAppears() async throws -> Bool {
+        for _ in 0..<3 {
+            if key("Pause").waitForExistence(timeout: 6) {
+                return true
+            }
+            try await lock()
+        }
+        return false
+    }
+
+    @MainActor private func unlock() {
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
+    }
+
+    @MainActor private func enableLockScreen() async throws {
+        item("more").tap()
+        item("鎖定畫面遙控").tap()
+        let enable = app.alerts.buttons["啟用"]
+        // The alert follows a closing panel, and runs its action after its own animation.
+        // iOS refuses a card from a locked app.
+        XCTAssertTrue(enable.waitForExistence(timeout: 5))
+        try await Task.sleep(for: .seconds(1))
+        enable.tap()
+        XCTAssertTrue(enable.waitForNonExistence(timeout: 5))
+        try await Task.sleep(for: .seconds(1))
+        try await lock()
+        let shown = try await cardAppears()
+        XCTAssertTrue(shown)
+        // iOS asks once if the app may keep showing its card.
+        for label in ["Always Allow", "Allow"] where key(label).exists { key(label).tap(); break }
+    }
+
+    @MainActor func testLockConsent() async throws {
+        app.launch()
+        try await pairGoogle()
+        select("Samsung Test")
+        await ready("Samsung Test")
+        select("Google Test")
+        await ready()
+        try await enableLockScreen()
+        unlock()
+        await ready()
+        // A failed switch leaves the TV last connected under control.
+        try await pin("samsung-off")
+        select("Samsung Test")
+        try await Task.sleep(for: .seconds(4))
+        XCTAssertFalse(app.descendants(matching: .any)["dpad-23"].firstMatch.isEnabled)
+        try await lock()
+        let shown = try await cardAppears()
+        XCTAssertTrue(shown, "A failed switch must keep the card")
+        if key("Pause").exists {
+            key("Pause").tap()
+            try await arrives(["Google 127 3"])
+        }
+        // Reinstalling clears the preferences but not the Keychain. Without consent, nothing stays armed.
+        unlock()
+        app.terminate()
+        app.launchArguments += ["-quickTVs", "()"]
+        app.launch()
+        await ready()
+        try await lock()
+        XCTAssertFalse(key("Pause").exists, "A grant without consent must end")
+    }
+
+    @MainActor func testLockScreen() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        try await enableLockScreen()
+        var keys = [String]()
+        key("Pause").tap()
+        keys.append("Google 127 3")
+        try await arrives(keys)
+        key("Play").tap()
+        keys.append("Google 126 3")
+        try await arrives(keys)
+        // Every quick tap must arrive, in order.
+        for (label, code) in [("Volume up", 24), ("Volume down", 25)] {
+            let button = key(label)
+            let center = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            for _ in 0..<4 { center.tap() }
+            keys += Array(repeating: "Google \(code) 3", count: 4)
+            try await arrives(keys)
+        }
+
+        // Access follows the TV in use, without another prompt on return.
+        unlock()
+        await ready()
+        select("Samsung Test")
+        await ready("Samsung Test")
+        try await lock()
+        XCTAssertFalse(key("Pause").exists)
+        unlock()
+        await ready("Samsung Test")
+        select("Google Test")
+        await ready()
+        try await lock()
+        let shown = try await cardAppears()
+        XCTAssertTrue(shown)
+        key("Pause").tap()
+        keys.append("Google 127 3")
+        try await arrives(keys)
+
+        // A restart keeps the consent. Turning it off removes the card for good.
+        unlock()
+        app.terminate()
+        app.launch()
+        await ready()
+        item("more").tap()
+        item("結束鎖定畫面遙控").tap()
+        app.terminate()
+        app.launch()
+        await ready()
+        item("more").tap()
+        XCTAssertTrue(item("鎖定畫面遙控").exists)
+        try await lock()
+        XCTAssertFalse(key("Pause").exists)
+        try await arrives(keys)
+    }
+
+    @MainActor func testShare() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        safari.open(URL(string: "http://127.0.0.1:18217/share")!)
+        let send = safari.webViews.buttons["Send"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 20))
+        send.tap()
+        let ours = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'WhereMote'")).firstMatch
+        XCTAssertTrue(ours.waitForExistence(timeout: 15), safari.debugDescription)
+        ours.tap()
+        // The sheet follows the simulator language, which is English.
+        let play = safari.buttons["Play Now"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 15), safari.debugDescription)
+        let target = safari.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'Google Test' OR value CONTAINS 'Google Test'")).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 6), safari.debugDescription)
+        play.tap()
+        try await arrives(["Google Video"])
+        XCTAssertTrue(safari.buttons["Done"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor private func arrives(_ expected: [String]) async throws {
+        let deadline = ContinuousClock.now + .seconds(8)
+        while try await events().count < expected.count, .now < deadline {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        try await delivery(expected)
     }
 
     @MainActor func testSamsungVolume() async throws {

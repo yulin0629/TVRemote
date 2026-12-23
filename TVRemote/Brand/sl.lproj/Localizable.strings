@@ -101,7 +101,7 @@
 "link_sent" = "Povezava za predvajanje poslana";
 "lock_address" = "Ni bilo mogoče posodobiti naslova daljinskega upravljalnika za zaklenjen zaslon. Ponovno ga omogoči.";
 "lock_off" = "Končaj daljinski upravljalnik na zaklenjenem zaslonu";
-"lock_permission" = "Do 8 ur lahko vsakdo, ki drži ta telefon, nadzoruje predvajanje in glasnost, ko je zaklenjen, če sistem to dovoli. Ločena kopija podatkov za seznanjanje bo med zaklenjenim stanjem dostopna v lokalnem Keychain. To izklopi v Več ali zamenjaj TV, da končaš sejo.";
+"lock_permission" = "Dokler tega ne izklopiš, lahko vsakdo, ki drži ta telefon, nadzoruje predvajanje in glasnost, ko je zaklenjen, če sistem to dovoli. Ločena kopija podatkov za seznanjanje bo med zaklenjenim stanjem dostopna v lokalnem Keychain. To izklopi v Več. Med uporabo drugega TV je dostop začasno ustavljen.";
 "lock_prompt" = "Omogoči Daljinski upravljalnik na zaklenjenem zaslonu?";
 "lock_remote" = "Daljinski upravljalnik na zaklenjenem zaslonu";
 "louder" = "Povečaj glasnost";

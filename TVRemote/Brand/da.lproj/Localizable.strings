@@ -101,7 +101,7 @@
 "link_sent" = "Afspilningslink sendt";
 "lock_address" = "Kunne ikke opdatere Låseskærm-fjernbetjeningsadressen. Slå det til igen.";
 "lock_off" = "Afslut Låseskærm-fjernbetjening";
-"lock_permission" = "I op til 8 timer kan enhver, der har denne telefon, muligvis styre afspilning og lydstyrke, mens den er låst, hvis systemet tillader det. En separat kopi af parringsdataene vil være tilgængelig i den lokale nøglering, mens den er låst. Slå dette fra under Mere, eller skift TV for at afslutte sessionen.";
+"lock_permission" = "Indtil du slår dette fra, kan enhver, der har denne telefon, muligvis styre afspilning og lydstyrke, mens den er låst, hvis systemet tillader det. En separat kopi af parringsdataene vil være tilgængelig i den lokale nøglering, mens den er låst. Slå dette fra under Mere. Adgangen er sat på pause, mens du bruger et andet TV.";
 "lock_prompt" = "Aktivere Låseskærm-fjernbetjening?";
 "lock_remote" = "Låseskærm-fjernbetjening";
 "louder" = "Lyd op";

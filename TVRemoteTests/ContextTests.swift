@@ -125,6 +125,106 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(library.recovery(for: first, nearby: [changed], allowSwitch: false), changed)
     }
 
+    func testShareStartsOnAReachableTVWithoutLeavingAPresentOne() {
+        func tv(_ name: String, _ host: String) -> Television {
+            Television(id: host, name: name, host: host, port: 6466)
+        }
+        let home = tv("Home", "home.local."), office = tv("Office", "office.local."), typed = tv("Typed", "10.0.0.9")
+        var library = TVLibrary()
+        library.remember(office)
+        library.remember(home)
+        XCTAssertEqual(library.shareTarget(for: home, nearby: [office]), office)
+        XCTAssertEqual(library.shareTarget(for: home, nearby: [office, home]), home)
+        XCTAssertEqual(library.shareTarget(for: home, nearby: [tv("Guest", "guest.local.")]), home)
+        XCTAssertEqual(library.shareTarget(for: home, nearby: []), home)
+        // Same TV after its Bonjour host changed. It is present, so keep it and use the new address.
+        let moved = tv("Home", "home-2.local.")
+        XCTAssertEqual(library.shareTarget(for: home, nearby: [office, moved]), home)
+        XCTAssertEqual(library.endpoint(for: home, nearby: [office, moved]).host, moved.host)
+        library.remember(typed)
+        XCTAssertEqual(library.shareTarget(for: typed, nearby: [office]), typed)
+    }
+
+    func testShortcutsFollowReportedUsePerTV() {
+        var usage = AppUsage()
+        let prime = "com.amazon.amazonvideo.livingroom"
+        XCTAssertEqual(usage.shortcuts(for: "a").map(\.name), ["YouTube", "NETFLIX"])
+        XCTAssertFalse(usage.opened(nil, on: "a"))
+        XCTAssertTrue(usage.opened(AppShortcut.netflix.package, on: "a"))
+        // Each reconnect reports the same app again. That isn't another use.
+        for _ in 0..<5 { XCTAssertFalse(usage.opened(AppShortcut.netflix.package, on: "a")) }
+        for _ in 0..<2 {
+            XCTAssertTrue(usage.opened(prime, on: "a"))
+            XCTAssertTrue(usage.opened("com.google.android.apps.tv.launcherx", on: "a"))
+        }
+        XCTAssertEqual(usage.shortcuts(for: "a").map(\.name), ["Prime Video", "NETFLIX", "YouTube"])
+        XCTAssertEqual(usage.shortcuts(for: "b").map(\.name), ["YouTube", "NETFLIX"])
+        usage.forget("a")
+        XCTAssertEqual(usage.shortcuts(for: "a").map(\.name), ["YouTube", "NETFLIX"])
+    }
+
+    // Reinstalling the app clears the preferences but may leave the Keychain grant behind.
+    @MainActor
+    func testQuickGrantWithoutConsentSendsNothingAndIsRemoved() async throws {
+        let tv = Television(id: "test-" + UUID().uuidString, name: "TV", host: "127.0.0.1", port: 9)
+        let consent = QuickAccess.allowed
+        defer {
+            QuickAccess.allowed = consent
+            try? QuickAccess.stop()
+            try? LocalCredential.remove(service: RemoteIdentity.service, id: tv.id)
+        }
+        var identity = try RemoteIdentity.generate()
+        identity.pinnedServer = identity.certificate
+        try identity.save(tv.id)
+        QuickAccess.allowed = [tv.id]
+        try QuickAccess.arm(tv)
+        XCTAssertEqual(QuickAccess.currentTV(), tv.id)
+
+        QuickAccess.allowed = []
+        do {
+            try await QuickAccess.perform(.pause, token: nil)
+            XCTFail("A press needs consent")
+        } catch {
+            XCTAssertEqual(error.localizedDescription,
+                           String(format: String(localized: "enable_lock"), Brand.name), "Refuse before connecting")
+        }
+        QuickAccess.allowed = [tv.id]
+        XCTAssertNil(QuickAccess.currentTV(), "The leftover grant must be gone, not just hidden")
+    }
+
+    @MainActor
+    func testQuickPressesKeepOrderAndDropTheRestAfterAFailure() async throws {
+        let queue = PressQueue()
+        var sent: [Int] = [], idle = 0
+        func press(_ n: Int, fails: Bool = false) -> Task<Void, Error> {
+            Task { @MainActor in
+                try await queue.run {
+                    try await Task.sleep(for: .milliseconds(20))
+                    if fails { throw RemoteError.unsupported }
+                    sent.append(n)
+                } idle: { idle += 1 }
+            }
+        }
+        let good = (1...PressQueue.limit).map { press($0) }
+        for task in good { try await task.value }
+        XCTAssertEqual(sent, Array(1...PressQueue.limit))
+        XCTAssertEqual(idle, 1)
+
+        let failed = [press(7, fails: true), press(8), press(9)]
+        for task in failed {
+            if case .success = await task.result { XCTFail("A press behind a failure must not be sent late") }
+        }
+        XCTAssertEqual(sent.count, PressQueue.limit)
+        // The next press starts clean.
+        try await press(10).value
+        XCTAssertEqual(sent.last, 10)
+        XCTAssertEqual(idle, 3)
+
+        let burst = (0...PressQueue.limit).map { press(20 + $0) }
+        for task in burst.dropLast() { try await task.value }
+        if case .success = await burst.last!.result { XCTFail("The queue must stay bounded") }
+    }
+
     func testKeyboardRequiresShowRequestAndCapability() throws {
         var session = ControlSession()
         let show = try Message(Wire.bytes(22, Wire.bytes(2, Wire.number(1, 7))))

@@ -101,7 +101,7 @@
 "link_sent" = "Đã gửi liên kết phát";
 "lock_address" = "Không cập nhật được địa chỉ điều khiển Lock Screen. Hãy bật lại.";
 "lock_off" = "Kết thúc Điều khiển trên màn hình khóa";
-"lock_permission" = "Trong tối đa 8 giờ, bất kỳ ai cầm điện thoại này có thể điều khiển phát và âm lượng khi máy bị khóa nếu hệ thống cho phép. Một bản sao riêng của dữ liệu ghép đôi sẽ có thể truy cập trong Keychain cục bộ khi bị khóa. Tắt mục này trong Thêm hoặc đổi TV để kết thúc phiên.";
+"lock_permission" = "Cho đến khi bạn tắt mục này, bất kỳ ai cầm điện thoại này có thể điều khiển phát và âm lượng khi máy bị khóa nếu hệ thống cho phép. Một bản sao riêng của dữ liệu ghép đôi sẽ có thể truy cập trong Keychain cục bộ khi bị khóa. Tắt mục này trong Thêm. Quyền truy cập tạm dừng khi bạn dùng TV khác.";
 "lock_prompt" = "Bật Điều khiển trên màn hình khóa?";
 "lock_remote" = "Điều khiển trên màn hình khóa";
 "louder" = "Tăng âm lượng";

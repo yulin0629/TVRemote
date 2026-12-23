@@ -101,7 +101,7 @@
 "link_sent" = "Odkaz na prehrávanie odoslaný";
 "lock_address" = "Nepodarilo sa aktualizovať adresu diaľkového ovládania na uzamknutej obrazovke. Znova ju zapnite.";
 "lock_off" = "Ukončiť Ovládač na zamknutej obrazovke";
-"lock_permission" = "Až 8 hodín môže ktokoľvek, kto drží tento telefón, ovládať prehrávanie a hlasitosť pri uzamknutí, ak to systém dovolí. Samostatná kópia údajov párovania bude pri zamknutí dostupná v lokálnom Keychain. Toto vypnite v položke Viac alebo prepnite TV, aby sa relácia ukončila.";
+"lock_permission" = "Kým to nevypnete, môže ktokoľvek, kto drží tento telefón, ovládať prehrávanie a hlasitosť pri uzamknutí, ak to systém dovolí. Samostatná kópia údajov párovania bude pri zamknutí dostupná v lokálnom Keychain. Toto vypnite v položke Viac. Pri používaní iného TV sa prístup pozastaví.";
 "lock_prompt" = "Povoliť Ovládač na zamknutej obrazovke?";
 "lock_remote" = "Ovládač na zamknutej obrazovke";
 "louder" = "Zvýšiť hlasitosť";

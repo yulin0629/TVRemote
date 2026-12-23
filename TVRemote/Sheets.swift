@@ -233,7 +233,6 @@ struct DeviceSheet: View {
                 Menu {
                     if connected {
                         Button("disconnect", systemImage: "link.badge.minus") {
-                            if remote.quickEnabled { remote.toggleQuick() }
                             remote.disconnectManually()
                         }
                     } else {

@@ -101,7 +101,7 @@
 "link_sent" = "Toistolinkki lähetetty";
 "lock_address" = "Lukitusnäytön etäkauko-ohjaimen osoitetta ei voitu päivittää. Ota se käyttöön uudelleen.";
 "lock_off" = "Lopeta Lukitusnäytön kaukosäädin";
-"lock_permission" = "Enintään 8 tunnin ajan kuka tahansa, jolla on tämä puhelin, voi ehkä hallita toistoa ja äänenvoimakkuutta sen ollessa lukittuna, jos järjestelmä sallii sen. Erillinen kopio pariliitostiedoista on käytettävissä paikallisessa Keychainissa lukittuna. Poista tämä käytöstä Lisää-valikosta tai vaihda TV:tä, jos haluat lopettaa istunnon.";
+"lock_permission" = "Kunnes poistat tämän käytöstä, kuka tahansa, jolla on tämä puhelin, voi ehkä hallita toistoa ja äänenvoimakkuutta sen ollessa lukittuna, jos järjestelmä sallii sen. Erillinen kopio pariliitostiedoista on käytettävissä paikallisessa Keychainissa lukittuna. Poista tämä käytöstä Lisää-valikosta. Käyttö keskeytyy, kun käytät toista TV:tä.";
 "lock_prompt" = "Otetaanko Lukitusnäytön kaukosäädin käyttöön?";
 "lock_remote" = "Lukitusnäytön kaukosäädin";
 "louder" = "Lisää äänenvoimakkuutta";

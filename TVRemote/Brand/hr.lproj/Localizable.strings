@@ -101,7 +101,7 @@
 "link_sent" = "Poveznica za reprodukciju poslana";
 "lock_address" = "Nije moguće ažurirati adresu daljinskog upravljača na zaključanom zaslonu. Ponovno je omogući.";
 "lock_off" = "Završi Remote na zaključanom zaslonu";
-"lock_permission" = "Do 8 sati, svatko tko drži ovaj telefon možda će moći upravljati reprodukcijom i glasnoćom dok je zaključan, ako to sustav dopušta. Zasebna kopija podataka o uparivanju bit će dostupna u lokalnom privjesku ključeva dok je zaključan. Isključi ovo u Više ili promijeni TV za završetak sesije.";
+"lock_permission" = "Dok ovo ne isključiš, svatko tko drži ovaj telefon možda će moći upravljati reprodukcijom i glasnoćom dok je zaključan, ako to sustav dopušta. Zasebna kopija podataka o uparivanju bit će dostupna u lokalnom privjesku ključeva dok je zaključan. Isključi ovo u Više. Pristup se pauzira dok koristiš drugi TV.";
 "lock_prompt" = "Omogućiti Remote na zaključanom zaslonu?";
 "lock_remote" = "Remote na zaključanom zaslonu";
 "louder" = "Pojačaj glasnoću";

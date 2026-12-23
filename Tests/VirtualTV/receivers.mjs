@@ -21,6 +21,11 @@ let registration, pin, activeInput, nextInput, sonyFailure
 const grant = 'auth=' + randomBytes(24).toString('hex')
 let volume = 12, muted = false
 const sessions = { challenges: 0, controls: 0 }
+const apps = { 'https://www.youtube.com/watch?v=M7lc1UVf-VE': ['Video', 'com.google.android.youtube.tv'],
+  'netflix://': ['Netflix', 'com.netflix.ninja'],
+  'https://app.primevideo.com': ['Prime', 'com.amazon.amazonvideo.livingroom'],
+  home: ['Home', 'com.google.android.apps.tv.launcherx'] }
+let showApp
 
 // Remote v2 uses length-delimited frames. Only wire types 0 and 2 occur here.
 const concat = (...parts) => Buffer.concat(parts)
@@ -75,8 +80,10 @@ function google(pairing) {
     assert(peer?.raw)
     const send = data => socket.write(frame(data))
     const reportVolume = () => send(field(50, concat(number(6, 25), number(7, volume), number(8, Number(muted)))))
+    const foreground = name => send(field(20, field(1, field(12, Buffer.from(name)))))
     let step = 0, proof, buffer = Buffer.alloc(0)
     if (!pairing) {
+      showApp = foreground
       assert.equal(peer.fingerprint256, pairedPeer, 'unpaired Google client')
       sessions.controls++
       const model = bravia ? field(1, Buffer.from('BRAVIA 4K 2015')) : Buffer.alloc(0)
@@ -148,10 +155,11 @@ function google(pairing) {
         assert.equal(text[3].toString(), 'test42')
         events.push('Google text')
       } else if (message[90]) {
-        assert.equal(parse(message[90])[1].toString(), 'netflix://')
-        events.push('Google Netflix')
+        const app = apps[parse(message[90])[1].toString()]
+        assert(app)
+        events.push('Google ' + app[0])
         // Only the foreground package changes. No Cast playback state is available.
-        send(field(20, field(1, field(12, Buffer.from('com.netflix.ninja')))))
+        foreground(app[1])
       } else if (message[1]) {
         assert.equal(parse(message[1])[1], 623)
         send(field(2))
@@ -460,7 +468,18 @@ const journal = http.createServer(async (req, res) => {
     const names = ['Input', 'Hdmi4', 'Hdmi2', 'Hdmi4', 'Hdmi10', 'Hdmi02', 'PowerOff']
     return res.end(JSON.stringify({ id: request.id, result: [{ type: 'IR_REMOTE' }, names.map(name => ({ name }))] }))
   }
+  // Someone picks an app with another remote.
+  if (req.method === 'POST' && ['/pin/home', '/pin/prime'].includes(req.url)) {
+    showApp((req.url === '/pin/home' ? apps.home : apps['https://app.primevideo.com'])[1])
+    return res.end(req.url.slice(5))
+  }
   if (url.pathname.startsWith('/api/lounge/')) return lounge(req, res, url)
+  // Another app sharing a video. Nothing is loaded from YouTube.
+  if (url.pathname === '/share') {
+    res.setHeader('Content-Type', 'text/html')
+    return res.end(`<meta name=viewport content="width=device-width"><button style="font-size:40px;padding:60px"
+      onclick="navigator.share({ url: 'https://youtu.be/M7lc1UVf-VE' })">Send</button>`)
+  }
   if (url.pathname === '/oembed') return res.end(JSON.stringify({ title: 'Test video' }))
   const scenarios = ['/pin/already-on', '/pin/already-off', '/pin/settling', '/pin/lost-reply']
   if (bravia && req.method === 'POST' && scenarios.includes(req.url)) {
@@ -476,6 +495,9 @@ const journal = http.createServer(async (req, res) => {
     googleOn = true
     wakeScenario = ''
     control.listen(6466, '127.0.0.1', () => res.end('manual-on'))
+  } else if (req.method === 'POST' && req.url === '/pin/samsung-off') {
+    samsung.close(() => res.end('samsung-off'))
+    samsung.closeAllConnections()
   } else if (req.method === 'POST' && req.url === '/pin/other') {
     control.setSecureContext({key: readFileSync('other.key'), cert: readFileSync('other.pem')})
     res.end('other')

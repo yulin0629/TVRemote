@@ -101,7 +101,7 @@
 "link_sent" = "Playback link sent";
 "lock_address" = "Couldn’t update the Lock Screen remote address. Enable it again.";
 "lock_off" = "End Lock Screen Remote";
-"lock_permission" = "For up to 8 hours, anyone holding this phone may be able to control playback and volume while it’s locked, if the system allows. A separate copy of the pairing data will be accessible in the local Keychain while locked. Turn this off in More or switch TVs to end the session.";
+"lock_permission" = "Until you turn this off, anyone holding this phone may be able to control playback and volume while it’s locked, if the system allows. A separate copy of the pairing data will be accessible in the local Keychain while locked. Turn this off in More. Access pauses while you use another TV.";
 "lock_prompt" = "Enable Lock Screen Remote?";
 "lock_remote" = "Lock Screen Remote";
 "louder" = "Volume up";

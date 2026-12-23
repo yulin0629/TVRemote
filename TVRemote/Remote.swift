@@ -78,6 +78,9 @@ final class Remote {
     let discovery = Discovery()
     private let devices = PairedDevices()
     var library: TVLibrary { devices.library }
+    private var appUsage = AppUsage.load()
+    // Sorted once per connection, so a button never moves under a finger.
+    private(set) var shortcuts = AppUsage().shortcuts(for: nil)
     private(set) var watchID = (try? WatchGrant.read())?.tv.id
     private(set) var inBackground = true
     private(set) var watchSelection = UUID()
@@ -104,24 +107,47 @@ final class Remote {
     func disconnectManually() {
         do { try endWatchAccess() }
         catch { self.error = String(localized: "watch_stop"); return }
+        do { try devices.stopQuick() }
+        catch { self.error = error.localizedDescription; return }
         disconnect()
     }
 
-    var quickEnabled: Bool { devices.quickID != nil && selected?.id == devices.quickID }
+    var quickEnabled: Bool { selected.map { devices.quickTVs.contains($0.id) } ?? false }
 
     func toggleQuick() {
+        guard let tv = selected, !tv.samsung else { return }
         do {
-            if devices.quickID != nil {
-                try devices.stopQuick()
-            } else if online, let tv = selected, !tv.samsung {
-                try devices.enableQuick(tv, volume: control.features.contains(.volume))
+            if quickEnabled {
+                try devices.withdrawQuick(tv)
+            } else if online {
+                devices.allowQuick(tv)
+                do {
+                    try devices.armQuick(tv)
+                    try showQuickCard(tv)
+                } catch {
+                    try devices.withdrawQuick(tv)
+                    throw error
+                }
             }
         } catch { self.error = error.localizedDescription }
+    }
+
+    // A sleeping TV needs no card. The Control Center buttons stay armed.
+    private func updateQuickCard() {
+        guard online, let tv = selected, quickEnabled, devices.quickID == tv.id else { return }
+        if standby { QuickAccess.hideCard() }
+        // The user didn't ask for a card just now. The Control Center buttons work without it.
+        else { try? showQuickCard(tv) }
+    }
+
+    private func showQuickCard(_ tv: Television) throws {
+        try QuickAccess.showCard(name: library.name(tv), volume: control.features.contains(.volume))
     }
 
     func rename(_ tv: Television, to name: String) {
         do { try devices.rename(tv, to: name) }
         catch { self.error = error.localizedDescription }
+        if selected?.id == tv.id { updateQuickCard() }
     }
 
     func forget(_ tv: Television) {
@@ -137,6 +163,8 @@ final class Remote {
         endRecovery()
         do {
             try devices.forget(tv)
+            appUsage.forget(tv.id)
+            appUsage.save()
             error = nil
         } catch {
             self.error = String(localized: "unlock_clear")
@@ -289,9 +317,9 @@ final class Remote {
         if library.known.isEmpty { searchNearby() }
         guard state == .offline, reconnectWhenActive || selected == nil,
               let last = library.known.first else { return }
-        // A failed connection can retire the Lock Screen grant. Retain its room for this attempt.
-        guard watchID == nil || watchID == last.id, devices.quickID == nil || devices.quickID == last.id else { return }
-        let allowSwitch = watchID == nil && devices.quickID == nil
+        guard watchID == nil || watchID == last.id else { return }
+        // Lock Screen access follows the TV in use, so it doesn't hold the app on an absent one.
+        let allowSwitch = watchID == nil
         connect(last, .reconnect)
         guard state == .connecting else { return }
         automatic = true
@@ -334,7 +362,7 @@ final class Remote {
     private func recover(_ last: Television, allowSwitch: Bool) {
         guard automatic, state == .connecting || state == .offline,
               let tv = library.recovery(for: last, nearby: discovery.devices,
-                                        allowSwitch: allowSwitch && watchID == nil && devices.quickID == nil) else { return }
+                                        allowSwitch: allowSwitch && watchID == nil) else { return }
         connect(tv, .reconnect)
     }
 
@@ -360,7 +388,7 @@ final class Remote {
         // Remember a failed saved connection, but respect manual disconnects and pairing cancellations.
         reconnectWhenActive = reason != nil && (online || state == .connecting)
             && library.known.contains { $0.id == selected?.id }
-        let endQuick = reason != nil && state == .connecting && quickEnabled
+        let hideQuick = reason != nil && state == .connecting && devices.quickID != nil && devices.quickID == selected?.id
         if reason != nil { diagnostics.record(.connectionError) }
         stopDrift()
         timing = RemoteTiming()
@@ -389,7 +417,7 @@ final class Remote {
         state = .offline
         error = reason
         // Suspending closes the sockets normally. Only retire the card after a failed reconnect.
-        if endQuick { toggleQuick() }
+        if hideQuick { QuickAccess.hideCard() }
     }
 
     func reconnect(_ tv: Television) {
@@ -397,9 +425,7 @@ final class Remote {
             connect(tv)
             return
         }
-        let target = library.available(discovery.devices).first { $0.id == saved.id }
-            ?? library.replacement(for: saved, nearby: discovery.devices) ?? saved
-        connect(target, .reconnect)
+        connect(library.endpoint(for: saved, nearby: discovery.devices), .reconnect)
     }
 
     // Both the header and the picker resolve the current pairing again at tap time.
@@ -427,12 +453,14 @@ final class Remote {
             do { try endWatchAccess() }
             catch { self.error = String(localized: "watch_stop"); return }
         }
-        if let quickID = devices.quickID, quickID != tv.id || intent == .pairAgain {
-            do { try devices.stopQuick() }
+        // Another TV takes over Lock Screen access only after it connects.
+        if intent == .pairAgain {
+            do { try devices.withdrawQuick(tv) }
             catch { self.error = error.localizedDescription; return }
         }
         watchSelection = UUID()
         selected = tv
+        shortcuts = appUsage.shortcuts(for: tv.id)
         state = .connecting
         if tv.samsung {
             let client = SamsungRemote()
@@ -590,6 +618,7 @@ final class Remote {
                     self.stopDrift()
                     self.endHold()
                     self.refreshTVServices()
+                    self.updateQuickCard()
                 }
                 if self.online, !self.standby, self.control.features.contains(.voice) {
                     try self.voice.receive(message)
@@ -604,6 +633,7 @@ final class Remote {
                     self.stopDrift()
                     self.endHold()
                     self.playback.foregroundChanged(self.control.appPackage)
+                    if self.appUsage.opened(self.control.appPackage, on: tv.id) { self.appUsage.save() }
                 }
                 if self.control.started && !self.online {
                     self.connected(tv)
@@ -630,6 +660,12 @@ final class Remote {
         do {
             try devices.remember(tv)
             if watchID == tv.id { try WatchGrant.enable(tv, features: control.features) }
+            if quickEnabled {
+                try devices.armQuick(tv)
+                updateQuickCard()
+            } else if devices.quickID != nil {
+                try devices.stopQuick()
+            }
         }
         catch { self.error = error.localizedDescription }
     }

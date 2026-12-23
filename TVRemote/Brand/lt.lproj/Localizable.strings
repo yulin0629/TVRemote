@@ -101,7 +101,7 @@
 "link_sent" = "Atkūrimo nuoroda išsiųsta";
 "lock_address" = "Nepavyko atnaujinti užrakto ekrano nuotolinio valdymo adreso. Įjunkite jį iš naujo.";
 "lock_off" = "Baigti užrakto ekrano nuotolinį valdymą";
-"lock_permission" = "Iki 8 valandų bet kas, turintis šį telefoną, gali valdyti atkūrimą ir garsumą, kai jis užrakintas, jei tai leidžia sistema. Atskira susiejimo duomenų kopija bus pasiekiama vietiniame Keychain, kol įrenginys užrakintas. Išjunkite tai skiltyje Daugiau arba perjunkite TV, kad sesija baigtųsi.";
+"lock_permission" = "Kol to neišjungsite, bet kas, turintis šį telefoną, gali valdyti atkūrimą ir garsumą, kai jis užrakintas, jei tai leidžia sistema. Atskira susiejimo duomenų kopija bus pasiekiama vietiniame Keychain, kol įrenginys užrakintas. Išjunkite tai skiltyje Daugiau. Naudojant kitą TV, prieiga pristabdoma.";
 "lock_prompt" = "Įjungti užrakto ekrano nuotolinį valdymą?";
 "lock_remote" = "Užrakto ekrano nuotolinis valdymas";
 "louder" = "Didinti garsą";

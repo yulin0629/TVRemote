@@ -21,6 +21,10 @@ TESTS = {
     "samsung-volume": "testSamsungVolume",
     "playback": "testPlayback",
     "switching": "testSwitching",
+    "lock-screen": "testLockScreen",
+    "lock-consent": "testLockConsent",
+    "shortcuts": "testShortcuts",
+    "share": "testShare",
     "sony-wake": "testSonyWake",
     "bravia-inputs": "testBraviaInputs",
     "bravia-native": "testBraviaNative",
@@ -118,6 +122,11 @@ extension CastTarget {{
         if let device = try? await SamsungRemote.identify(host: "127.0.0.1") {
             await found(device.tv)
         }''' + text[end:])
+
+    # The last TV used is paired but absent, so the share sheet must offer the nearby one.
+    sheet = work / "Share/ShareViewController.swift"
+    sheet.write_text(replace_once(sheet.read_text(), "guard let last = library.known.first",
+        'library.remember(Television(id: "away", name: "Away TV", host: "away.local.", port: 6466)); guard let last = library.known.first'))
 
     # Exercise the real panel without submitting a fixture ID to YouTube.
     for file in ["YouTubeLounge.swift", "YouTubeSheet.swift"]:
@@ -233,6 +242,8 @@ def run_case(work, device, case):
             print(f"{case}: {marker} ({time.monotonic() - started:.1f}s)", flush=True)
         finally:
             server.terminate()
+            # Every case installs its own app under the same name. The share sheet would list them all.
+            sp.run(["xcrun", "simctl", "uninstall", device, f"org.example.TVRemote.Lab.{case}"], check=False)
 
 
 def main():

@@ -101,7 +101,7 @@
 "link_sent" = "Naipadala ang link ng playback";
 "lock_address" = "Hindi ma-update ang address ng Lock Screen remote. I-enable ito ulit.";
 "lock_off" = "Tapusin ang Remote sa lock screen";
-"lock_permission" = "Sa loob ng hanggang 8 oras, maaaring makontrol ng sinumang may hawak ng phone na ito ang playback at volume habang naka-lock ito, kung papayagan ng system. May hiwalay na kopya ng pairing data na maa-access sa lokal na Keychain habang naka-lock. I-off ito sa Higit pa o lumipat ng TV para tapusin ang session.";
+"lock_permission" = "Hangga't hindi mo ito ino-off, maaaring makontrol ng sinumang may hawak ng phone na ito ang playback at volume habang naka-lock ito, kung papayagan ng system. May hiwalay na kopya ng pairing data na maa-access sa lokal na Keychain habang naka-lock. I-off ito sa Higit pa. Naka-pause ang access habang gumagamit ka ng ibang TV.";
 "lock_prompt" = "I-enable ang Remote sa lock screen?";
 "lock_remote" = "Remote sa lock screen";
 "louder" = "Lakasan ang volume";

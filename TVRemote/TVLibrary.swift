@@ -75,7 +75,7 @@ struct TVLibrary: Codable {
     }
 
     // Discovery is a second chance for a stale address. Never switch the TV
-    // selected for Watch or Lock Screen controls without explicit user action.
+    // selected for Watch controls without explicit user action.
     func recovery(for last: Television, nearby: [Television], allowSwitch: Bool) -> Television? {
         guard known.first == last else { return nil }
         let target = matched(nearby).first { $0.id == last.id }
@@ -95,6 +95,19 @@ struct TVLibrary: Codable {
               !known.contains(where: { $0.id != saved.id && $0.host.lowercased() == fresh.host.lowercased() })
         else { return nil }
         return saved.at(fresh)
+    }
+
+    /// The current address of a saved TV, or the saved one if discovery has nothing better.
+    func endpoint(for saved: Television, nearby: [Television]) -> Television {
+        available(nearby).first { $0.id == saved.id } ?? replacement(for: saved, nearby: nearby) ?? saved
+    }
+
+    /// The share sheet starts on the last TV. Move only when that TV isn't on this network,
+    /// and never away from an address typed by hand because discovery can't see those.
+    func shareTarget(for last: Television, nearby: [Television]) -> Television {
+        guard last.host.hasSuffix(".local."), !matched(nearby).contains(where: { $0.id == last.id }),
+              replacement(for: last, nearby: nearby) == nil else { return last }
+        return preferred(nearby: nearby) ?? last
     }
 
     func available(_ nearby: [Television]) -> [Television] {

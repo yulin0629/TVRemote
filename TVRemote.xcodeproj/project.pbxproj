@@ -73,6 +73,7 @@
 		D0CD159794CCC1EC2A9275B6 /* PairingScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404B4496EAF53645FB5F0560 /* PairingScanner.swift */; };
 		D8813F03C3E071976228EF5D /* PairedCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = F438FB342E4DBB3DA3F43DB0 /* PairedCommand.swift */; };
 		DC0B200C3FC6DD988DEE4184 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
+		E08A0227B16CB5F1A30693F2 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB709E5CDEB7D08BC9FB4C52 /* AppShortcuts.swift */; };
 		E3BE2151D3C2DBE296759C01 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 60231B912835004F8D887356 /* InfoPlist.strings */; };
 		E5411D9AC303C8EDDC3AA5A5 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8876378F86CF19888E147A8 /* Brand.swift */; };
 		EB2B655D5C6A7CE1E0E5ADC1 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94AA5878466EE299DCA2ED75 /* Identity.swift */; };
@@ -294,6 +295,7 @@
 		DC1E3F93411EC7B132145D4C /* WatchRemoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchRemoteView.swift; sourceTree = "<group>"; };
 		DE6960347C2B2A2A3A330C12 /* id */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = id; path = id.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E580703365A9D559D28210E5 /* hr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hr; path = hr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		EB709E5CDEB7D08BC9FB4C52 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		EC67274C1384E8FAF3F84A6C /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
 		ED4A5D41E4BF58C07D95BBCF /* fil */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fil; path = fil.lproj/Localizable.strings; sourceTree = "<group>"; };
 		EE33315557AF768A270A7CCB /* pl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pl; path = pl.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -322,6 +324,7 @@
 		094975E68A6DDA2334570010 /* TVRemote */ = {
 			isa = PBXGroup;
 			children = (
+				EB709E5CDEB7D08BC9FB4C52 /* AppShortcuts.swift */,
 				7710BFB4F02645288E5B22EE /* Assets.xcassets */,
 				D35D25E4479045DBA4F8BBEF /* CastPlayback.swift */,
 				09C89C893BA43D46E9A461E5 /* Channel.swift */,
@@ -733,6 +736,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E08A0227B16CB5F1A30693F2 /* AppShortcuts.swift in Sources */,
 				E5411D9AC303C8EDDC3AA5A5 /* Brand.swift in Sources */,
 				A40D84FEE360AB3271E507DB /* CastPlayback.swift in Sources */,
 				353236BD5A2AC96A3A8F4E11 /* Channel.swift in Sources */,

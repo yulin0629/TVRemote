@@ -101,7 +101,7 @@
 "link_sent" = "Wysłano link do odtwarzania";
 "lock_address" = "Nie można zaktualizować adresu pilota na ekranie blokady. Włącz go ponownie.";
 "lock_off" = "Zakończ Pilot ekranu blokady";
-"lock_permission" = "Przez maksymalnie 8 godzin każda osoba trzymająca ten telefon może sterować odtwarzaniem i głośnością, gdy jest zablokowany, jeśli system na to pozwoli. Oddzielna kopia danych parowania będzie dostępna w lokalnym pęku kluczy podczas blokady. Wyłącz to w Więcej lub zmień TV, aby zakończyć sesję.";
+"lock_permission" = "Dopóki tego nie wyłączysz, każda osoba trzymająca ten telefon może sterować odtwarzaniem i głośnością, gdy jest zablokowany, jeśli system na to pozwoli. Oddzielna kopia danych parowania będzie dostępna w lokalnym pęku kluczy podczas blokady. Wyłącz to w Więcej. Dostęp jest wstrzymany, gdy używasz innego TV.";
 "lock_prompt" = "Włączyć Pilot ekranu blokady?";
 "lock_remote" = "Pilot ekranu blokady";
 "louder" = "Głośniej";

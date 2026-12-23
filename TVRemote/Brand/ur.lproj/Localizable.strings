@@ -101,7 +101,7 @@
 "link_sent" = "پلے بیک لنک بھیج دیا گیا";
 "lock_address" = "Lock Screen remote پتہ اپ ڈیٹ نہیں ہو سکا۔ اسے دوبارہ فعال کریں۔";
 "lock_off" = "لاک اسکرین ریموٹ ختم کریں";
-"lock_permission" = "8 گھنٹے تک، یہ phone پکڑے کوئی بھی شخص playback اور volume کنٹرول کر سکتا ہے جب یہ locked ہو، اگر system اجازت دے۔ pairing data کی ایک الگ کاپی locked حالت میں local Keychain میں دستیاب ہوگی۔ اسے مزید میں بند کریں یا session ختم کرنے کے لیے TV بدلیں۔";
+"lock_permission" = "جب تک آپ اسے بند نہ کریں، یہ phone پکڑے کوئی بھی شخص playback اور volume کنٹرول کر سکتا ہے جب یہ locked ہو، اگر system اجازت دے۔ pairing data کی ایک الگ کاپی locked حالت میں local Keychain میں دستیاب ہوگی۔ اسے مزید میں بند کریں۔ دوسرا TV استعمال کرتے وقت رسائی رکی رہتی ہے۔";
 "lock_prompt" = "لاک اسکرین ریموٹ فعال کریں؟";
 "lock_remote" = "لاک اسکرین ریموٹ";
 "louder" = "آواز بڑھائیں";

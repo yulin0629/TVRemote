@@ -101,7 +101,7 @@
 "link_sent" = "Enllaç de reproducció enviat";
 "lock_address" = "No s'ha pogut actualitzar l'adreça del comandament de la pantalla bloquejada. Torna a activar-ho.";
 "lock_off" = "Finalitza el comandament de la pantalla bloquejada";
-"lock_permission" = "Durant un màxim de 8 hores, qui tingui aquest telèfon pot controlar la reproducció i el volum mentre estigui bloquejat, si el sistema ho permet. Una còpia separada de les dades de vinculació serà accessible al Clauer local mentre estigui bloquejat. Desactiva-ho a Més o canvia de TV per acabar la sessió.";
+"lock_permission" = "Fins que ho desactivis, qui tingui aquest telèfon pot controlar la reproducció i el volum mentre estigui bloquejat, si el sistema ho permet. Una còpia separada de les dades de vinculació serà accessible al Clauer local mentre estigui bloquejat. Desactiva-ho a Més. L'accés queda en pausa mentre fas servir un altre TV.";
 "lock_prompt" = "Activa el comandament de la pantalla bloquejada?";
 "lock_remote" = "Comandament de la pantalla bloquejada";
 "louder" = "Volum amunt";

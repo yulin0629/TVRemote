@@ -101,7 +101,7 @@
 "link_sent" = "Lien de lecture envoyé";
 "lock_address" = "Impossible de mettre à jour l'adresse de la télécommande sur l'écran verrouillé. Réactivez-la.";
 "lock_off" = "Terminer la Télécommande écran verrouillé";
-"lock_permission" = "Pendant 8 heures maximum, toute personne tenant ce téléphone peut contrôler la lecture et le volume lorsqu'il est verrouillé, si le système l'autorise. Une copie distincte des données d'appairage sera accessible dans le trousseau local pendant le verrouillage. Désactivez cette option dans Plus ou changez de TV pour terminer la session.";
+"lock_permission" = "Tant que cette option est activée, toute personne tenant ce téléphone peut contrôler la lecture et le volume lorsqu'il est verrouillé, si le système l'autorise. Une copie distincte des données d'appairage sera accessible dans le trousseau local pendant le verrouillage. Désactivez cette option dans Plus. L'accès est suspendu lorsque vous utilisez une autre TV.";
 "lock_prompt" = "Activer la Télécommande écran verrouillé ?";
 "lock_remote" = "Télécommande écran verrouillé";
 "louder" = "Augmenter le volume";

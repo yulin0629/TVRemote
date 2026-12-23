@@ -7,6 +7,7 @@ struct RemoteWidgets: WidgetBundle {
     var body: some Widget {
         RemoteLiveWidget()
         if #available(iOS 18, *) {
+            PauseControl()
             PlaybackControl()
             VolumeDownControl()
             VolumeUpControl()
@@ -36,7 +37,7 @@ private struct RemoteLiveWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) { actions(context) }
             } compactLeading: { Image(systemName: "tv") }
-              compactTrailing: { Image(systemName: context.state.failure ? "exclamationmark.circle" : "playpause.fill") }
+              compactTrailing: { Image(systemName: context.state.failure ? "exclamationmark.circle" : "pause.fill") }
               minimal: { Image(systemName: "tv") }
         }
     }
@@ -45,11 +46,17 @@ private struct RemoteLiveWidget: Widget {
         if context.isStale {
             Text("remote_ended")
         } else {
-            HStack(spacing: 12) {
-                if context.attributes.volume { button(.quieter, "minus", String(localized: "quieter"), context.attributes.token) }
-                button(.playback, "playpause.fill", String(localized: "play_pause"), context.attributes.token)
-                if context.attributes.volume { button(.louder, "plus", String(localized: "louder"), context.attributes.token) }
-            }
+            // The card can't know if the TV is playing. A toggle could start a paused film,
+            // so pause has its own, largest button.
+            let token = context.attributes.token
+            HStack(spacing: 10) {
+                button(.pause, "pause.fill", String(localized: "pause"), token)
+                button(.play, "play.fill", String(localized: "play"), token).frame(maxWidth: 60)
+                if context.attributes.volume {
+                    button(.quieter, "minus", String(localized: "quieter"), token).frame(maxWidth: 60)
+                    button(.louder, "plus", String(localized: "louder"), token).frame(maxWidth: 60)
+                }
+            }.environment(\.layoutDirection, .leftToRight)
         }
     }
 
@@ -57,9 +64,18 @@ private struct RemoteLiveWidget: Widget {
         Button(intent: RemoteIntent(key, token: token)) {
             Image(systemName: image).font(.title3.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .foregroundStyle(key == .playback ? Color.black : .white)
-                .background(key == .playback ? Color.mint : .white.opacity(0.13), in: Capsule())
+                .foregroundStyle(key == .pause ? Color.black : .white)
+                .background(key == .pause ? Color.mint : .white.opacity(0.13), in: Capsule())
         }.buttonStyle(.plain).accessibilityLabel(title)
+    }
+}
+
+@available(iOS 18, *)
+private struct PauseControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "TVRemote.pause") {
+            ControlWidgetButton(action: RemoteIntent(.pause)) { Label("pause", systemImage: "pause.fill") }
+        }.displayName("pause").description("widget_hint")
     }
 }
 

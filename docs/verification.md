@@ -144,13 +144,25 @@ iOS App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://gi
 | 等待配對碼 → 驗證 | 透過 TCP 6467 協商，輸入限時 120 秒。先使用雙方公鑰和配對碼核對證明。電視確認成功後才替換鑰匙圈紀錄。 |
 | 連線中 → 已連線 | 控制通道使用 Bonjour 回報的連接埠，手動連線預設 TCP 6466。確認憑證、協商按鍵能力並收到啟動訊息才啟用操作。 |
 | 已連線 → 中斷／背景 | 關閉通道、清除控制狀態和靜音顯示。進背景前若已連線或正在連線，回前景時嘗試重連。連線失敗可手動重試。 |
-| 已配對電視 → 連線失敗 → 再次回到前景 | 再次優先尋找附近已配對的電視。使用者主動中斷或取消時不自動重試。重連失敗會結束目標電視的鎖定畫面遙控，正常進入背景則保留。 |
+| 已配對電視 → 連線失敗 → 再次回到前景 | 再次優先尋找附近已配對的電視。使用者主動中斷或取消時不自動重試。重連失敗只收起目標電視的鎖定畫面卡片，授權和控制中心按鈕保留。 |
 
-[RemoteIdentity](../TVRemote/Identity.swift) 將私鑰、用戶端憑證與固定的電視憑證存入本機 Keychain，限制本機解鎖後存取。[TVLibrary](../TVRemote/TVLibrary.swift) 從舊的 lastTV 匯入最近一台，之後記錄連線成功的電視和本機別名。依附近的搜尋結果排序，不讀 Wi-Fi 名稱。iOS 優先比對已知的主機。若沒有符合的主機，只有儲存紀錄和 Bonjour 結果各有一台同名電視時，才嘗試用原有配對連到新位址。通過憑證核對並收到開始訊息才更新位址。原有鑰匙圈識別碼、別名與鎖定操作的到期時間不變。診斷時勿保存配對碼、金鑰或使用者輸入內容。
+[RemoteIdentity](../TVRemote/Identity.swift) 將私鑰、用戶端憑證與固定的電視憑證存入本機 Keychain，限制本機解鎖後存取。[TVLibrary](../TVRemote/TVLibrary.swift) 從舊的 lastTV 匯入最近一台，之後記錄連線成功的電視和本機別名。依附近的搜尋結果排序，不讀 Wi-Fi 名稱。iOS 優先比對已知的主機。若沒有符合的主機，只有儲存紀錄和 Bonjour 結果各有一台同名電視時，才嘗試用原有配對連到新位址。通過憑證核對並收到開始訊息才更新位址。原有鑰匙圈識別碼與別名不變。診斷時勿保存配對碼、金鑰或使用者輸入內容。
 
 ## 鎖定畫面與分享
 
-[QuickAccess](../TVRemote/QuickAccess.swift) 只在使用者啟用後建立暫時的本機鑰匙圈副本，保護類別為 [AfterFirstUnlockThisDeviceOnly](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly)。即時動態只保存顯示名稱、按鍵能力、工作階段識別及到期時間，沒有配對金鑰或片名。使用 [LiveActivityIntent](https://developer.apple.com/documentation/appintents/liveactivityintent) 在主程式處理單次動作，送出前再確認工作階段仍有效。收到結束事件或回前景時清理失效授權。系統可能暫停 App，無法保證到期當下就刪除副本。
+[QuickAccess](../TVRemote/QuickAccess.swift) 只在使用者對這台電視啟用後建立本機鑰匙圈副本，保護類別為 [AfterFirstUnlockThisDeviceOnly](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly)。即時動態只保存顯示名稱、按鍵能力、工作階段識別及到期時間，沒有配對金鑰或片名。使用 [LiveActivityIntent](https://developer.apple.com/documentation/appintents/liveactivityintent) 在主程式處理按鍵，送出前再確認授權未變。
+
+| 事件 | 必須成立的條件 |
+| --- | --- |
+| 啟用 | 同意綁定單一電視，持續到使用者關閉、重新配對或忘記。第 42 版以前的 8 小時授權不延長，回到前景時清除。 |
+| App 連上已同意的電視 | 核對憑證後才寫入副本並放上即時動態。剩不到 7 小時的卡片換成新的。 |
+| 連到另一台 | 對方連線成功後才刪除原本的副本和卡片。沒連上時，原本那台仍可控制。連回已同意的電視就恢復，不再詢問。 |
+| 手動中斷 | 立即刪除副本和卡片。 |
+| 刪除 App 後重裝 | 鑰匙圈可能留下副本，同意紀錄不會。沒有同意紀錄的副本不能送出按鍵，回到前景時清除。 |
+| 即時動態結束 | 只收起卡片。控制中心的按鈕仍可用，因為授權不依附卡片。 |
+| 連按 | 最多排 6 個，共用一條連線依序送出。前一個失敗時，後面排隊的全部取消，不補送。授權結束時立即放棄等待中的按鍵，不影響下一台。 |
+
+執行 `python3 -B Tests/VirtualTV/run.py --case lock-screen --case lock-consent --case shortcuts --case share`。`lock-screen` 在模擬器真正鎖屏後操作即時動態，核對接收端依序收到暫停、播放和四連按音量，並驗證換台、重開與關閉。模擬器沒有密碼，無法證明實機鎖定時免驗證。`lock-consent` 核對切換失敗時原本那台仍可控制，並以清空的同意紀錄模擬重裝後連線。沒有真的刪除 App。連線前的按鍵由單元測試核對。`shortcuts` 核對常用 App 只在電視回報開過後的下次連線出現，並依電視分開記錄。`share` 從 Safari 分享影片，核對上次的電視不在時改選附近那台並送達。
 
 [分享延伸功能](../Share/ShareViewController.swift) 透過主程式的預設鑰匙圈群組取得已配對目的地。只接受單一 YouTube 影片，重建標準網址，捨棄其他文字、追蹤與清單參數。使用 [PairedCommand](../TVRemote/PairedCommand.swift) 建立單次雙向 TLS 連線。不能在延伸功能配對或切換至另一台重試。播放使用 Remote 的 App Link，加入清單使用既有 Cast／Lounge 工作階段。
 

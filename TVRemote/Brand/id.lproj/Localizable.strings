@@ -101,7 +101,7 @@
 "link_sent" = "Tautan pemutaran terkirim";
 "lock_address" = "Tidak dapat memperbarui alamat remote Layar Terkunci. Aktifkan lagi.";
 "lock_off" = "Akhiri Remote Layar Terkunci";
-"lock_permission" = "Hingga 8 jam, siapa pun yang memegang ponsel ini mungkin dapat mengontrol pemutaran dan volume saat terkunci, jika sistem mengizinkan. Salinan terpisah dari data pairing akan dapat diakses di Keychain lokal saat terkunci. Matikan ini di Lainnya atau ganti TV untuk mengakhiri sesi.";
+"lock_permission" = "Sampai Anda mematikannya, siapa pun yang memegang ponsel ini mungkin dapat mengontrol pemutaran dan volume saat terkunci, jika sistem mengizinkan. Salinan terpisah dari data pairing akan dapat diakses di Keychain lokal saat terkunci. Matikan ini di Lainnya. Akses dijeda saat Anda menggunakan TV lain.";
 "lock_prompt" = "Aktifkan Remote Layar Terkunci?";
 "lock_remote" = "Remote Layar Terkunci";
 "louder" = "Volume naik";

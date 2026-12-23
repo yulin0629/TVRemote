@@ -101,7 +101,7 @@
 "link_sent" = "Lejátszási link elküldve";
 "lock_address" = "Nem sikerült frissíteni a zárolt képernyős távirányító címét. Kapcsold be újra.";
 "lock_off" = "Zárolási képernyő távirányító befejezése";
-"lock_permission" = "Legfeljebb 8 órán át bárki, akinél ez a telefon van, vezérelheti a lejátszást és a hangerőt zárolt állapotban, ha a rendszer engedi. A párosítási adatok egy külön másolata zárolt állapotban elérhető lesz a helyi Kulcskarikában. Kapcsold ki ezt a Továbbiak menüben, vagy válts TV-t a munkamenet befejezéséhez.";
+"lock_permission" = "Amíg ki nem kapcsolod, bárki, akinél ez a telefon van, vezérelheti a lejátszást és a hangerőt zárolt állapotban, ha a rendszer engedi. A párosítási adatok egy külön másolata zárolt állapotban elérhető lesz a helyi Kulcskarikában. Kapcsold ki ezt a Továbbiak menüben. A hozzáférés szünetel, amíg másik TV-t használsz.";
 "lock_prompt" = "Engedélyezed a Zárolási képernyő távirányítót?";
 "lock_remote" = "Zárolási képernyő távirányító";
 "louder" = "Hangerő fel";

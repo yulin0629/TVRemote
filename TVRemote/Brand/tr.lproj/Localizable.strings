@@ -101,7 +101,7 @@
 "link_sent" = "Oynatma bağlantısı gönderildi";
 "lock_address" = "Kilidi Ekranı uzaktan kumanda adresi güncellenemedi. Yeniden etkinleştirin.";
 "lock_off" = "Kilidi Ekranı Uzaktan Kumandasını bitir";
-"lock_permission" = "En fazla 8 saat boyunca, sistem izin verirse bu telefonu tutan herkes kilitliyken oynatmayı ve sesi kontrol edebilir. Eşleştirme verilerinin ayrı bir kopyası kilitliyken yerel Anahtar Zinciri'nde erişilebilir olur. Oturumu bitirmek için bunu Diğer'den kapatın veya TV değiştirin.";
+"lock_permission" = "Siz bunu kapatana kadar, sistem izin verirse bu telefonu tutan herkes kilitliyken oynatmayı ve sesi kontrol edebilir. Eşleştirme verilerinin ayrı bir kopyası kilitliyken yerel Anahtar Zinciri'nde erişilebilir olur. Bunu Diğer'den kapatın. Başka bir TV kullanırken erişim duraklatılır.";
 "lock_prompt" = "Kilidi Ekranı Uzaktan Kumandası etkinleştirilsin mi?";
 "lock_remote" = "Kilidi Ekranı Uzaktan Kumandası";
 "louder" = "Sesi aç";

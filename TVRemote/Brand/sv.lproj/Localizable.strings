@@ -101,7 +101,7 @@
 "link_sent" = "Uppspelningslänk skickad";
 "lock_address" = "Kunde inte uppdatera fjärradressen för låsskärmen. Aktivera den igen.";
 "lock_off" = "Avsluta fjärrkontroll på låsskärm";
-"lock_permission" = "I upp till 8 timmar kan den som håller i den här telefonen styra uppspelning och volym medan den är låst, om systemet tillåter det. En separat kopia av parkopplingsdata blir tillgänglig i den lokala nyckelringen medan den är låst. Stäng av detta i Mer eller byt TV för att avsluta sessionen.";
+"lock_permission" = "Tills du stänger av detta kan den som håller i den här telefonen styra uppspelning och volym medan den är låst, om systemet tillåter det. En separat kopia av parkopplingsdata blir tillgänglig i den lokala nyckelringen medan den är låst. Stäng av detta i Mer. Åtkomsten pausas medan du använder en annan TV.";
 "lock_prompt" = "Aktivera Fjärrkontroll på låsskärm?";
 "lock_remote" = "Fjärrkontroll på låsskärm";
 "louder" = "Volym upp";

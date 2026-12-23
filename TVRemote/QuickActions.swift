@@ -13,11 +13,13 @@ struct RemoteActivity: ActivityAttributes {
 }
 
 enum QuickKey: String, AppEnum {
-    case playback, quieter, louder
+    // Raw values are stored by controls the user has already placed.
+    case playback, quieter, louder, pause, play
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "key_type"
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-        .playback: "play_pause", .quieter: "quieter", .louder: "louder"
+        .playback: "play_pause", .quieter: "quieter", .louder: "louder",
+        .pause: "pause", .play: "play"
     ]
 }
 

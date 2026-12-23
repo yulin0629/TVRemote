@@ -101,7 +101,7 @@
 "link_sent" = "Afspeellink verzonden";
 "lock_address" = "Het TV-adres voor bediening via het toegangsscherm kon niet worden bijgewerkt. Schakel het opnieuw in.";
 "lock_off" = "Bediening op toegangsscherm beëindigen";
-"lock_permission" = "Tot 8 uur lang kan iedereen die deze telefoon vasthoudt mogelijk afspelen en volume bedienen terwijl hij is vergrendeld, als het systeem dit toestaat. Een aparte kopie van de koppelgegevens is beschikbaar in de lokale Sleutelhanger terwijl het apparaat vergrendeld is. Schakel dit uit in Meer of wissel van TV om de sessie te beëindigen.";
+"lock_permission" = "Totdat je dit uitschakelt, kan iedereen die deze telefoon vasthoudt mogelijk afspelen en volume bedienen terwijl hij is vergrendeld, als het systeem dit toestaat. Een aparte kopie van de koppelgegevens is beschikbaar in de lokale Sleutelhanger terwijl het apparaat vergrendeld is. Schakel dit uit in Meer. De toegang wordt gepauzeerd terwijl je een andere TV gebruikt.";
 "lock_prompt" = "Bediening op toegangsscherm inschakelen?";
 "lock_remote" = "Bediening op toegangsscherm";
 "louder" = "Volume harder";

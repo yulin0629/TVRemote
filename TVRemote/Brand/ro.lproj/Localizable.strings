@@ -101,7 +101,7 @@
 "link_sent" = "Link de redare trimis";
 "lock_address" = "Nu s-a putut actualiza adresa telecomenzii de pe ecranul de blocare. Activeaz-o din nou.";
 "lock_off" = "Încheie telecomanda pe ecranul de blocare";
-"lock_permission" = "Până la 8 ore, oricine ține acest telefon poate controla redarea și volumul cât timp este blocat, dacă sistemul permite. O copie separată a datelor de împerechere va fi accesibilă în Keychain-ul local cât timp este blocat. Dezactivează asta din Mai multe sau schimbă TV-ul pentru a încheia sesiunea.";
+"lock_permission" = "Până dezactivezi asta, oricine ține acest telefon poate controla redarea și volumul cât timp este blocat, dacă sistemul permite. O copie separată a datelor de împerechere va fi accesibilă în Keychain-ul local cât timp este blocat. Dezactivează asta din Mai multe. Accesul este întrerupt temporar cât timp folosești alt TV.";
 "lock_prompt" = "Activezi Telecomandă pe ecranul de blocare?";
 "lock_remote" = "Telecomandă pe ecranul de blocare";
 "louder" = "Volum +";

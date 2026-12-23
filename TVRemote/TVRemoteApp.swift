@@ -417,8 +417,7 @@ struct RemoteView: View {
                         Text("frequent_apps").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                     }
                     HStack(spacing: 10) {
-                        shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
-                        shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
+                        ForEach(remote.shortcuts.prefix(3)) { shortcut($0) }
                     }.frame(height: min(59, top - 10))
                 }.frame(height: top)
             } else if controls {
@@ -529,8 +528,8 @@ struct RemoteView: View {
                         .disabled(remote.youtube == nil)
                         inputButton
                     } else {
-                        shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
-                        shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
+                        shortcut(.youtube)
+                        shortcut(.netflix)
                     }
                 }
                 .frame(height: m.row).disabled(!usable)
@@ -631,12 +630,13 @@ struct RemoteView: View {
         remote.playback.seek((remote.playback.seekTarget ?? position.current) + delta, from: position)
     }
 
-    private func shortcut(_ name: String, package: String, link: String) -> some View {
-        let current = remote.online && remote.control.appPackage == package
+    private func shortcut(_ app: AppShortcut) -> some View {
+        let name = app.name
+        let current = remote.online && remote.control.appPackage == app.package
         return Button {
             guard canLaunch else { return }
             feedback += 1
-            remote.launch(link)
+            remote.launch(app.link)
             panel = nil
         } label: {
             HStack(spacing: 6) {
@@ -688,10 +688,9 @@ struct RemoteView: View {
                 if usable {
                     if sheet == .apps && canLaunch {
                         Section {
-                            HStack(spacing: 10) {
-                                shortcut("YouTube", package: "com.google.android.youtube.tv", link: "https://www.youtube.com")
-                                shortcut("NETFLIX", package: "com.netflix.ninja", link: "netflix://")
-                            }.frame(height: 56).buttonStyle(.plain)
+                            LazyVGrid(columns: [GridItem(spacing: 10), GridItem()], spacing: 10) {
+                                ForEach(remote.shortcuts) { shortcut($0).frame(height: 56) }
+                            }.buttonStyle(.plain)
                         }
                     }
                     if sheet == .more && remote.control.features.contains(.ime) {

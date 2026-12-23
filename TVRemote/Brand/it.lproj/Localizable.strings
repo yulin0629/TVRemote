@@ -101,7 +101,7 @@
 "link_sent" = "Link di riproduzione inviato";
 "lock_address" = "Impossibile aggiornare l'indirizzo del telecomando per la schermata di blocco. Riattivalo.";
 "lock_off" = "Termina Telecomando schermo bloccato";
-"lock_permission" = "Fino a 8 ore, chiunque abbia questo telefono potrebbe controllare riproduzione e volume mentre è bloccato, se il sistema lo consente. Una copia separata dei dati di abbinamento sarà accessibile nel Portachiavi locale mentre è bloccato. Disattiva in Altro o cambia TV per terminare la sessione.";
+"lock_permission" = "Finché non lo disattivi, chiunque abbia questo telefono potrebbe controllare riproduzione e volume mentre è bloccato, se il sistema lo consente. Una copia separata dei dati di abbinamento sarà accessibile nel Portachiavi locale mentre è bloccato. Disattiva in Altro. L'accesso è in pausa mentre usi un'altra TV.";
 "lock_prompt" = "Attivare Telecomando schermo bloccato?";
 "lock_remote" = "Telecomando schermo bloccato";
 "louder" = "Alza volume";

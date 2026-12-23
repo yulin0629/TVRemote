@@ -101,7 +101,7 @@
 "link_sent" = "Esituse link saadetud";
 "lock_address" = "Lukustuskuva kaugjuhtme aadressi ei saanud värskendada. Lülita see uuesti sisse.";
 "lock_off" = "Lõpeta lukustuskuva kaugjuhtimine";
-"lock_permission" = "Kuni 8 tunni jooksul võib igaüks, kelle käes see telefon on, saada võimaluse juhtida esitust ja heli, kui seade on lukus ja süsteem seda lubab. Lukustatult on kohalikus Keychainis saadaval eraldi koopia paarimisandmetest. Lülita see välja menüüs Veel või vaheta TV-d, et seanss lõpetada.";
+"lock_permission" = "Kuni sa selle välja lülitad, võib igaüks, kelle käes see telefon on, saada võimaluse juhtida esitust ja heli, kui seade on lukus ja süsteem seda lubab. Lukustatult on kohalikus Keychainis saadaval eraldi koopia paarimisandmetest. Lülita see välja menüüs Veel. Teise TV kasutamise ajaks juurdepääs peatatakse.";
 "lock_prompt" = "Kas lubada Lukustuskuva kaugjuhtimine?";
 "lock_remote" = "Lukustuskuva kaugjuhtimine";
 "louder" = "Heli valjemaks";

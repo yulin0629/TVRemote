@@ -101,7 +101,7 @@
 "link_sent" = "Atskaņošanas saite nosūtīta";
 "lock_address" = "Neizdevās atjaunināt bloķēšanas ekrāna tālvadības adresi. Ieslēdziet to vēlreiz.";
 "lock_off" = "Beigt Bloķēšanas ekrāna tālvadību";
-"lock_permission" = "Līdz 8 stundām ikviens, kuram ir šis tālrunis, varēs kontrolēt atskaņošanu un skaļumu, kamēr tas ir bloķēts, ja to atļauj sistēma. Atsevišķa savienošanas datu kopija būs pieejama lokālajā Keychain, kamēr ierīce ir bloķēta. Izslēdziet to sadaļā Vairāk vai pārslēdziet TV, lai beigtu sesiju.";
+"lock_permission" = "Kamēr to neizslēgsiet, ikviens, kuram ir šis tālrunis, varēs kontrolēt atskaņošanu un skaļumu, kamēr tas ir bloķēts, ja to atļauj sistēma. Atsevišķa savienošanas datu kopija būs pieejama lokālajā Keychain, kamēr ierīce ir bloķēta. Izslēdziet to sadaļā Vairāk. Kamēr lietojat citu TV, piekļuve ir apturēta.";
 "lock_prompt" = "Ieslēgt Bloķēšanas ekrāna tālvadību?";
 "lock_remote" = "Bloķēšanas ekrāna tālvadība";
 "louder" = "Skaļāk";

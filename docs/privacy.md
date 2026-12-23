@@ -12,8 +12,8 @@
 - **網路喚醒**　iPhone 或 iPad 會在鑰匙圈保留支援喚醒的電視網路位址，供你按下開機時在區域網路內使用。忘記電視時會一併移除。
 - **Sony HDMI**　iPhone、iPad 開發版在你開啟「更多」時，會向已配對的 Sony 電視查詢輸入埠或遙控按鍵清單。若另行啟用「Sony HDMI」，App 會直接向電視取得授權、切換和核對來源。此功能使用未加密的區網 HTTP，請只在信任的網路上啟用。四位數 PIN 不儲存。授權資料只存於這台裝置的鑰匙圈，不納入診斷。在「Sony HDMI」點「中斷連線」或忘記電視可刪除本機授權，不會更動電視已登錄的裝置。
 - **掃描配對碼**　iPhone 和 iPad 只有在你點選掃描後，才會要求使用相機。影像在裝置上即時辨識，不儲存、不上傳，也不納入診斷。可以隨時取消並手動輸入。
-- **遙控與播放**　按鍵和鍵盤文字送到你選取的電視。電視可能回報音量、執行中的 App、片名和進度，供遙控畫面顯示。請勿在不信任的裝置上輸入敏感資料。
-- **手錶與鎖定畫面**　配對的 iPhone 會和 Apple Watch 交換電視名稱、連線狀態、可用按鍵及音量等資訊。電視憑證留在 iPhone。另行啟用手錶背景遙控或鎖定畫面遙控後，iPhone 的鑰匙圈會另存首次解鎖後可用的授權。鎖定畫面遙控最長 8 小時，手錶背景授權可持續到你取消或換台。
+- **遙控與播放**　按鍵和鍵盤文字送到你選取的電視。電視可能回報音量、執行中的 App、片名和進度，供遙控畫面顯示。iPhone 和 iPad 會在本機計算每台電視開啟常用 App 的次數，用來排列捷徑。不會上傳，忘記電視時刪除。請勿在不信任的裝置上輸入敏感資料。
+- **手錶與鎖定畫面**　配對的 iPhone 會和 Apple Watch 交換電視名稱、連線狀態、可用按鍵及音量等資訊。電視憑證留在 iPhone。另行啟用手錶背景遙控或鎖定畫面遙控後，iPhone 的鑰匙圈會另存首次解鎖後可用的授權。手錶背景授權可持續到你取消或換台。鎖定畫面遙控在第 42 版以前最長 8 小時，之後的版本持續到你關閉，改用另一台電視時會停用這份授權。
 
 ## 選用其他服務時
 
@@ -55,7 +55,7 @@ On supported iPhones and iPads, scanning a pairing code requests camera access o
 
 Commands and typed text go to the TV you select. The remote can display volume, the active app, media titles and playback position reported by the TV. Avoid entering sensitive text on devices you do not trust.
 
-Your paired iPhone exchanges the TV name, connection status, controls and audio state with Apple Watch. TV credentials stay on the phone. Each optional background control grants the phone access to a local Keychain copy after its first unlock. Lock Screen control lasts up to eight hours. Watch background control can remain active until you revoke it or switch TVs.
+Your paired iPhone exchanges the TV name, connection status, controls and audio state with Apple Watch. TV credentials stay on the phone. Each optional background control grants the phone access to a local Keychain copy after its first unlock. Lock Screen control lasts up to eight hours in build 42 and earlier. In later builds it lasts until you turn it off, and pauses while you use another TV. iPhone and iPad count how often each TV opens a supported app to order shortcuts. The counts never leave the device and are deleted when you forget the TV. Watch background control can remain active until you revoke it or switch TVs.
 
 ### Optional services
 

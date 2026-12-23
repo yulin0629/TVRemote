@@ -101,7 +101,7 @@
 "link_sent" = "Enlace de reproducción enviado";
 "lock_address" = "No se pudo actualizar la dirección del mando en la pantalla bloqueada. Vuelve a activarlo.";
 "lock_off" = "Terminar Mando en pantalla bloqueada";
-"lock_permission" = "Durante un máximo de 8 horas, cualquier persona que tenga este teléfono podría controlar la reproducción y el volumen mientras esté bloqueado, si el sistema lo permite. Se podrá acceder a una copia separada de los datos de emparejamiento en el llavero local mientras esté bloqueado. Desactívalo en Más o cambia de TV para terminar la sesión.";
+"lock_permission" = "Hasta que lo desactives, cualquier persona que tenga este teléfono podría controlar la reproducción y el volumen mientras esté bloqueado, si el sistema lo permite. Se podrá acceder a una copia separada de los datos de emparejamiento en el llavero local mientras esté bloqueado. Desactívalo en Más. El acceso se pausa mientras usas otra TV.";
 "lock_prompt" = "¿Activar Mando en pantalla bloqueada?";
 "lock_remote" = "Mando en pantalla bloqueada";
 "louder" = "Subir volumen";

@@ -101,7 +101,7 @@
 "link_sent" = "Pautan main balik dihantar";
 "lock_address" = "Tidak dapat kemas kini alamat alat kawalan jauh Skrin Kunci. Hidupkan semula.";
 "lock_off" = "Tamatkan Alat Kawalan Jauh Skrin Kunci";
-"lock_permission" = "Sehingga 8 jam, sesiapa yang memegang telefon ini mungkin boleh mengawal main balik dan bunyi semasa ia dikunci, jika sistem membenarkan. Salinan berasingan data pair akan boleh diakses dalam Keychain setempat semasa dikunci. Matikan ini dalam Lagi atau tukar TV untuk tamatkan sesi.";
+"lock_permission" = "Sehingga anda mematikannya, sesiapa yang memegang telefon ini mungkin boleh mengawal main balik dan bunyi semasa ia dikunci, jika sistem membenarkan. Salinan berasingan data pair akan boleh diakses dalam Keychain setempat semasa dikunci. Matikan ini dalam Lagi. Akses dijeda semasa anda menggunakan TV lain.";
 "lock_prompt" = "Hidupkan Alat Kawalan Jauh Skrin Kunci?";
 "lock_remote" = "Alat Kawalan Jauh Skrin Kunci";
 "louder" = "Naikkan bunyi";

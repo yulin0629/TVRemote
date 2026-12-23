@@ -101,7 +101,7 @@
 "link_sent" = "Ligação de reprodução enviada";
 "lock_address" = "Não foi possível atualizar o endereço do comando no ecrã bloqueado. Ativa-o novamente.";
 "lock_off" = "Terminar Comando no ecrã bloqueado";
-"lock_permission" = "Durante até 8 horas, qualquer pessoa com este telefone pode conseguir controlar a reprodução e o volume enquanto estiver bloqueado, se o sistema permitir. Uma cópia separada dos dados de emparelhamento ficará acessível no Porta-chaves local enquanto estiver bloqueado. Desativa isto em Mais ou muda de TV para terminar a sessão.";
+"lock_permission" = "Até desativares isto, qualquer pessoa com este telefone pode conseguir controlar a reprodução e o volume enquanto estiver bloqueado, se o sistema permitir. Uma cópia separada dos dados de emparelhamento ficará acessível no Porta-chaves local enquanto estiver bloqueado. Desativa isto em Mais. O acesso fica em pausa enquanto usas outra TV.";
 "lock_prompt" = "Ativar Comando no ecrã bloqueado?";
 "lock_remote" = "Comando no ecrã bloqueado";
 "louder" = "Aumentar volume";

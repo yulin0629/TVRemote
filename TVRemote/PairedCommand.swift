@@ -1,6 +1,6 @@
 import Foundation
 
-/// A bounded connection outside the main remote. Only the Watch can send a short burst.
+/// A bounded connection outside the main remote. Watch and Lock Screen presses may share one short burst.
 /// No pairing, background keepalive, retries, or fallback to a different TV.
 @MainActor
 final class PairedCommand {
@@ -39,7 +39,7 @@ final class PairedCommand {
         try await write(packet, requiring: feature)
     }
 
-    func sendWatchKey(_ key: TVKey) async throws {
+    func press(_ key: TVKey) async throws {
         if key.isPower {
             guard let action = control.powerKeyAfterConnect(turnOn: key == .wake) else { throw RemoteError.unsupported }
             try await write(action.packet, requiring: .power)
@@ -71,7 +71,11 @@ final class PairedCommand {
         }
     }
 
-    func close() { channel.close() }
+    // End a pending wait now. A closed channel reports nothing more.
+    func close() {
+        failure = failure ?? String(localized: "no_response")
+        channel.close()
+    }
 }
 
 struct CommandError: LocalizedError {

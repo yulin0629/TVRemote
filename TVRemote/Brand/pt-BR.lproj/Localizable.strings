@@ -101,7 +101,7 @@
 "link_sent" = "Link de reprodução enviado";
 "lock_address" = "Não foi possível atualizar o endereço do controle da Tela Bloqueada. Ative de novo.";
 "lock_off" = "Encerrar Controle na Tela Bloqueada";
-"lock_permission" = "Por até 8 horas, quem estiver com este telefone poderá controlar a reprodução e o volume enquanto ele estiver bloqueado, se o sistema permitir. Uma cópia separada dos dados de pareamento ficará acessível no Chaveiro local enquanto bloqueado. Desative isso em Mais ou troque de TV para encerrar a sessão.";
+"lock_permission" = "Até você desativar isso, quem estiver com este telefone poderá controlar a reprodução e o volume enquanto ele estiver bloqueado, se o sistema permitir. Uma cópia separada dos dados de pareamento ficará acessível no Chaveiro local enquanto bloqueado. Desative isso em Mais. O acesso fica pausado enquanto você usa outra TV.";
 "lock_prompt" = "Ativar Controle na Tela Bloqueada?";
 "lock_remote" = "Controle na Tela Bloqueada";
 "louder" = "Aumentar volume";
