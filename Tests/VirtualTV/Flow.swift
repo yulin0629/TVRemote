@@ -872,6 +872,63 @@ final class Routing: XCTestCase {
         try await arrives(keys)
     }
 
+    @MainActor func testSamsungLockScreen() async throws {
+        continueAfterFailure = false
+        app.launch()
+        select("Samsung Test")
+        await ready("Samsung Test")
+        try await enableLockScreen()
+        var keys = [String]()
+        for (label, name, taps) in [("Pause", "PAUSE", 1), ("Play", "PLAY", 1), ("Volume up", "VOLUP", 4), ("Volume down", "VOLDOWN", 4)] {
+            let center = key(label).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            for _ in 0..<taps { center.tap() }
+            keys += Array(repeating: "Samsung Click KEY_\(name)", count: taps)
+            try await arrives(keys)
+        }
+
+        // Another TV takes over. Returning needs no new prompt.
+        unlock()
+        await ready("Samsung Test")
+        try await pairGoogle()
+        try await lock()
+        XCTAssertFalse(key("Pause").exists)
+        unlock()
+        await ready()
+        select("Samsung Test")
+        await ready("Samsung Test")
+        try await lock()
+        let shown = try await cardAppears()
+        XCTAssertTrue(shown)
+        key("Pause").tap()
+        keys.append("Samsung Click KEY_PAUSE")
+        try await arrives(keys)
+
+        // Turning it off lasts across a restart, with the TV on and connected.
+        unlock()
+        await ready("Samsung Test")
+        item("more").tap()
+        item("結束鎖定畫面遙控").tap()
+        app.terminate()
+        app.launch()
+        await ready("Samsung Test")
+        try await lock()
+        XCTAssertFalse(key("Pause").exists)
+
+        // A TV that reports standby needs no card.
+        unlock()
+        await ready("Samsung Test")
+        try await enableLockScreen()
+        unlock()
+        await ready("Samsung Test")
+        item("電源").tap()
+        keys.append("Samsung Click KEY_POWER")
+        try await arrives(keys)
+        try await Task.sleep(for: .seconds(2))
+        try await lock()
+        XCTAssertFalse(key("Pause").exists, "A sleeping TV must not keep its card")
+        try await arrives(keys)
+    }
+
     @MainActor func testShare() async throws {
         continueAfterFailure = false
         app.launch()

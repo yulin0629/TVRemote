@@ -113,11 +113,11 @@ final class WatchLink {
                     result = SamsungSearch.powerReport(device, grant: token)
                 } else if let key {
                     // A power toggle always gets a new identity + standby check.
-                    if samsung?.watchReady != true {
+                    if samsung?.commandReady != true {
                         samsung?.close()
                         let client = SamsungRemote()
                         samsung = client
-                        try await client.connectWatch(grant.tv, grant: token)
+                        try await client.connectForCommands(grant.tv, grant: token)
                     }
                     guard valid(), let samsung else { throw CancellationError() }
                     result = try await samsung.watchKey(key)

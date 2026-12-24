@@ -204,18 +204,18 @@ final class SamsungRemote {
         return device
     }
 
-    func start(_ tv: Television, _ intent: ConnectionIntent, watchGrant: SamsungGrant? = nil) {
+    func start(_ tv: Television, _ intent: ConnectionIntent, commandGrant: SamsungGrant? = nil) {
         reader = Task { [weak self] in
             do {
                 let device = try await Self.identify(host: tv.host)
                 try Task.checkCancellation()
                 if tv.id.hasPrefix("samsung:"), tv.id != device.tv.id { throw RemoteError.changedTV }
                 let grant: SamsungGrant?
-                if let watchGrant {
-                    guard device.tv.id == tv.id, device.certificate == watchGrant.certificate else {
+                if let commandGrant {
+                    guard device.tv.id == tv.id, device.certificate == commandGrant.certificate else {
                         throw RemoteError.changedTV
                     }
-                    grant = watchGrant
+                    grant = commandGrant
                 } else {
                     grant = intent == .pairAgain ? nil : try SamsungGrant.load(for: device)
                 }
@@ -250,7 +250,7 @@ final class SamsungRemote {
                     let event = try JSONDecoder().decode(SamsungProtocol.Event.self, from: data)
                     guard let token = try event.authorizedToken(previous: grant?.token), !ready else { continue }
                     guard delegate.certificate == device.certificate else { throw RemoteError.changedTV }
-                    if watchGrant != nil {
+                    if commandGrant != nil {
                         ready = true
                         self?.status = SamsungStatus(host: device.tv.host, session: session)
                         self?.connected?(device.tv)
@@ -276,27 +276,32 @@ final class SamsungRemote {
         }
     }
 
-    // The Watch never pairs or starts the foreground polling tasks. The
+    // The Watch and the Lock Screen never pair or start the foreground polling tasks. The
     // reader remains active so a closed socket can invalidate the burst.
-    private var watchFailed = false
-    var watchReady: Bool { status != nil && !watchFailed }
+    private var commandFailed = false
+    var commandReady: Bool { status != nil && !commandFailed }
 
-    func connectWatch(_ tv: Television, grant: SamsungGrant) async throws {
-        failure = { [weak self] _ in self?.watchFailed = true }
-        standby = { [weak self] _, _ in self?.watchFailed = true }
-        start(tv, .reconnect, watchGrant: grant)
+    func connectForCommands(_ tv: Television, grant: SamsungGrant) async throws {
+        failure = { [weak self] _ in self?.commandFailed = true }
+        standby = { [weak self] _, _ in self?.commandFailed = true }
+        start(tv, .reconnect, commandGrant: grant)
         let deadline = ContinuousClock.now + .seconds(4)
-        while !watchReady {
-            guard !watchFailed, ContinuousClock.now < deadline else { throw CommandError(String(localized: "samsung_connect")) }
+        while !commandReady {
+            guard !commandFailed, ContinuousClock.now < deadline else { throw CommandError(String(localized: "samsung_connect")) }
             try await Task.sleep(for: .milliseconds(35))
         }
     }
 
-    func watchKey(_ key: TVKey) async throws -> ControlSession {
-        guard watchReady, let socket, let status, let message = SamsungProtocol.key(key, action: .tap)
+    func press(_ key: TVKey) async throws {
+        guard commandReady, let socket, let message = SamsungProtocol.key(key, action: .tap)
         else { throw RemoteError.unsupported }
         guard key != .power || device?.powerOn == true else { throw RemoteError.unsupported }
         try await socket.send(.string(message))
+    }
+
+    func watchKey(_ key: TVKey) async throws -> ControlSession {
+        guard let status else { throw RemoteError.unsupported }
+        try await press(key)
         var result = ControlSession.samsung(powerOn: key == .power ? nil : device?.powerOn)
         if key.isVolume {
             try? await Task.sleep(for: .milliseconds(140))

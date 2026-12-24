@@ -794,7 +794,7 @@ struct RemoteView: View {
             }
             if remote.quickEnabled {
                 Button("lock_off", systemImage: "lock.slash") { remote.toggleQuick(); panel = nil }
-            } else if usable && !remote.isSamsung {
+            } else if usable {
                 Button("lock_remote", systemImage: "lock.rectangle") { showAfterClosing { quickHelp = true } }
             }
         }

@@ -115,7 +115,7 @@ final class Remote {
     var quickEnabled: Bool { selected.map { devices.quickTVs.contains($0.id) } ?? false }
 
     func toggleQuick() {
-        guard let tv = selected, !tv.samsung else { return }
+        guard let tv = selected else { return }
         do {
             if quickEnabled {
                 try devices.withdrawQuick(tv)
@@ -789,6 +789,7 @@ final class Remote {
         disconnect()
         selected = device.tv
         control = SamsungSearch.powerReport(device, grant: grant)
+        if devices.quickID == device.tv.id { QuickAccess.hideCard() }
         reconnectWhenActive = true
     }
 

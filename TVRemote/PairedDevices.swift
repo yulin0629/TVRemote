@@ -57,8 +57,8 @@ final class PairedDevices {
         if !tv.samsung {
             try LocalCredential.remove(service: SonyInputs.service, id: tv.id)
             try LocalCredential.remove(service: SonyWake.service, id: tv.id)
-            try withdrawQuick(tv)
         }
+        try withdrawQuick(tv)
         try LocalCredential.remove(service: tv.samsung ? SamsungGrant.service : RemoteIdentity.service, id: tv.id)
         if !tv.samsung { try remaining.share() }
         // Keep the row for a retry until all Keychain operations have succeeded.

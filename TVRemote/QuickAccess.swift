@@ -9,12 +9,20 @@ import Foundation
 enum QuickAccess {
     private struct Grant: Codable {
         let tv: Television
-        let identity: RemoteIdentity
+        // Exactly one is set. Build 43 stored `identity` alone, so keep these names.
+        var identity: RemoteIdentity?
+        var samsung: SamsungGrant?
         let token: String
         // Build 42 and earlier asked for 8 hours. Never extend that consent.
         let expiry: Date?
 
         var valid: Bool { expiry.map { $0 > Date() } ?? true }
+
+        func pairedLike(_ other: Self) -> Bool {
+            tv.id == other.tv.id && identity?.pinnedServer == other.identity?.pinnedServer
+                && identity?.certificate == other.identity?.certificate
+                && samsung?.certificate == other.samsung?.certificate
+        }
     }
 
     private static let service = "TVRemote.quick"
@@ -47,15 +55,20 @@ enum QuickAccess {
 
     /// Call only after the main session has verified the pinned TV.
     static func arm(_ tv: Television) throws {
-        guard let identity = try RemoteIdentity.load(tv.id), let pin = identity.pinnedServer else {
-            throw RemoteError.identity
+        var record = Grant(tv: tv, token: UUID().uuidString, expiry: nil)
+        if tv.samsung {
+            record.samsung = try LocalCredential.read(SamsungGrant.self, service: SamsungGrant.service, id: tv.id)
+        } else {
+            record.identity = try RemoteIdentity.load(tv.id)
         }
-        let old = try? grant()
-        let same = old.map { $0.expiry == nil && $0.tv.id == tv.id && $0.identity.pinnedServer == pin
-            && $0.identity.certificate == identity.certificate } ?? false
-        if same && old?.tv == tv { return }
-        if !same { try stop() }
-        let record = Grant(tv: tv, identity: identity, token: same ? old!.token : UUID().uuidString, expiry: nil)
+        guard record.samsung != nil || record.identity?.pinnedServer != nil else { throw RemoteError.identity }
+        if let old = try? grant(), old.expiry == nil, old.pairedLike(record) {
+            if old.tv == tv && old.samsung?.token == record.samsung?.token { return }
+            // Same pairing at a new address, or a renewed Samsung token. The card stays valid.
+            record = Grant(tv: tv, identity: record.identity, samsung: record.samsung, token: old.token, expiry: nil)
+        } else {
+            try stop()
+        }
         try LocalCredential.write(record, service: service, id: slot,
                                   accessibility: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
     }
@@ -105,10 +118,13 @@ enum QuickAccess {
     private final class Burst {
         let queue = PressQueue()
         var link: PairedCommand?
+        var samsung: SamsungRemote?
 
         func close() {
             link?.close()
             link = nil
+            samsung?.close()
+            samsung = nil
         }
     }
     private static var burst = Burst()
@@ -118,6 +134,9 @@ enum QuickAccess {
             _ = currentTV()
             throw CommandError(String(format: String(localized: "enable_lock"), Brand.name))
         }
+        // Control Center buttons carry no card token. They stay Google TV only: Samsung has no
+        // verified play/pause toggle.
+        guard token != nil || record.samsung == nil else { throw RemoteError.unsupported }
         let burst = Self.burst
         do {
             try await burst.queue.run {
@@ -137,9 +156,24 @@ enum QuickAccess {
             guard let now = try grant(), now.token == record.token, now.valid else { throw CancellationError() }
         }
         try check()
+        if let grant = record.samsung {
+            if burst.samsung?.commandReady != true {
+                burst.close()
+                let connection = SamsungRemote()
+                burst.samsung = connection
+                try await connection.connectForCommands(record.tv, grant: grant)
+                try check()
+            }
+            guard let samsung = burst.samsung else { throw CancellationError() }
+            try await samsung.press(key)
+            // The TV doesn't acknowledge keys. Let this one leave before the burst may close.
+            try? await Task.sleep(for: .milliseconds(140))
+            return
+        }
+        guard let identity = record.identity else { throw RemoteError.identity }
         if burst.link?.isReady != true {
             burst.close()
-            let connection = try PairedCommand(tv: record.tv, identity: record.identity)
+            let connection = try PairedCommand(tv: record.tv, identity: identity)
             burst.link = connection
             try await connection.connect()
             try check()

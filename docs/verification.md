@@ -150,7 +150,7 @@ iOS App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://gi
 
 ## 鎖定畫面與分享
 
-[QuickAccess](../TVRemote/QuickAccess.swift) 只在使用者對這台電視啟用後建立本機鑰匙圈副本，保護類別為 [AfterFirstUnlockThisDeviceOnly](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly)。即時動態只保存顯示名稱、按鍵能力、工作階段識別及到期時間，沒有配對金鑰或片名。使用 [LiveActivityIntent](https://developer.apple.com/documentation/appintents/liveactivityintent) 在主程式處理按鍵，送出前再確認授權未變。
+[QuickAccess](../TVRemote/QuickAccess.swift) 只在使用者對這台電視啟用後建立本機鑰匙圈副本，保護類別為 [AfterFirstUnlockThisDeviceOnly](https://developer.apple.com/documentation/security/ksecattraccessibleafterfirstunlockthisdeviceonly)。即時動態只保存顯示名稱、按鍵能力、工作階段識別及到期時間，沒有配對金鑰或片名。使用 [LiveActivityIntent](https://developer.apple.com/documentation/appintents/liveactivityintent) 在主程式處理按鍵，送出前再確認授權未變。三星沿用手錶背景遙控的短連線：先核對裝置識別碼與憑證，才送出權杖，不會重新配對，電視待機時不送鍵。控制中心的按鈕不帶卡片識別，對三星一律拒絕。
 
 | 事件 | 必須成立的條件 |
 | --- | --- |
@@ -158,11 +158,12 @@ iOS App 使用系統框架。測試封包以 [androidtvremote2 0.3.3](https://gi
 | App 連上已同意的電視 | 核對憑證後才寫入副本並放上即時動態。剩不到 7 小時的卡片換成新的。 |
 | 連到另一台 | 對方連線成功後才刪除原本的副本和卡片。沒連上時，原本那台仍可控制。連回已同意的電視就恢復，不再詢問。 |
 | 手動中斷 | 立即刪除副本和卡片。 |
+| 連線中的電視回報待機 | 收起卡片，保留同意。電視開機並重新連上後放回卡片。 |
 | 刪除 App 後重裝 | 鑰匙圈可能留下副本，同意紀錄不會。沒有同意紀錄的副本不能送出按鍵，回到前景時清除。 |
 | 即時動態結束 | 只收起卡片。控制中心的按鈕仍可用，因為授權不依附卡片。 |
 | 連按 | 最多排 6 個，共用一條連線依序送出。前一個失敗時，後面排隊的全部取消，不補送。授權結束時立即放棄等待中的按鍵，不影響下一台。 |
 
-執行 `python3 -B Tests/VirtualTV/run.py --case lock-screen --case lock-consent --case shortcuts --case share`。`lock-screen` 在模擬器真正鎖屏後操作即時動態，核對接收端依序收到暫停、播放和四連按音量，並驗證換台、重開與關閉。模擬器沒有密碼，無法證明實機鎖定時免驗證。`lock-consent` 核對切換失敗時原本那台仍可控制，並以清空的同意紀錄模擬重裝後連線。沒有真的刪除 App。連線前的按鍵由單元測試核對。`shortcuts` 核對常用 App 只在電視回報開過後的下次連線出現，並依電視分開記錄。`share` 從 Safari 分享影片，核對上次的電視不在時改選附近那台並送達。
+執行 `python3 -B Tests/VirtualTV/run.py --case lock-screen --case samsung-lock --case lock-consent --case shortcuts --case share`。`lock-screen` 在模擬器真正鎖屏後操作即時動態，核對接收端依序收到暫停、播放和四連按音量，並驗證換台、重開與關閉。`samsung-lock` 對三星接收端重做這些操作，另核對電視待機時收起卡片。它不包含三星韌體、實機連線時間或電視的「允許」提示設定。模擬器沒有密碼，無法證明實機鎖定時免驗證。`lock-consent` 核對切換失敗時原本那台仍可控制，並以清空的同意紀錄模擬重裝後連線。沒有真的刪除 App。連線前的按鍵由單元測試核對。`shortcuts` 核對常用 App 只在電視回報開過後的下次連線出現，並依電視分開記錄。`share` 從 Safari 分享影片，核對上次的電視不在時改選附近那台並送達。
 
 [分享延伸功能](../Share/ShareViewController.swift) 透過主程式的預設鑰匙圈群組取得已配對目的地。只接受單一 YouTube 影片，重建標準網址，捨棄其他文字、追蹤與清單參數。使用 [PairedCommand](../TVRemote/PairedCommand.swift) 建立單次雙向 TLS 連線。不能在延伸功能配對或切換至另一台重試。播放使用 Remote 的 App Link，加入清單使用既有 Cast／Lounge 工作階段。
 

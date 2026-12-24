@@ -24,6 +24,7 @@ TESTS = {
     "switching": "testSwitching",
     "lock-screen": "testLockScreen",
     "lock-consent": "testLockConsent",
+    "samsung-lock": "testSamsungLockScreen",
     "shortcuts": "testShortcuts",
     "share": "testShare",
     "sony-wake": "testSonyWake",

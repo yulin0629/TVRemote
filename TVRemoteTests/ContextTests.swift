@@ -193,6 +193,63 @@ final class ContextTests: XCTestCase {
     }
 
     @MainActor
+    func testQuickGrantCoversSamsungCardOnly() async throws {
+        let tv = Television(id: "samsung:" + UUID().uuidString, name: "TV", host: "127.0.0.1", port: 8002)
+        let consent = QuickAccess.allowed
+        defer {
+            QuickAccess.allowed = consent
+            try? QuickAccess.stop()
+            try? LocalCredential.remove(service: SamsungGrant.service, id: tv.id)
+        }
+        QuickAccess.allowed = [tv.id]
+        XCTAssertThrowsError(try QuickAccess.arm(tv), "Needs a TV that already said Allow")
+        try LocalCredential.write(SamsungGrant(certificate: Data([1]), token: "12345678"),
+                                  service: SamsungGrant.service, id: tv.id)
+        try QuickAccess.arm(tv)
+        XCTAssertEqual(QuickAccess.currentTV(), tv.id)
+        // Control Center buttons carry no card token. They aren't offered for Samsung.
+        do {
+            try await QuickAccess.perform(.pause, token: nil)
+            XCTFail("A Control Center press must not reach a Samsung TV")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, RemoteError.unsupported.localizedDescription)
+        }
+        let library = PairedDevices()
+        library.allowQuick(tv)
+        library.refreshQuick()
+        try library.forget(tv)
+        XCTAssertNil(QuickAccess.currentTV(), "Forgetting the TV must end its Lock Screen access")
+        XCTAssertFalse(QuickAccess.allowed.contains(tv.id))
+    }
+
+    // Build 43 stored the Google identity directly. An update must not break its Control Center buttons.
+    @MainActor
+    func testQuickGrantFromBuild43StillWorks() throws {
+        struct Build43: Encodable {
+            let tv: Television
+            let identity: RemoteIdentity
+            let token = "card"
+        }
+        struct Stored: Decodable { let token: String }
+        let tv = Television(id: "test-" + UUID().uuidString, name: "TV", host: "127.0.0.1", port: 9)
+        let consent = QuickAccess.allowed
+        defer {
+            QuickAccess.allowed = consent
+            try? QuickAccess.stop()
+            try? LocalCredential.remove(service: RemoteIdentity.service, id: tv.id)
+        }
+        var identity = try RemoteIdentity.generate()
+        identity.pinnedServer = identity.certificate
+        try identity.save(tv.id)
+        try LocalCredential.write(Build43(tv: tv, identity: identity), service: "TVRemote.quick", id: "active")
+        QuickAccess.allowed = [tv.id]
+        XCTAssertEqual(QuickAccess.currentTV(), tv.id)
+        // The card token survives only if the stored identity was read and matches.
+        try QuickAccess.arm(tv)
+        XCTAssertEqual(try LocalCredential.read(Stored.self, service: "TVRemote.quick", id: "active")?.token, "card")
+    }
+
+    @MainActor
     func testQuickPressesKeepOrderAndDropTheRestAfterAFailure() async throws {
         let queue = PressQueue()
         var sent: [Int] = [], idle = 0
