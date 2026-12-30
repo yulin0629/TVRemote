@@ -76,6 +76,7 @@ final class Remote {
 
     @ObservationIgnored private(set) var diagnostics = Diagnostics()
     let discovery = Discovery()
+    let network = NetworkKind()
     private let devices = PairedDevices()
     var library: TVLibrary { devices.library }
     private var appUsage = AppUsage.load()

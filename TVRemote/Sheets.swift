@@ -3,11 +3,15 @@ import SwiftUI
 struct DeviceSheet: View {
     let remote: Remote
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title2) private var titleSize = 25.0
     @State private var report: IssueReport?
     @State private var help = false
+    // A search came back empty. Keep the checklist in place while searching again.
+    @State private var missed = false
+    @State private var opened = false
     @State private var address = ""
     @State private var samsung = false
     @State private var naming: Television?
@@ -24,11 +28,14 @@ struct DeviceSheet: View {
 
     private var detents: Set<PresentationDetent> {
         if help || remote.busy || typeSize.isAccessibilitySize { return [.large] }
-        return [.height(empty ? 353 : 390), .large]
+        return [.height(stuck ? 520 : empty ? 353 : 390), .large]
     }
 
     private var empty: Bool { !remote.online && remote.discovery.devices.isEmpty }
     private var searching: Bool { remote.searching }
+    // Never show a search indicator unless a search is running.
+    private var unfound: Bool { empty && (missed || (opened && !searching)) }
+    private var stuck: Bool { unfound && remote.library.known.isEmpty }
     private var manualTarget: Television? {
         samsung ? Television.samsungAddress(address) : Television.manual(address)
     }
@@ -76,7 +83,16 @@ struct DeviceSheet: View {
         } message: { _ in
             Text("rename_hint")
         }
-        .onAppear { remote.searchNearby() }
+        // Local Network access may have been granted after the launch search began.
+        .onAppear {
+            remote.searchNearby(refresh: empty && remote.library.known.isEmpty)
+            opened = true
+        }
+        .onChange(of: phase) { _, now in
+            if now == .active, empty, remote.library.known.isEmpty, !remote.busy { remote.searchNearby(refresh: true) }
+        }
+        .onChange(of: searching) { _, active in if !active && !remote.inBackground { missed = empty } }
+        .onChange(of: empty) { _, none in if !none { missed = false } }
         .onChange(of: remote.state) { _, state in
             if state != .code {
                 code = ""
@@ -99,10 +115,10 @@ struct DeviceSheet: View {
                     Image(systemName: "chevron.left").frame(width: 44, height: 44)
                 }.accessibilityLabel("back").accessibilityIdentifier("back-to-tvs")
             }
-            Text(remote.busy ? String(localized: "connect_tv") : help ? String(localized: "connection_help") : String(localized: "choose_tv"))
+            Text(remote.busy ? String(localized: "connect_tv") : help ? String(localized: "connection_help") : stuck ? String(localized: "missing_tv") : String(localized: "choose_tv"))
                 .font(.system(size: titleSize, weight: .bold)).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if !help && !remote.busy {
+            if !help && !remote.busy && !stuck {
                 Button {
                     remote.searchNearby(refresh: true)
                 } label: {
@@ -128,7 +144,7 @@ struct DeviceSheet: View {
             if let error = remote.error {
                 Text(error).font(.callout).foregroundStyle(.red).listRowSeparator(.hidden)
             }
-            if empty {
+            if empty && !unfound {
                 searchStatus.listRowSeparator(.hidden)
             }
             ForEach(rows) { choice in
@@ -137,20 +153,33 @@ struct DeviceSheet: View {
                     .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
                     .listRowSeparator(choice.id == rows.last?.id ? .hidden : .visible, edges: .bottom)
             }
+            if unfound {
+                checklist.listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 22, bottom: 8, trailing: 22))
+            }
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         Divider().padding(.horizontal, 24)
-        Button {
-            help = true
-        } label: {
-            HStack {
-                Text(empty && !searching ? String(localized: "manual_ip") : String(localized: "missing_tv")).font(.body.weight(.medium))
-                Spacer()
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-            }.padding(.horizontal, 26).frame(minHeight: 60).contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(accent).accessibilityIdentifier("connection-help")
+        HStack(spacing: 12) {
+            Button {
+                help = true
+            } label: {
+                HStack {
+                    Text(unfound ? String(localized: "manual_ip") : String(localized: "missing_tv")).font(.body.weight(.medium))
+                    Spacer(minLength: 0)
+                    if !unfound { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)) }
+                }.frame(minHeight: 60).contentShape(Rectangle())
+            }.accessibilityIdentifier("connection-help")
+            if unfound {
+                Button { report = IssueReport(remote: remote) } label: {
+                    Text("report_issue").font(.body.weight(.medium)).multilineTextAlignment(.trailing)
+                        .frame(minHeight: 60).contentShape(Rectangle())
+                }.accessibilityIdentifier("report-missing-tv")
+            }
+        }.buttonStyle(.plain).foregroundStyle(accent).padding(.horizontal, 26)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     private var searchStatus: some View {
@@ -158,15 +187,54 @@ struct DeviceSheet: View {
             if let problem = remote.discovery.problem {
                 Text(problem).font(.callout)
                 settingsLink
-            } else if searching {
+            } else {
                 ProgressView()
                 Text("searching").font(.subheadline)
-            } else {
-                Text("none_nearby").font(.headline)
-                Text("wifi_check")
-                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }.multilineTextAlignment(.center).padding(.vertical, 12).frame(maxWidth: .infinity)
+    }
+
+    // iOS doesn't tell an app whether Local Network access was denied. List what to check, never a verdict.
+    private var checklist: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let problem = remote.discovery.problem {
+                Text(problem).font(.callout).foregroundStyle(.red).padding(.bottom, 8)
+            }
+            check(1, "check_power")
+            Divider()
+            check(2, "setup_wifi", hint: "check_guest")
+            Divider()
+            check(3, "check_local", hint: "check_local_hint")
+            Button { remote.searchNearby(refresh: true) } label: {
+                Group {
+                    if searching { ProgressView().tint(scheme == .dark ? .black : .white) } else { Text("search_again") }
+                }
+                .font(.headline).frame(maxWidth: .infinity, minHeight: 52)
+                .foregroundStyle(scheme == .dark ? Color.black : .white)
+                .background(accent, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .accessibilityLabel(searching ? Text("searching") : Text("search_again"))
+            .accessibilityIdentifier("search-again").disabled(searching).padding(.top, 12)
+            Link(destination: URL(string: UIApplication.openSettingsURLString)!) {
+                Text("settings").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(accent).background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
+                    .contentShape(Rectangle())
+            }
+                .accessibilityIdentifier("open-settings").padding(.top, 10)
+        }.buttonStyle(.plain)
+    }
+
+    private func check(_ step: Int, _ title: LocalizedStringKey, hint: LocalizedStringKey? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 13) {
+            Text(verbatim: String(step)).font(.subheadline.bold()).foregroundStyle(accent)
+                .frame(width: 26, height: 26).background(accent.opacity(0.12), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body)
+                if let hint { Text(hint).font(.footnote).foregroundStyle(.secondary) }
+            }
+        }
+        .padding(.vertical, 11).accessibilityElement(children: .combine)
     }
 
     private var settingsLink: some View {

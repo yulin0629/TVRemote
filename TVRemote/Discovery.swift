@@ -34,6 +34,7 @@ struct Television: Codable, Identifiable, Equatable {
 final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     private(set) var devices: [Television] = []
     private(set) var problem: String?
+    private(set) var failureCode: Int?
     private var browser: NetServiceBrowser?
     private var castBrowser: NetServiceBrowser?
     private var samsungBrowser: NetServiceBrowser?
@@ -75,6 +76,7 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     func start() {
         stop()
         problem = nil
+        failureCode = nil
         let search = NetServiceBrowser()
         browser = search
         search.delegate = self
@@ -139,6 +141,8 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
     }
 
     func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
+        guard browser === self.browser || browser === castBrowser || browser === samsungBrowser else { return }
+        failureCode = errorDict[NetService.errorCode]?.intValue
         guard browser === self.browser else { return }
         problem = String(localized: "discovery_failed")
     }
@@ -170,10 +174,12 @@ final class Discovery: NSObject, NetServiceBrowserDelegate, NetServiceDelegate {
         onCastChange?()
         onTVChange?()
         problem = nil
+        failureCode = nil
     }
 
     func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
         guard pending[sender.name] === sender else { return }
+        failureCode = errorDict[NetService.errorCode]?.intValue
         problem = String(format: String(localized: "resolve_failed"), sender.name)
     }
 }

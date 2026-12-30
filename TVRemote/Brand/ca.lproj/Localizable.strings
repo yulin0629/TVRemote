@@ -12,6 +12,8 @@
 "background_off" = "Desactiva el control en segon pla al rellotge";
 "backspace" = "Suprimeix caràcter";
 "bad_code" = "Codi incorrecte. Comprova tots 6 caràcters al TV.";
+"brand_none" = "Sense seleccionar";
+"brand_other" = "Altra";
 "busy" = "Tecla anterior pendent";
 "button" = "Botó";
 "cancel" = "Cancel·la";
@@ -21,6 +23,10 @@
 "captions" = "Subtítols";
 "cec" = "Una pantalla externa també necessita HDMI-CEC per engegar-se.";
 "check_connection" = "No s'ha pogut enviar. Comprova la connexió del TV.";
+"check_guest" = "També pots fer servir el punt d'accés d'aquest dispositiu. El Wi-Fi per a convidats pot bloquejar la connexió.";
+"check_local" = "L'accés a la xarxa local està permès";
+"check_local_hint" = "Si abans has tocat «No permetis», activa l'accés a Configuració.";
+"check_power" = "El TV està encès";
 "checking" = "Comprovant…";
 "checking_power" = "Comprovant l'encesa…";
 "choose_captions" = "Tria primer un idioma de subtítols al TV.";
@@ -127,7 +133,6 @@
 "no_response" = "El TV no ha respost. Comprova la connexió i torna-ho a provar.";
 "no_volume" = "Sense control de volum";
 "no_wake" = "Activació de xarxa no disponible";
-"none_nearby" = "No s'han trobat TVs a prop";
 "not_confirmed" = "No hi ha confirmació. Torna-ho a provar més tard o fes servir Comparteix.";
 "not_nearby" = "No trobat a prop";
 "not_supported" = "Botó no disponible";
@@ -177,6 +182,7 @@
 "rename_hint" = "Això només canvia el nom en aquest dispositiu. Deixa-ho en blanc per restaurar l'original.";
 "repairing" = "Comprova que el TV sigui “%1$@”. L'accés desat només s'actualitza després d'una vinculació correcta.";
 "report_detail" = "Enviar una ordre no confirma que el TV l'hagi executada. Els registres exclouen els noms dels dispositius, les adreces de xarxa, els codis de vinculació, l'entrada de text i l'historial de visionat.";
+"report_excludes" = "No inclou noms de TV, adreces de xarxa ni noms de xarxes Wi-Fi.";
 "report_format" = "L'informe tècnic exacte de sota està en xinès tradicional. Conté esdeveniments de connexió i comandament, no el text que has escrit ni l'historial de visionat.";
 "report_issue" = "Informa d'un problema";
 "report_notice" = "Toca Envia l'informe per enviar aquesta vista prèvia a través de Cloudflare al desenvolupador. Els informes s'encripten, es guarden durant 14 dies i només els pot llegir el desenvolupador.";
@@ -209,6 +215,8 @@
 "send_tv" = "Envia al TV";
 "sending" = "Enviant…";
 "settings" = "Obre Configuració";
+"setup_no_app" = "No cal cap app al TV";
+"setup_wifi" = "Fes servir el mateix Wi-Fi que el TV";
 "share_diagnostics" = "Comparteix diagnòstics";
 "share_google" = "Primer connecta't a Google TV a %1$@. No es pot compartir amb Samsung TV.";
 "share_link" = "Comparteix un enllaç de vídeo de YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "El TV ha canviat";
 "turn_on" = "Engega";
 "tv" = "TV";
+"tv_brand" = "Marca del TV";
 "tv_busy" = "Esperant el TV. Espera, si us plau.";
 "tv_code" = "6 caràcters al teu TV";
 "tv_keyboard" = "Teclat del TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Baixa el volum del TV";
 "widget_hint" = "Controla un TV configurat per al control de la pantalla bloquejada.";
 "widget_up" = "Puja el volum del TV";
-"wifi_check" = "Assegura't que el TV estigui encès i connectat al mateix Wi-Fi o hotspot que aquest dispositiu.";
 "youtube_data" = "La configuració i els títols venen directament de YouTube. Afegir un vídeo canvia la cua del teu TV.";
 "change_unconfirmed" = "El TV no ha confirmat el canvi. Torna-ho a provar més tard.";
 "youtube_link" = "Enganxa un enllaç de vídeo de YouTube";

@@ -12,6 +12,8 @@
 "background_off" = "Poista kellon taustaohjaus käytöstä";
 "backspace" = "Poista merkki";
 "bad_code" = "Virheellinen koodi. Tarkista kaikki 6 merkkiä TV:ssä.";
+"brand_none" = "Ei valittu";
+"brand_other" = "Muu";
 "busy" = "Edellinen näppäin odottaa";
 "button" = "Painike";
 "cancel" = "Peruuta";
@@ -21,6 +23,10 @@
 "captions" = "Tekstitykset";
 "cec" = "Ulkoinen näyttö tarvitsee HDMI-CEC:n käynnistyäkseen myös.";
 "check_connection" = "Lähetys ei onnistunut. Tarkista TV-yhteys.";
+"check_guest" = "Myös tämän laitteen hotspot käy. Vierailijoiden Wi-Fi voi estää yhteyden.";
+"check_local" = "Paikallisen verkon käyttö on sallittu";
+"check_local_hint" = "Jos napautit aiemmin ”Älä salli”, salli käyttö Asetuksissa.";
+"check_power" = "TV on päällä";
 "checking" = "Tarkistetaan…";
 "checking_power" = "Tarkistetaan virtaa…";
 "choose_captions" = "Valitse ensin tekstityskieli TV:ssä.";
@@ -127,7 +133,6 @@
 "no_response" = "TV ei vastannut. Tarkista yhteys ja yritä uudelleen.";
 "no_volume" = "Ei äänenvoimakkuuden säätöä";
 "no_wake" = "Verkkokäynnistys ei käytettävissä";
-"none_nearby" = "Lähellä ei löytynyt TV:tä";
 "not_confirmed" = "Ei vahvistusta. Yritä myöhemmin uudelleen tai käytä Jaa-toimintoa.";
 "not_nearby" = "Ei löytynyt läheltä";
 "not_supported" = "Painike ei käytettävissä";
@@ -177,6 +182,7 @@
 "rename_hint" = "Tämä muuttaa nimeä vain tällä laitteella. Jätä tyhjäksi, jos haluat palauttaa alkuperäisen.";
 "repairing" = "Varmista, että TV on “%1$@”. Tallennettu käyttöoikeus päivitetään vain onnistuneen pariliitoksen jälkeen.";
 "report_detail" = "Komennon lähettäminen ei vahvista, että TV toimi sen mukaan. Lokit eivät sisällä laitteen nimiä, verkko-osoitteita, pariliitoskoodeja, tekstinsyöttöä tai katseluhistoriaa.";
+"report_excludes" = "Ei sisällä TV:iden nimiä, verkko-osoitteita eikä Wi-Fi-verkkojen nimiä.";
 "report_format" = "Tarkka tekninen raportti alla on perinteisellä kiinalla. Se sisältää yhteys- ja kaukosäädintapahtumia, ei kirjoittamaasi tekstiä tai katseluhistoriaa.";
 "report_issue" = "Ilmoita ongelmasta";
 "report_notice" = "Napauta Lähetä raportti lähettääksesi tämän esikatselun Cloudflaren kautta kehittäjälle. Raportit salataan, säilytetään 14 päivää ja vain kehittäjä voi lukea ne.";
@@ -209,6 +215,8 @@
 "send_tv" = "Lähetä TV:hen";
 "sending" = "Lähetetään…";
 "settings" = "Avaa asetukset";
+"setup_no_app" = "TV:hen ei tarvita appia";
+"setup_wifi" = "Käytä samaa Wi-Fi-verkkoa kuin TV";
 "share_diagnostics" = "Jaa diagnostiikka";
 "share_google" = "Yhdistä ensin Google TV:hen kohdassa %1$@. Jakamista Samsung TV:ihin ei tueta.";
 "share_link" = "Jaa YouTube-videolinkki.";
@@ -228,6 +236,7 @@
 "switched" = "TV vaihtui";
 "turn_on" = "Kytke virta";
 "tv" = "TV";
+"tv_brand" = "TV:n merkki";
 "tv_busy" = "Odotetaan TV:tä. Odota hetki.";
 "tv_code" = "6 merkkiä TV:ssäsi";
 "tv_keyboard" = "TV-näppäimistö";
@@ -271,7 +280,6 @@
 "widget_down" = "Laske TV:n äänenvoimakkuutta";
 "widget_hint" = "Ohjaa TV:tä, joka on määritetty Lukitusnäytön ohjaukseen.";
 "widget_up" = "Nosta TV:n äänenvoimakkuutta";
-"wifi_check" = "Varmista, että TV on päällä ja yhdistetty samaan Wi-Fi-verkkoon tai tämän laitteen hotspot-verkkoon.";
 "youtube_data" = "Asetukset ja otsikot tulevat suoraan YouTubesta. Videon lisääminen muuttaa TV:n jonon.";
 "change_unconfirmed" = "TV ei vahvistanut muutosta. Yritä myöhemmin uudelleen.";
 "youtube_link" = "Liitä YouTube-videolinkki";

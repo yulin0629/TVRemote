@@ -12,6 +12,8 @@
 "background_off" = "Vypnúť ovládanie na pozadí na hodinkách";
 "backspace" = "Vymazať znak";
 "bad_code" = "Nesprávny kód. Skontrolujte všetkých 6 znakov na TV.";
+"brand_none" = "Nevybrané";
+"brand_other" = "Iná";
 "busy" = "Predchádzajúci kláves čaká";
 "button" = "Tlačidlo";
 "cancel" = "Zrušiť";
@@ -21,6 +23,10 @@
 "captions" = "Titulky";
 "cec" = "Externý displej potrebuje aj HDMI-CEC na zapnutie.";
 "check_connection" = "Nepodarilo sa odoslať. Skontrolujte pripojenie k TV.";
+"check_guest" = "Môžete použiť aj hotspot tohto zariadenia. Wi-Fi pre hostí môže blokovať pripojenie.";
+"check_local" = "Prístup k lokálnej sieti je povolený";
+"check_local_hint" = "Ak ste predtým klepli na „Nepovoliť“, zapnite prístup v Nastaveniach.";
+"check_power" = "TV je zapnutý";
 "checking" = "Kontroluje sa…";
 "checking_power" = "Kontroluje sa napájanie…";
 "choose_captions" = "Najprv na TV vyberte jazyk titulkov.";
@@ -127,7 +133,6 @@
 "no_response" = "TV nereagoval. Skontrolujte pripojenie a skúste znova.";
 "no_volume" = "Bez ovládania hlasitosti";
 "no_wake" = "Sieťové prebudenie nie je k dispozícii";
-"none_nearby" = "V okolí sa nenašli žiadne TV";
 "not_confirmed" = "Bez potvrdenia. Skúste neskôr alebo použite Zdieľať.";
 "not_nearby" = "V okolí sa nenašlo";
 "not_supported" = "Tlačidlo nie je k dispozícii";
@@ -177,6 +182,7 @@
 "rename_hint" = "Toto mení názov iba na tomto zariadení. Ponechajte prázdne na obnovenie pôvodného.";
 "repairing" = "Skontrolujte, či je TV „%1$@“. Uložený prístup sa aktualizuje až po úspešnom párovaní.";
 "report_detail" = "Odoslanie príkazu nepotvrdzuje, že ho TV vykonal. Záznamy neobsahujú názvy zariadení, sieťové adresy, párovacie kódy, zadaný text ani históriu sledovania.";
+"report_excludes" = "Neobsahuje názvy TV, sieťové adresy ani názvy Wi-Fi sietí.";
 "report_format" = "Presné technické hlásenie nižšie je v zjednodušenej čínštine. Obsahuje udalosti pripojenia a diaľkového ovládania, nie váš zadaný text ani históriu sledovania.";
 "report_issue" = "Nahlásiť problém";
 "report_notice" = "Ťuknutím na Odoslať hlásenie odošlete tento náhľad vývojárovi cez Cloudflare. Hlásenia sú šifrované, uchovávané 14 dní a čitateľné len pre vývojára.";
@@ -209,6 +215,8 @@
 "send_tv" = "Odoslať do TV";
 "sending" = "Odosiela sa…";
 "settings" = "Otvoriť Nastavenia";
+"setup_no_app" = "Na TV nepotrebujete aplikáciu";
+"setup_wifi" = "Použite rovnaké Wi-Fi ako TV";
 "share_diagnostics" = "Zdieľať diagnostiku";
 "share_google" = "Najprv sa pripojte ku Google TV v %1$@. Zdieľanie na Samsung TV nie je podporované.";
 "share_link" = "Zdieľajte odkaz na YouTube video.";
@@ -228,6 +236,7 @@
 "switched" = "TV sa zmenil";
 "turn_on" = "Zapnúť";
 "tv" = "TV";
+"tv_brand" = "Značka TV";
 "tv_busy" = "Čaká sa na TV. Počkajte.";
 "tv_code" = "6 znakov na TV";
 "tv_keyboard" = "TV klávesnica";
@@ -271,7 +280,6 @@
 "widget_down" = "Znížiť hlasitosť TV";
 "widget_hint" = "Ovládajte TV nastavený na ovládanie cez uzamknutú obrazovku.";
 "widget_up" = "Zvýšiť hlasitosť TV";
-"wifi_check" = "Uistite sa, že TV je zapnutý a pripojený na rovnaké Wi-Fi alebo hotspot ako toto zariadenie.";
 "youtube_data" = "Nastavenia a názvy pochádzajú priamo z YouTube. Pridaním videa sa zmení fronta na vašom TV.";
 "change_unconfirmed" = "TV nepotvrdil zmenu. Skúste neskôr.";
 "youtube_link" = "Vložiť odkaz na YouTube video";

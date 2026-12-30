@@ -12,6 +12,8 @@
 "background_off" = "워치 백그라운드 제어 끄기";
 "backspace" = "문자 삭제";
 "bad_code" = "코드가 틀렸습니다. TV의 6자리를 모두 확인하세요.";
+"brand_none" = "선택 안 함";
+"brand_other" = "기타";
 "busy" = "이전 키 대기 중";
 "button" = "버튼";
 "cancel" = "취소";
@@ -21,6 +23,10 @@
 "captions" = "자막";
 "cec" = "외부 디스플레이를 켜려면 HDMI-CEC가 필요합니다.";
 "check_connection" = "전송할 수 없습니다. TV 연결을 확인하세요.";
+"check_guest" = "이 기기의 핫스팟도 사용할 수 있습니다. 게스트 Wi-Fi에서는 연결이 차단될 수 있습니다.";
+"check_local" = "로컬 네트워크 접근이 허용됨";
+"check_local_hint" = "이전에 ‘허용 안 함’을 탭했다면 설정에서 접근을 허용하세요.";
+"check_power" = "TV가 켜져 있음";
 "checking" = "확인 중…";
 "checking_power" = "전원 확인 중…";
 "choose_captions" = "먼저 TV에서 자막 언어를 선택하세요.";
@@ -127,7 +133,6 @@
 "no_response" = "TV가 응답하지 않았습니다. 연결을 확인하고 다시 시도하세요.";
 "no_volume" = "볼륨 제어 없음";
 "no_wake" = "네트워크 전원을 사용할 수 없음";
-"none_nearby" = "주변에서 TV를 찾지 못함";
 "not_confirmed" = "확인 없음. 나중에 다시 시도하거나 공유를 사용하세요.";
 "not_nearby" = "주변에서 찾을 수 없음";
 "not_supported" = "버튼 사용 불가";
@@ -177,6 +182,7 @@
 "rename_hint" = "이름은 이 기기에서만 변경됩니다. 원래 이름으로 복원하려면 비워 두세요.";
 "repairing" = "TV가 “%1$@”인지 확인하세요. 저장된 접근 권한은 성공적으로 페어링된 후에만 업데이트됩니다.";
 "report_detail" = "명령을 보낸다고 해서 TV에서 실행되었음을 확인하는 것은 아닙니다. 로그에는 기기 이름, 네트워크 주소, 페어링 코드, 텍스트 입력, 시청 기록이 포함되지 않습니다.";
+"report_excludes" = "TV 이름, 네트워크 주소, Wi-Fi 이름은 포함되지 않습니다.";
 "report_format" = "아래의 정확한 기술 보고서는 번체 중국어로 되어 있습니다. 연결 및 원격 이벤트만 포함되며, 입력한 텍스트나 시청 기록은 포함되지 않습니다.";
 "report_issue" = "문제 신고";
 "report_notice" = "이 미리보기를 보내려면 신고 보내기를 탭하세요. Cloudflare를 통해 개발자에게 전송됩니다. 신고는 암호화되어 14일간 보관되며 개발자만 읽을 수 있습니다.";
@@ -209,6 +215,8 @@
 "send_tv" = "TV로 보내기";
 "sending" = "전송 중…";
 "settings" = "설정 열기";
+"setup_no_app" = "TV에 앱을 설치할 필요가 없습니다";
+"setup_wifi" = "TV와 같은 Wi-Fi에 연결하세요";
 "share_diagnostics" = "진단 공유";
 "share_google" = "먼저 %1$@에서 Google TV에 연결하세요. Samsung TV로의 공유는 지원되지 않습니다.";
 "share_link" = "YouTube 동영상 링크를 공유하세요.";
@@ -228,6 +236,7 @@
 "switched" = "TV 변경됨";
 "turn_on" = "전원 켜기";
 "tv" = "TV";
+"tv_brand" = "TV 브랜드";
 "tv_busy" = "TV를 기다리는 중입니다. 잠시만 기다려 주세요.";
 "tv_code" = "TV의 6자리 코드";
 "tv_keyboard" = "TV 키보드";
@@ -271,7 +280,6 @@
 "widget_down" = "TV 볼륨 낮추기";
 "widget_hint" = "잠금 화면 제어에 설정된 TV를 제어합니다.";
 "widget_up" = "TV 볼륨 높이기";
-"wifi_check" = "TV가 켜져 있고 이 기기와 같은 Wi-Fi 또는 핫스팟에 연결되어 있는지 확인하세요.";
 "youtube_data" = "설정과 제목은 YouTube에서 직접 가져옵니다. 동영상을 추가하면 TV의 대기열이 변경됩니다.";
 "change_unconfirmed" = "TV가 변경을 확인하지 않았습니다. 나중에 다시 시도하세요.";
 "youtube_link" = "YouTube 동영상 링크 붙여넣기";

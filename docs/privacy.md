@@ -2,7 +2,7 @@
 
 [English](#privacy-policy) · [使用說明與支援](support.md)
 
-生效日 2026 年 12 月 22 日。適用於開發者 yulin0629 提供的 WhereMote（原名 TVRemote），包括 iPhone、iPad、Apple Watch 與 Android 版。聯絡信箱為 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。
+生效日 2026 年 12 月 30 日。適用於開發者 yulin0629 提供的 WhereMote（原名 TVRemote），包括 iPhone、iPad、Apple Watch 與 Android 版。聯絡信箱為 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。
 
 **操作電視不必註冊帳號。** 基本遙控在你的區域網路內運作。我們不刊登廣告、不做跨 App 追蹤、不出售資料，也不在背景上傳使用分析。你可以不送出診斷報告，照常使用遙控器。
 
@@ -23,7 +23,7 @@
 
 ## 回報問題時
 
-1. App 會在記憶體暫存操作事件供你排查問題。預覽僅取最近 60 秒內最多 120 筆。內容包括你選的問題類型、App 與系統版本、連線狀態、按鍵種類、相對時間、音量與靜音狀態等。**不含錄音、片名、鍵盤文字、電視名稱、配對碼、IP 位址或 Wi-Fi 名稱。**
+1. App 會在記憶體暫存操作事件供你排查問題。預覽僅取最近 60 秒內最多 120 筆。內容包括你選的問題類型、App 與系統版本、連線狀態、按鍵種類、相對時間、音量與靜音狀態等。iPhone 和 iPad 第 45 版起，也包括你選的電視品牌、網路類型（例如 Wi-Fi 或行動網路）、搜尋錯誤碼，以及找到與配對過的電視數量。**不含錄音、片名、鍵盤文字、電視名稱、配對碼、IP 位址或 Wi-Fi 名稱。**
 2. 只有按「送出回報」才會透過 HTTPS 傳送預覽內容。Cloudflare Workers 會在收件時處理明文，驗證格式後加密儲存。開發者用私鑰解密以排查問題。收件服務只保存報告密文、隨機回報編號和到期時間，**14 天後自動到期**。網路服務處理連線時會接觸 IP 位址等資訊，這些資訊不寫入報告。
 3. 若改用系統分享，收件人由你選擇，保存方式依你選用的服務而定。使用 TestFlight 時，Apple 另依其[測試與隱私權說明](https://testflight.apple.com/)處理測試意見及當機資訊。
 
@@ -39,7 +39,7 @@
 
 ## Privacy policy
 
-Effective December 22, 2026. This policy covers WhereMote (formerly TVRemote) for iPhone, iPad, Apple Watch and Android, provided by yulin0629. Contact [wheremote@yician0629.com](mailto:wheremote@yician0629.com).
+Effective December 30, 2026. This policy covers WhereMote (formerly TVRemote) for iPhone, iPad, Apple Watch and Android, provided by yulin0629. Contact [wheremote@yician0629.com](mailto:wheremote@yician0629.com).
 
 **No account is required.** Basic controls use your local network. We do not sell data, show ads, track you across apps or upload background analytics. Sending a report is optional.
 
@@ -65,7 +65,7 @@ YouTube controls, inline controls and queue actions can send screen and session 
 
 ### Diagnostics and support
 
-WhereMote keeps a temporary event history in memory. The preview shows up to 120 events from the last 60 seconds. A report can contain the issue category, app and OS versions, connection status, button types, relative timing, volume and mute state. It excludes recordings, titles, typed text, TV names, pairing codes, IP addresses and Wi-Fi names.
+WhereMote keeps a temporary event history in memory. The preview shows up to 120 events from the last 60 seconds. A report can contain the issue category, app and OS versions, connection status, button types, relative timing, volume and mute state. From build 45 on iPhone and iPad, it also contains the TV brand you select, the network type (such as Wi-Fi or cellular), a search error code and the number of TVs found and paired. It excludes recordings, titles, typed text, TV names, pairing codes, IP addresses and Wi-Fi names.
 
 Only tapping the submit button sends the preview over HTTPS. Cloudflare Workers processes it in plaintext, validates the format and encrypts it for the developer to troubleshoot using a private key. The inbox stores ciphertext, a random report number and an expiration time. **Reports expire after 14 days.** Network services handle connection information such as IP addresses separately from the report. If you use the system share sheet, the recipient and service you choose determine retention. Apple separately handles [TestFlight feedback and crash data](https://testflight.apple.com/).
 

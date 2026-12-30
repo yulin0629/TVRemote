@@ -1,8 +1,37 @@
+import Network
 import SwiftUI
+
+// For reports only: the kind of network, never a name or address.
+final class NetworkKind {
+    private let any = NWPathMonitor()
+    private let wifi = NWPathMonitor(requiredInterfaceType: .wifi)
+
+    init() {
+        any.start(queue: .global(qos: .utility))
+        wifi.start(queue: .global(qos: .utility))
+    }
+
+    deinit {
+        any.cancel()
+        wifi.cancel()
+    }
+
+    var label: String {
+        let path = any.currentPath
+        if wifi.currentPath.status == .satisfied { return "Wi-Fi" }
+        // A phone sharing its own hotspot always takes this address.
+        if SamsungSearch.LAN.attached().contains(where: { $0.local == 0xAC14_0A01 }) { return "個人熱點" }
+        if path.status != .satisfied { return "沒有網路" }
+        if path.usesInterfaceType(.wiredEthernet) { return "有線網路" }
+        return path.usesInterfaceType(.cellular) ? "行動網路，沒有 Wi-Fi" : "其他網路"
+    }
+}
 
 struct IssueReport: Identifiable {
     let id = UUID()
     let info: String
+    let search: String
+    let issue: String
     let history: String
 
     @MainActor init(remote: Remote) {
@@ -28,9 +57,25 @@ struct IssueReport: Identifiable {
             lines.append("尚未找到電視")
         }
         info = lines.joined(separator: "\n")
+        let found = remote.discovery.devices
+        let samsung = found.filter(\.samsung).count
+        search = Self.search(network: remote.network.label, code: remote.discovery.failureCode,
+                             google: found.count - samsung, samsung: samsung, paired: remote.library.known.count)
+        issue = !remote.online && remote.library.known.isEmpty ? "搜尋或配對失敗" : "操作異常"
         let events = remote.diagnostics.history()
         history = events.isEmpty ? "這段時間沒有操作紀錄" : events.joined(separator: "\n")
     }
+
+    // Keep these lines and the brand list in sync with Reports/worker.mjs.
+    static func search(network: String, code: Int?, google: Int, samsung: Int, paired: Int) -> String {
+        ["網路：\(network)", "搜尋錯誤碼：\(code.map(String.init) ?? "無")",
+         "找到：Google TV \(min(99, google)) 台、Samsung \(min(99, samsung)) 台",
+         "配對過：\(min(99, paired)) 台"].joined(separator: "\n")
+    }
+
+    static let noBrand = "未選擇", otherBrand = "其他"
+    static let brands = ["Sony", "Samsung", "TCL", "Xiaomi", "BenQ", "Sharp", "Panasonic", "Philips", "Hisense",
+                         "Google", "LG"]
 }
 
 private final class ReportUpload: NSObject, URLSessionTaskDelegate {
@@ -75,7 +120,8 @@ enum HelpLinks {
 struct ReportSheet: View {
     let report: IssueReport
     @Environment(\.dismiss) private var dismiss
-    @State private var issue = "操作異常"
+    @State private var issue: String
+    @State private var brand = IssueReport.noBrand
     @State private var sending = false
     @State private var receipt: String?
     @State private var failed = false
@@ -90,6 +136,11 @@ struct ReportSheet: View {
         ("其他問題", String(localized: "issue_other")),
     ]
 
+    init(report: IssueReport) {
+        self.report = report
+        _issue = State(initialValue: report.issue)
+    }
+
     private var endpoint: URL? {
         guard let host = Bundle.main.object(forInfoDictionaryKey: "ReportHost") as? String,
               !host.isEmpty, host.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") })
@@ -98,7 +149,7 @@ struct ReportSheet: View {
     }
 
     private var summary: String {
-        "TVRemote 問題回報 · \(issue)\n\(report.info)\n\n最近 60 秒（最多 120 筆，由新到舊）\n\(report.history)"
+        "TVRemote 問題回報 · \(issue)\n\(report.info)\n電視品牌：\(brand)\n\(report.search)\n\n最近 60 秒（最多 120 筆，由新到舊）\n\(report.history)"
     }
 
     private func submit(_ url: URL) {
@@ -120,6 +171,11 @@ struct ReportSheet: View {
                     Picker("issue_type", selection: $issue) {
                         ForEach(options, id: \.id) { option in Text(option.label).tag(option.id) }
                     }.disabled(sending || receipt != nil)
+                    Picker("tv_brand", selection: $brand) {
+                        Text("brand_none").tag(IssueReport.noBrand)
+                        ForEach(IssueReport.brands, id: \.self) { Text(verbatim: $0).tag($0) }
+                        Text("brand_other").tag(IssueReport.otherBrand)
+                    }.disabled(sending || receipt != nil).accessibilityIdentifier("report-tv-brand")
                     HelpLinks.privacy
                 } footer: {
                     if endpoint != nil {
@@ -142,6 +198,7 @@ struct ReportSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
+                    Text("report_excludes").font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     if let receipt {
                         Label(String(format: String(localized: "received"), receipt), systemImage: "checkmark.circle.fill")
                             .font(.headline.monospacedDigit()).textSelection(.enabled)

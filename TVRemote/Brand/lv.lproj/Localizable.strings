@@ -12,6 +12,8 @@
 "background_off" = "Izslēgt pulksteņa fona vadību";
 "backspace" = "Dzēst rakstzīmi";
 "bad_code" = "Nepareizs kods. Pārbaudiet visas 6 rakstzīmes TV.";
+"brand_none" = "Nav atlasīts";
+"brand_other" = "Cits";
 "busy" = "Iepriekšējā taustiņa gaidāms";
 "button" = "Poga";
 "cancel" = "Atcelt";
@@ -21,6 +23,10 @@
 "captions" = "Subtitri";
 "cec" = "Ārējam displejam ir nepieciešams arī HDMI-CEC, lai ieslēgtos.";
 "check_connection" = "Neizdevās nosūtīt. Pārbaudiet TV savienojumu.";
+"check_guest" = "Varat izmantot arī šīs ierīces hotspot. Viesu Wi-Fi var bloķēt savienojumu.";
+"check_local" = "Piekļuve vietējam tīklam ir atļauta";
+"check_local_hint" = "Ja iepriekš pieskārāties „Neatļaut”, ieslēdziet piekļuvi Iestatījumos.";
+"check_power" = "TV ir ieslēgts";
 "checking" = "Pārbauda…";
 "checking_power" = "Pārbauda barošanu…";
 "choose_captions" = "Vispirms TV izvēlieties subtitru valodu.";
@@ -127,7 +133,6 @@
 "no_response" = "TV nereaģēja. Pārbaudiet savienojumu un mēģiniet vēlreiz.";
 "no_volume" = "Nav skaļuma vadības";
 "no_wake" = "Tīkla pamošana nav pieejama";
-"none_nearby" = "Tuvumā nav atrasts neviens TV";
 "not_confirmed" = "Nav apstiprinājuma. Mēģiniet vēlāk vai izmantojiet Kopīgot.";
 "not_nearby" = "Tuvumā nav atrasts";
 "not_supported" = "Poga nav pieejama";
@@ -177,6 +182,7 @@
 "rename_hint" = "Tas maina nosaukumu tikai šajā ierīcē. Atstājiet to tukšu, lai atjaunotu oriģinālo.";
 "repairing" = "Pārliecinieties, ka TV ir “%1$@”. Saglabātā piekļuve tiek atjaunināta tikai pēc veiksmīgas savienošanas.";
 "report_detail" = "Komandas nosūtīšana neapstiprina, ka TV to izpildīja. Žurnālos nav ierīces nosaukumu, tīkla adrešu, savienošanas kodu, teksta ievades un skatīšanās vēstures.";
+"report_excludes" = "Nav iekļauti TV nosaukumi, tīkla adreses un Wi-Fi tīklu nosaukumi.";
 "report_format" = "Precīzs tehniskais ziņojums zemāk ir tradicionālajā ķīniešu valodā. Tas satur savienojuma un tālvadības notikumus, nevis jūsu ievadīto tekstu vai skatīšanās vēsturi.";
 "report_issue" = "Ziņot par problēmu";
 "report_notice" = "Pieskarieties Sūtīt ziņojumu, lai nosūtītu šo priekšskatījumu izstrādātājam caur Cloudflare. Ziņojumi tiek šifrēti, glabāti 14 dienas un ir lasāmi tikai izstrādātājam.";
@@ -209,6 +215,8 @@
 "send_tv" = "Sūtīt uz TV";
 "sending" = "Sūta…";
 "settings" = "Atvērt iestatījumus";
+"setup_no_app" = "TV nav nepieciešama lietotne";
+"setup_wifi" = "Izmantojiet to pašu Wi-Fi, ko TV";
 "share_diagnostics" = "Kopīgot diagnostiku";
 "share_google" = "Vispirms savienojieties ar Google TV sadaļā %1$@. Kopīgošana ar Samsung TV netiek atbalstīta.";
 "share_link" = "Kopīgojiet YouTube video saiti.";
@@ -228,6 +236,7 @@
 "switched" = "TV mainīts";
 "turn_on" = "Ieslēgt barošanu";
 "tv" = "TV";
+"tv_brand" = "TV zīmols";
 "tv_busy" = "Gaida TV. Lūdzu, uzgaidiet.";
 "tv_code" = "6 rakstzīmes jūsu TV";
 "tv_keyboard" = "TV tastatūra";
@@ -271,7 +280,6 @@
 "widget_down" = "Samazināt TV skaļumu";
 "widget_hint" = "Vadiet TV, kas iestatīts vadībai no bloķēšanas ekrāna.";
 "widget_up" = "Palielināt TV skaļumu";
-"wifi_check" = "Pārliecinieties, ka TV ir ieslēgts un savienots ar to pašu Wi-Fi vai šīs ierīces hotspot.";
 "youtube_data" = "Iestatījumi un nosaukumi nāk tieši no YouTube. Video pievienošana maina rindu jūsu TV.";
 "change_unconfirmed" = "TV nav apstiprinājis izmaiņas. Mēģiniet vēlāk.";
 "youtube_link" = "Ielīmējiet YouTube video saiti";

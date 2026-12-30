@@ -12,6 +12,8 @@
 "background_off" = "Disattiva controllo in background su watch";
 "backspace" = "Elimina carattere";
 "bad_code" = "Codice errato. Controlla tutti e 6 i caratteri sulla TV.";
+"brand_none" = "Non selezionata";
+"brand_other" = "Altra";
 "busy" = "Tasto precedente in sospeso";
 "button" = "Pulsante";
 "cancel" = "Annulla";
@@ -21,6 +23,10 @@
 "captions" = "Sottotitoli";
 "cec" = "Un display esterno richiede anche HDMI-CEC per l'accensione.";
 "check_connection" = "Invio non riuscito. Controlla la connessione TV.";
+"check_guest" = "Puoi usare anche l’hotspot di questo dispositivo. Il Wi-Fi per gli ospiti potrebbe bloccare la connessione.";
+"check_local" = "L’accesso alla rete locale è consentito";
+"check_local_hint" = "Se prima hai toccato «Non consentire», attiva l’accesso in Impostazioni.";
+"check_power" = "La TV è accesa";
 "checking" = "Controllo in corso…";
 "checking_power" = "Controllo alimentazione in corso…";
 "choose_captions" = "Scegli prima una lingua dei sottotitoli sulla TV.";
@@ -127,7 +133,6 @@
 "no_response" = "La TV non ha risposto. Controlla la connessione e riprova.";
 "no_volume" = "Nessun controllo volume";
 "no_wake" = "Risveglio di rete non disponibile";
-"none_nearby" = "Nessuna TV trovata nelle vicinanze";
 "not_confirmed" = "Nessuna conferma. Riprova più tardi o usa Condividi.";
 "not_nearby" = "Non trovata nelle vicinanze";
 "not_supported" = "Pulsante non disponibile";
@@ -177,6 +182,7 @@
 "rename_hint" = "Questo modifica solo il nome su questo dispositivo. Lascia vuoto per ripristinare l'originale.";
 "repairing" = "Verifica che la TV sia “%1$@”. L'accesso salvato viene aggiornato solo dopo un abbinamento riuscito.";
 "report_detail" = "L'invio di un comando non conferma che la TV lo abbia eseguito. I log escludono nomi dei dispositivi, indirizzi di rete, codici di abbinamento, testo inserito e cronologia di visione.";
+"report_excludes" = "Non include nomi delle TV, indirizzi di rete e nomi delle reti Wi-Fi.";
 "report_format" = "Il report tecnico esatto qui sotto è in cinese tradizionale. Contiene eventi di connessione e del telecomando, non il testo digitato o la cronologia di visione.";
 "report_issue" = "Segnala un problema";
 "report_notice" = "Tocca Invia segnalazione per inviare questa anteprima allo sviluppatore tramite Cloudflare. Le segnalazioni sono crittografate, conservate per 14 giorni e leggibili solo dallo sviluppatore.";
@@ -209,6 +215,8 @@
 "send_tv" = "Invia alla TV";
 "sending" = "Invio in corso…";
 "settings" = "Apri Impostazioni";
+"setup_no_app" = "Non serve un’app sulla TV";
+"setup_wifi" = "Usa la stessa rete Wi-Fi della TV";
 "share_diagnostics" = "Condividi diagnostica";
 "share_google" = "Prima connettiti a Google TV in %1$@. La condivisione su Samsung TV non è supportata.";
 "share_link" = "Condividi un link a un video YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV cambiata";
 "turn_on" = "Accendi";
 "tv" = "TV";
+"tv_brand" = "Marca della TV";
 "tv_busy" = "In attesa della TV. Attendi.";
 "tv_code" = "6 caratteri sulla tua TV";
 "tv_keyboard" = "Tastiera TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Abbassa volume TV";
 "widget_hint" = "Controlla una TV configurata per il controllo dalla schermata di blocco.";
 "widget_up" = "Alza volume TV";
-"wifi_check" = "Assicurati che la TV sia accesa e connessa alla stessa Wi-Fi o hotspot di questo dispositivo.";
 "youtube_data" = "Impostazioni e titoli provengono direttamente da YouTube. Aggiungere un video modifica la coda sulla TV.";
 "change_unconfirmed" = "La TV non ha confermato la modifica. Riprova più tardi.";
 "youtube_link" = "Incolla un link a un video YouTube";

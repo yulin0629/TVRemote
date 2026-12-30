@@ -12,6 +12,8 @@
 "background_off" = "Matikan Kawalan Latar Belakang Jam Tangan";
 "backspace" = "Padam Aksara";
 "bad_code" = "Kod salah. Semak semua 6 aksara pada TV.";
+"brand_none" = "Belum dipilih";
+"brand_other" = "Lain-lain";
 "busy" = "Kekunci sebelumnya belum diproses";
 "button" = "Butang";
 "cancel" = "Batal";
@@ -21,6 +23,10 @@
 "captions" = "Sarikata";
 "cec" = "Paparan luaran memerlukan HDMI-CEC untuk hidup juga.";
 "check_connection" = "Tidak dapat hantar. Semak sambungan TV.";
+"check_guest" = "Hotspot peranti ini juga boleh digunakan. Wi-Fi tetamu mungkin menyekat sambungan.";
+"check_local" = "Akses Rangkaian Setempat dibenarkan";
+"check_local_hint" = "Jika anda mengetik Jangan Benarkan sebelum ini, aktifkan akses dalam Tetapan.";
+"check_power" = "TV dihidupkan";
 "checking" = "Menyemak…";
 "checking_power" = "Menyemak kuasa…";
 "choose_captions" = "Pilih bahasa sarikata pada TV dahulu.";
@@ -127,7 +133,6 @@
 "no_response" = "TV tidak bertindak balas. Semak sambungan dan cuba lagi.";
 "no_volume" = "Tiada kawalan bunyi";
 "no_wake" = "Bangun rangkaian tidak tersedia";
-"none_nearby" = "Tiada TV ditemui berdekatan";
 "not_confirmed" = "Tiada pengesahan. Cuba lagi nanti atau guna Kongsi.";
 "not_nearby" = "Tidak ditemui berdekatan";
 "not_supported" = "Butang tidak tersedia";
@@ -177,6 +182,7 @@
 "rename_hint" = "Ini menukar nama hanya pada peranti ini. Biarkan kosong untuk pulihkan asal.";
 "repairing" = "Semak TV ialah “%1$@”. Akses yang disimpan hanya dikemas kini selepas pair berjaya.";
 "report_detail" = "Menghantar arahan tidak mengesahkan TV melaksanakannya. Log tidak termasuk nama peranti, alamat rangkaian, kod pair, input teks dan sejarah tontonan.";
+"report_excludes" = "Tidak termasuk nama TV, alamat rangkaian dan nama Wi-Fi.";
 "report_format" = "Laporan teknikal tepat di bawah adalah dalam Bahasa Cina Tradisional. Ia mengandungi sambungan dan peristiwa alat kawalan jauh, bukan teks yang anda taip atau sejarah tontonan anda.";
 "report_issue" = "Laporkan Masalah";
 "report_notice" = "Ketik Hantar Laporan untuk hantar pratonton ini melalui Cloudflare kepada pembangun. Laporan disulitkan, disimpan selama 14 hari dan hanya boleh dibaca oleh pembangun.";
@@ -209,6 +215,8 @@
 "send_tv" = "Hantar ke TV";
 "sending" = "Menghantar…";
 "settings" = "Buka Tetapan";
+"setup_no_app" = "Tak perlu app pada TV";
+"setup_wifi" = "Gunakan Wi-Fi yang sama dengan TV anda";
 "share_diagnostics" = "Kongsi Diagnostik";
 "share_google" = "Sambung dahulu ke Google TV dalam %1$@. Kongsi ke Samsung TV tidak disokong.";
 "share_link" = "Kongsi pautan video YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV berubah";
 "turn_on" = "Hidupkan Kuasa";
 "tv" = "TV";
+"tv_brand" = "Jenama TV";
 "tv_busy" = "Menunggu TV. Sila tunggu.";
 "tv_code" = "6 aksara pada TV anda";
 "tv_keyboard" = "Papan Kekunci TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Turunkan Bunyi TV";
 "widget_hint" = "Kawal TV yang disediakan untuk kawalan Skrin Kunci.";
 "widget_up" = "Naikkan Bunyi TV";
-"wifi_check" = "Pastikan TV dihidupkan dan disambungkan ke Wi-Fi atau hotspot yang sama seperti peranti ini.";
 "youtube_data" = "Tetapan dan tajuk datang terus daripada YouTube. Menambah video mengubah giliran pada TV anda.";
 "change_unconfirmed" = "TV belum mengesahkan perubahan. Cuba lagi nanti.";
 "youtube_link" = "Tampal pautan video YouTube";

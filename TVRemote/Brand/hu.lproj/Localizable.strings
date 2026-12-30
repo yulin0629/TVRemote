@@ -12,6 +12,8 @@
 "background_off" = "Óra háttérvezérlés kikapcsolása";
 "backspace" = "Karakter törlése";
 "bad_code" = "Helytelen kód. Ellenőrizd a TV-n látható mind a 6 karaktert.";
+"brand_none" = "Nincs kiválasztva";
+"brand_other" = "Egyéb";
 "busy" = "Előző billentyű függőben";
 "button" = "Gomb";
 "cancel" = "Mégse";
@@ -21,6 +23,10 @@
 "captions" = "Feliratok";
 "cec" = "A külső kijelző bekapcsolásához HDMI-CEC is szükséges.";
 "check_connection" = "Nem sikerült elküldeni. Ellenőrizd a TV kapcsolatát.";
+"check_guest" = "Az eszköz hotspotja is használható. A vendég Wi-Fi blokkolhatja a kapcsolatot.";
+"check_local" = "A helyi hálózathoz való hozzáférés engedélyezve";
+"check_local_hint" = "Ha korábban a „Tiltás” gombra koppintottál, engedélyezd a hozzáférést a Beállításokban.";
+"check_power" = "A TV be van kapcsolva";
 "checking" = "Ellenőrzés…";
 "checking_power" = "Bekapcsolás ellenőrzése…";
 "choose_captions" = "Előbb válassz feliratnyelvet a TV-n.";
@@ -127,7 +133,6 @@
 "no_response" = "A TV nem válaszolt. Ellenőrizd a kapcsolatot, és próbáld újra.";
 "no_volume" = "Nincs hangerővezérlés";
 "no_wake" = "A hálózati ébresztés nem elérhető";
-"none_nearby" = "Nem található közeli TV";
 "not_confirmed" = "Nincs visszaigazolás. Próbáld meg később, vagy használd a Megosztás lehetőséget.";
 "not_nearby" = "Nincs a közelben";
 "not_supported" = "A gomb nem érhető el";
@@ -177,6 +182,7 @@
 "rename_hint" = "Ez csak ezen az eszközön módosítja a nevet. Hagyd üresen az eredeti visszaállításához.";
 "repairing" = "Ellenőrizd, hogy a TV „%1$@”. A mentett hozzáférés csak sikeres párosítás után frissül.";
 "report_detail" = "A parancs elküldése nem igazolja, hogy a TV végrehajtotta azt. A naplók nem tartalmazzák az eszközneveket, hálózati címeket, párosítási kódokat, beírt szöveget és a megtekintési előzményeket.";
+"report_excludes" = "Nem tartalmaz TV-neveket, hálózati címeket és Wi-Fi-neveket.";
 "report_format" = "A pontos technikai jelentés lent hagyományos kínai nyelvű. Kapcsolati és távirányítási eseményeket tartalmaz, nem a begépelt szöveget vagy a megtekintési előzményeket.";
 "report_issue" = "Hiba jelentése";
 "report_notice" = "Koppints a Jelentés küldése elemre, hogy ezt az előnézetet a Cloudflare-en keresztül elküldd a fejlesztőnek. A jelentések titkosítottak, 14 napig megőrzöttek, és csak a fejlesztő olvashatja őket.";
@@ -209,6 +215,8 @@
 "send_tv" = "Küldés a TV-re";
 "sending" = "Küldés…";
 "settings" = "Beállítások megnyitása";
+"setup_no_app" = "Nem kell app a TV-re";
+"setup_wifi" = "Használd ugyanazt a Wi-Fi-t, mint a TV";
 "share_diagnostics" = "Diagnosztika megosztása";
 "share_google" = "Előbb csatlakozz a Google TV-hez itt: %1$@. Samsung TV-kre nem támogatott a megosztás.";
 "share_link" = "Oszd meg egy YouTube-videó linkjét.";
@@ -228,6 +236,7 @@
 "switched" = "A TV megváltozott";
 "turn_on" = "Bekapcsolás";
 "tv" = "TV";
+"tv_brand" = "TV márkája";
 "tv_busy" = "Várakozás a TV-re. Kérlek várj.";
 "tv_code" = "6 karakter a TV-n";
 "tv_keyboard" = "TV billentyűzet";
@@ -271,7 +280,6 @@
 "widget_down" = "TV hangerő le";
 "widget_hint" = "Vezérelj egy zárolási képernyős vezérlésre beállított TV-t.";
 "widget_up" = "TV hangerő fel";
-"wifi_check" = "Győződj meg róla, hogy a TV be van kapcsolva, és ugyanahhoz a Wi-Fi-hez vagy hotspothoz csatlakozik, mint ez az eszköz.";
 "youtube_data" = "A beállítások és címek közvetlenül a YouTube-ból származnak. Egy videó hozzáadása megváltoztatja a TV-n lévő sort.";
 "change_unconfirmed" = "A TV nem erősítette meg a változást. Próbáld meg később.";
 "youtube_link" = "YouTube-videólink beillesztése";

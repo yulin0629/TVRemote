@@ -68,6 +68,7 @@ struct RemoteView: View {
     }
     private var accent: Color { dark ? Color(red: 0.58, green: 0.91, blue: 0.87) : Color(red: 0.08, green: 0.39, blue: 0.37) }
     private var usable: Bool { remote.online && !remote.standby && !remote.powerBusy }
+    private var unpaired: Bool { remote.library.known.isEmpty && !remote.online }
     private var hasPlayer: Bool { remote.online && !remote.standby && remote.playback.playing != nil }
     private var inlineAllowed: Bool { !classic && hasPlayer && youtubeInline && !remote.isSamsung }
     private var canLaunch: Bool { usable && remote.control.features.contains(.links) }
@@ -426,19 +427,56 @@ struct RemoteView: View {
                 Text(verbatim: title).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, alignment: .leading).frame(height: top)
             }
-            DirectionPad(size: diameter, face: face, accent: accent, remote: remote,
-                         press: press, dynamic: !classic)
-                .environment(\.layoutDirection, .leftToRight)
-                .disabled(!usable || adjustment != nil || presenting)
-                .opacity(usable ? 1 : 0.42)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shortcuts ? .bottom : .center)
-                .id(remote.selected?.id)
+            if unpaired {
+                connectPad(diameter)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                DirectionPad(size: diameter, face: face, accent: accent, remote: remote,
+                             press: press, dynamic: !classic)
+                    .environment(\.layoutDirection, .leftToRight)
+                    .disabled(!usable || adjustment != nil || presenting)
+                    .opacity(usable ? 1 : 0.42)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shortcuts ? .bottom : .center)
+                    .id(remote.selected?.id)
+            }
             if player {
                 switchPlayer().frame(width: min(116, size.width * 0.43))
                     .frame(maxWidth: .infinity, minHeight: footer, alignment: .trailing)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    // Until a TV is paired the pad has nothing to control, so it becomes the way in.
+    private func connectPad(_ size: CGFloat) -> some View {
+        let roomy = size >= 270
+        return Button { devices = true } label: {
+            VStack(spacing: 14) {
+                if roomy {
+                    Image(systemName: "tv").font(.system(size: size * 0.13, weight: .medium)).foregroundStyle(accent)
+                }
+                Text("connect_tv").font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.6)
+                    .foregroundStyle(dark ? Color(red: 0.08, green: 0.12, blue: 0.15) : .white)
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .frame(width: size * (roomy ? 0.66 : 0.82))
+                    .background(accent, in: Capsule())
+                if roomy {
+                    VStack(spacing: 3) {
+                        Text("setup_wifi")
+                        Text("setup_no_app")
+                    }
+                    .font(.footnote).foregroundStyle(ink.opacity(0.78)).multilineTextAlignment(.center)
+                    .lineLimit(2).minimumScaleFactor(0.7).frame(width: size * 0.68)
+                }
+            }
+            .frame(width: size, height: size)
+            .background(face, in: Circle())
+            .shadow(color: .black.opacity(0.13), radius: 8, y: 6)
+            .contentShape(Circle())
+        }
+        .accessibilityLabel("connect_tv")
+        .accessibilityHint(Text("setup_wifi"))
+        .accessibilityIdentifier("connect-tv")
     }
 
     private func switchPlayer() -> some View {

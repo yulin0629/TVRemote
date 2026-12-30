@@ -532,6 +532,59 @@ final class Routing: XCTestCase {
         try await lifecycle(includeControls: false)
     }
 
+    // Nothing answers: a new user must find the way in, what to check and a report that explains it.
+    @MainActor func testFirstConnection() async throws {
+        continueAfterFailure = false
+        app.launchArguments.append("-LabEmpty")
+        app.launch()
+        let connect = item("connect-tv")
+        XCTAssertFalse(app.descendants(matching: .any)["dpad-23"].exists)
+        connect.tap()
+        let again = item("search-again")
+        XCTAssertTrue(again.isHittable)
+        XCTAssertTrue(item("open-settings").isHittable)
+        XCTAssertTrue(item("connection-help").isHittable)
+        again.tap()
+        XCTAssertTrue(again.exists, "The checklist must stay while searching again")
+        let idle = NSPredicate(format: "enabled == true")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: idle, object: again)], timeout: 8)
+        item("report-missing-tv").tap()
+        let preview = item("report-preview")
+        for line in ["問題回報 · 搜尋或配對失敗", "尚未找到電視", "電視品牌：未選擇", "搜尋錯誤碼：無",
+                     "找到：Google TV 0 台、Samsung 0 台", "配對過：0 台"] {
+            XCTAssertTrue(preview.label.contains(line), line)
+        }
+        item("report-tv-brand").tap()
+        item("Sony").tap()
+        let brand = NSPredicate(format: "label CONTAINS %@", "電視品牌：Sony")
+        await fulfillment(of: [XCTNSPredicateExpectation(predicate: brand, object: preview)], timeout: 5)
+        item("關閉").tap()
+        item("connection-help").tap()
+        let address = item("address")
+        address.tap()
+        address.typeText("127.0.0.1")
+        item("用 IP 連線").tap()
+        let input = item("code")
+        let code = String(decoding: try await read("challenge"), as: UTF8.self)
+        input.tap()
+        input.typeText(code)
+        item("確認配對").tap()
+        XCTAssertTrue(input.waitForNonExistence(timeout: 8))
+        await ready("127.0.0.1")
+        // Discovery never saw this TV. Losing it must not leave an endless search indicator.
+        item("devices").tap()
+        try await Task.sleep(for: .seconds(4))
+        item("管理127.0.0.1").tap()
+        item("中斷連線").tap()
+        XCTAssertTrue(item("search-again").exists)
+        item("管理127.0.0.1").tap()
+        item("忘記此裝置").tap()
+        item("忘記").tap()
+        XCTAssertTrue(item("search-again").exists)
+        item("關閉").tap()
+        XCTAssertTrue(item("connect-tv").isHittable)
+    }
+
     @MainActor private func checkReport(privacy: String) async {
         // More has a link with the same label. Identify the new sheet before
         // checking that its own link accepts touches after presentation.
@@ -560,7 +613,7 @@ final class Routing: XCTestCase {
         app.terminate()
         app.launchArguments = originalLanguage
         app.launch()
-        XCTAssertFalse(item("dpad-23").isEnabled)
+        XCTAssertTrue(item("connect-tv").isEnabled)
         // The preference must survive process death and locale changes, even offline.
         XCTAssertTrue(item("remote-apps").exists)
         chooseLayout("classic")
@@ -591,7 +644,7 @@ final class Routing: XCTestCase {
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         foreground()
-        XCTAssertFalse(item("dpad-23").isEnabled)
+        XCTAssertTrue(item("connect-tv").isEnabled)
         try await check(1, 0)
 
         try await pairGoogle()

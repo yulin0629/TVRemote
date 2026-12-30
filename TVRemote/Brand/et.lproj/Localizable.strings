@@ -12,6 +12,8 @@
 "background_off" = "Lülita kella taustjuhtimine välja";
 "backspace" = "Kustuta märk";
 "bad_code" = "Vale kood. Kontrolli TV-l kõiki 6 märki.";
+"brand_none" = "Valimata";
+"brand_other" = "Muu";
 "busy" = "Eelmine klahv ootel";
 "button" = "Nupp";
 "cancel" = "Tühista";
@@ -21,6 +23,10 @@
 "captions" = "Subtiitrid";
 "cec" = "Väline ekraan vajab ka HDMI-CEC-i, et sisse lülituda.";
 "check_connection" = "Saatmine ebaõnnestus. Kontrolli TV ühendust.";
+"check_guest" = "Sobib ka selle seadme hotspot. Külaliste Wi-Fi võib ühenduse blokeerida.";
+"check_local" = "Juurdepääs kohalikule võrgule on lubatud";
+"check_local_hint" = "Kui puudutasid varem „Ära luba“, lülita juurdepääs seadetes sisse.";
+"check_power" = "TV on sisse lülitatud";
 "checking" = "Kontrollin…";
 "checking_power" = "Kontrollin toidet…";
 "choose_captions" = "Vali kõigepealt TV-s subtiitrite keel.";
@@ -127,7 +133,6 @@
 "no_response" = "TV ei vastanud. Kontrolli ühendust ja proovi uuesti.";
 "no_volume" = "Helijuhtimine puudub";
 "no_wake" = "Võrguäratus pole saadaval";
-"none_nearby" = "Läheduses TV-sid ei leitud";
 "not_confirmed" = "Kinnitust pole. Proovi hiljem uuesti või kasuta Jaga.";
 "not_nearby" = "Läheduses ei leitud";
 "not_supported" = "Nupp pole saadaval";
@@ -177,6 +182,7 @@
 "rename_hint" = "See muudab nime ainult selles seadmes. Jäta see tühjaks, et taastada algne.";
 "repairing" = "Kontrolli, et TV oleks “%1$@”. Salvestatud juurdepääs uueneb ainult pärast edukat sidumist.";
 "report_detail" = "Käsu saatmine ei kinnita, et TV seda täitis. Logid ei sisalda seadme nimesid, võrgu-aadresse, paarimiskoode, tekstisisendit ega vaatamisajalugu.";
+"report_excludes" = "Ei sisalda TV-de nimesid, võrgu-aadresse ega Wi-Fi-võrkude nimesid.";
 "report_format" = "Allolev täpne tehniline aruanne on traditsioonilises hiina keeles. See sisaldab ühenduse ja kaugjuhtimise sündmusi, mitte su sisestatud teksti ega vaatamisajalugu.";
 "report_issue" = "Teata probleemist";
 "report_notice" = "Puuduta Saada aruanne, et saata see eelvaade arendajale läbi Cloudflare'i. Aruanded on krüptitud, säilitatakse 14 päeva ja neid saab lugeda ainult arendaja.";
@@ -209,6 +215,8 @@
 "send_tv" = "Saada TV-sse";
 "sending" = "Saatmine…";
 "settings" = "Ava seaded";
+"setup_no_app" = "TV-s pole rakendust vaja";
+"setup_wifi" = "Kasuta TV-ga sama Wi-Fi-võrku";
 "share_diagnostics" = "Jaga diagnostikat";
 "share_google" = "Ühenda kõigepealt Google TV-ga kohas %1$@. Jagamist Samsung TV-dele ei toetata.";
 "share_link" = "Jaga YouTube'i video linki.";
@@ -228,6 +236,7 @@
 "switched" = "TV muutus";
 "turn_on" = "Lülita sisse";
 "tv" = "TV";
+"tv_brand" = "TV kaubamärk";
 "tv_busy" = "Ootan TV-d. Palun oota.";
 "tv_code" = "6 märki sinu TV-l";
 "tv_keyboard" = "TV klaviatuur";
@@ -271,7 +280,6 @@
 "widget_down" = "Vähenda TV heli";
 "widget_hint" = "Juhi TV-d, mis on seadistatud lukustuskuva juhtimiseks.";
 "widget_up" = "Suurenda TV heli";
-"wifi_check" = "Veendu, et TV oleks sisse lülitatud ja ühendatud sama Wi-Fi või mobiilse leviala kaudu nagu see seade.";
 "youtube_data" = "Seaded ja pealkirjad tulevad otse YouTube'ist. Video lisamine muudab järjekorda sinu TV-s.";
 "change_unconfirmed" = "TV ei kinnitanud muudatust. Proovi hiljem uuesti.";
 "youtube_link" = "Kleebi YouTube'i video link";

@@ -12,6 +12,8 @@
 "background_off" = "Tắt điều khiển nền trên đồng hồ";
 "backspace" = "Xóa ký tự";
 "bad_code" = "Mã sai. Kiểm tra đủ 6 ký tự trên TV.";
+"brand_none" = "Chưa chọn";
+"brand_other" = "Khác";
 "busy" = "Phím trước đang chờ";
 "button" = "Nút";
 "cancel" = "Hủy";
@@ -21,6 +23,10 @@
 "captions" = "Phụ đề";
 "cec" = "Màn hình ngoài cũng cần HDMI-CEC để bật.";
 "check_connection" = "Không gửi được. Kiểm tra kết nối TV.";
+"check_guest" = "Bạn cũng có thể dùng điểm truy cập của thiết bị này. Wi-Fi dành cho khách có thể chặn kết nối.";
+"check_local" = "Đã cho phép truy cập Mạng cục bộ";
+"check_local_hint" = "Nếu trước đó bạn đã chạm vào Không cho phép, hãy bật quyền truy cập trong Cài đặt.";
+"check_power" = "TV đang bật";
 "checking" = "Đang kiểm tra…";
 "checking_power" = "Đang kiểm tra nguồn…";
 "choose_captions" = "Trước tiên hãy chọn ngôn ngữ phụ đề trên TV.";
@@ -127,7 +133,6 @@
 "no_response" = "TV không phản hồi. Kiểm tra kết nối rồi thử lại.";
 "no_volume" = "Không có điều khiển âm lượng";
 "no_wake" = "Không có đánh thức qua mạng";
-"none_nearby" = "Không tìm thấy TV nào ở gần";
 "not_confirmed" = "Không có xác nhận. Thử lại sau hoặc dùng Chia sẻ.";
 "not_nearby" = "Không tìm thấy ở gần";
 "not_supported" = "Nút không khả dụng";
@@ -177,6 +182,7 @@
 "rename_hint" = "Thay đổi này chỉ áp dụng trên thiết bị này. Để trống để khôi phục tên gốc.";
 "repairing" = "Hãy kiểm tra TV là “%1$@”. Quyền truy cập đã lưu chỉ được cập nhật sau khi ghép đôi thành công.";
 "report_detail" = "Gửi lệnh không xác nhận TV đã thực hiện. Nhật ký không bao gồm tên thiết bị, địa chỉ mạng, mã ghép đôi, văn bản đã nhập và lịch sử xem.";
+"report_excludes" = "Không bao gồm tên TV, địa chỉ mạng và tên Wi-Fi.";
 "report_format" = "Báo cáo kỹ thuật chính xác bên dưới được viết bằng tiếng Trung phồn thể. Báo cáo chứa sự kiện kết nối và điều khiển từ xa, không có văn bản bạn nhập hay lịch sử xem.";
 "report_issue" = "Báo lỗi";
 "report_notice" = "Chạm Gửi báo cáo để gửi phần xem trước này qua Cloudflare cho nhà phát triển. Báo cáo được mã hóa, lưu 14 ngày và chỉ nhà phát triển đọc được.";
@@ -209,6 +215,8 @@
 "send_tv" = "Gửi lên TV";
 "sending" = "Đang gửi…";
 "settings" = "Mở Cài đặt";
+"setup_no_app" = "Không cần cài ứng dụng trên TV";
+"setup_wifi" = "Dùng cùng Wi-Fi với TV của bạn";
 "share_diagnostics" = "Chia sẻ chẩn đoán";
 "share_google" = "Trước tiên hãy kết nối với Google TV trong %1$@. Không hỗ trợ chia sẻ sang Samsung TV.";
 "share_link" = "Chia sẻ liên kết video YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV đã thay đổi";
 "turn_on" = "Bật nguồn";
 "tv" = "TV";
+"tv_brand" = "Thương hiệu TV";
 "tv_busy" = "Đang chờ TV. Vui lòng đợi.";
 "tv_code" = "6 ký tự trên TV của bạn";
 "tv_keyboard" = "Bàn phím TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Giảm âm lượng TV";
 "widget_hint" = "Điều khiển TV đã thiết lập cho Lock Screen control.";
 "widget_up" = "Tăng âm lượng TV";
-"wifi_check" = "Đảm bảo TV đang bật và kết nối cùng Wi-Fi hoặc điểm truy cập với thiết bị này.";
 "youtube_data" = "Cài đặt và tiêu đề đến trực tiếp từ YouTube. Thêm video sẽ thay đổi hàng đợi trên TV của bạn.";
 "change_unconfirmed" = "TV chưa xác nhận thay đổi. Thử lại sau.";
 "youtube_link" = "Dán liên kết video YouTube";

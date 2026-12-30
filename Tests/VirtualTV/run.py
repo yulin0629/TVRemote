@@ -18,6 +18,7 @@ TESTS = {
     "baseline": "testPadAfterSwitch",
     "lifecycle": "testLifecycle",
     "pairing": "testPairing",
+    "first-connection": "testFirstConnection",
     "google-volume": "testGoogleVolume",
     "samsung-volume": "testSamsungVolume",
     "playback": "testPlayback",
@@ -77,7 +78,7 @@ def prepare(work):
     text = discovery.read_text()
     start = text.index("        let search = NetServiceBrowser()")
     end = text.index("\n    }", start)
-    text = text[:start] + '''        if CommandLine.arguments.contains("-LabAsleep") { devices = []; return }
+    text = text[:start] + '''        if CommandLine.arguments.contains("-LabAsleep") || CommandLine.arguments.contains("-LabEmpty") { devices = []; return }
         let name = CommandLine.arguments.contains("-LabBravia") ? "KD-Test" : "Google Test"
         devices = [Television(id: "google", name: name,
                               host: "127.0.0.1", port: 6466)]''' + text[end:]
@@ -123,7 +124,8 @@ extension CastTarget {{
     start = text.index("\n", text.index("    static func search(found:"))
     end = text.index("\n    }", start)
     search.write_text(text[:start] + '''
-        if let device = try? await SamsungRemote.identify(host: "127.0.0.1") {
+        if !CommandLine.arguments.contains("-LabEmpty"),
+           let device = try? await SamsungRemote.identify(host: "127.0.0.1") {
             await found(device.tv)
         }''' + text[end:])
 

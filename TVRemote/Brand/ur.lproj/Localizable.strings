@@ -12,6 +12,8 @@
 "background_off" = "watch پس منظر کنٹرول بند کریں";
 "backspace" = "حرف حذف کریں";
 "bad_code" = "غلط کوڈ۔ TV پر تمام 6 حروف چیک کریں۔";
+"brand_none" = "منتخب نہیں کیا گیا";
+"brand_other" = "دیگر";
 "busy" = "پچھلی key زیر التوا";
 "button" = "بٹن";
 "cancel" = "منسوخ";
@@ -21,6 +23,10 @@
 "captions" = "ذیلی تحریریں";
 "cec" = "external display کو بھی آن کرنے کے لیے HDMI-CEC چاہیے۔";
 "check_connection" = "بھیج نہیں سکے۔ TV کنکشن چیک کریں۔";
+"check_guest" = "اس device کا hotspot بھی استعمال کر سکتے ہیں۔ گیسٹ Wi-Fi کنکشن روک سکتا ہے۔";
+"check_local" = "Local Network access کی اجازت ہے";
+"check_local_hint" = "اگر پہلے Don’t Allow پر ٹیپ کیا تھا تو Settings میں اسے آن کریں۔";
+"check_power" = "TV آن ہے";
 "checking" = "چیک ہو رہا ہے…";
 "checking_power" = "پاور چیک کر رہا ہے…";
 "choose_captions" = "پہلے TV پر ایک caption زبان منتخب کریں۔";
@@ -127,7 +133,6 @@
 "no_response" = "TV نے جواب نہیں دیا۔ کنکشن چیک کریں اور دوبارہ کوشش کریں۔";
 "no_volume" = "آواز کا کنٹرول نہیں";
 "no_wake" = "Network wake دستیاب نہیں";
-"none_nearby" = "قریب کوئی TV نہیں ملا";
 "not_confirmed" = "تصدیق نہیں ملی۔ بعد میں دوبارہ کوشش کریں یا Share استعمال کریں۔";
 "not_nearby" = "قریب نہیں ملا";
 "not_supported" = "بٹن دستیاب نہیں";
@@ -177,6 +182,7 @@
 "rename_hint" = "یہ صرف اس device پر نام بدلتا ہے۔ اصل نام بحال کرنے کے لیے اسے خالی چھوڑ دیں۔";
 "repairing" = "چیک کریں کہ TV “%1$@” ہے۔ محفوظ رسائی صرف کامیاب pairing کے بعد اپ ڈیٹ ہوتی ہے۔";
 "report_detail" = "کمانڈ بھیجنے سے یہ ثابت نہیں ہوتا کہ TV نے اسے نافذ کیا۔ لاگز میں device names، network addresses، pairing codes، text input اور viewing history شامل نہیں ہوتے۔";
+"report_excludes" = "TV کے نام، network addresses اور Wi-Fi کے نام شامل نہیں ہیں۔";
 "report_format" = "نیچے دی گئی عین تکنیکی رپورٹ Traditional Chinese میں ہے۔ اس میں connection اور remote events شامل ہیں، آپ کا typed text یا viewing history نہیں۔";
 "report_issue" = "مسئلہ رپورٹ کریں";
 "report_notice" = "رپورٹ بھیجیں ٹیپ کر کے یہ پیش نظارہ Cloudflare کے ذریعے developer کو بھیجیں۔ رپورٹس encrypted ہوتی ہیں، 14 دن تک رکھی جاتی ہیں اور صرف developer پڑھ سکتا ہے۔";
@@ -209,6 +215,8 @@
 "send_tv" = "TV کو بھیجیں";
 "sending" = "بھیج رہا ہے…";
 "settings" = "سیٹنگز کھولیں";
+"setup_no_app" = "TV پر ایپ کی ضرورت نہیں";
+"setup_wifi" = "اپنے TV والا ہی Wi-Fi استعمال کریں";
 "share_diagnostics" = "تشخیص شیئر کریں";
 "share_google" = "پہلے %1$@ میں Google TV سے جڑیں۔ Samsung TVs پر شیئرنگ سپورٹ نہیں ہے۔";
 "share_link" = "YouTube ویڈیو لنک شیئر کریں۔";
@@ -228,6 +236,7 @@
 "switched" = "TV بدل گیا";
 "turn_on" = "آن کریں";
 "tv" = "TV";
+"tv_brand" = "TV کا برانڈ";
 "tv_busy" = "TV کا انتظار ہے۔ براہ کرم انتظار کریں۔";
 "tv_code" = "TV پر 6 حروف";
 "tv_keyboard" = "TV کی بورڈ";
@@ -271,7 +280,6 @@
 "widget_down" = "TV کی آواز کم کریں";
 "widget_hint" = "Lock Screen control کے لیے سیٹ اپ کیے گئے TV کو کنٹرول کریں۔";
 "widget_up" = "TV کی آواز بڑھائیں";
-"wifi_check" = "یقینی بنائیں کہ TV آن ہے اور اسی Wi-Fi یا hotspot سے جڑا ہوا ہے جس سے یہ device جڑا ہے۔";
 "youtube_data" = "سیٹنگز اور عنوانات براہِ راست YouTube سے آتے ہیں۔ ویڈیو شامل کرنے سے آپ کے TV پر queue بدلتی ہے۔";
 "change_unconfirmed" = "TV نے تبدیلی کی تصدیق نہیں کی۔ بعد میں دوبارہ کوشش کریں۔";
 "youtube_link" = "YouTube ویڈیو لنک چسپاں کریں";

@@ -12,6 +12,8 @@
 "background_off" = "Slå av bakgrunnskontroll på Apple Watch";
 "backspace" = "Slett tegn";
 "bad_code" = "Feil kode. Sjekk alle 6 tegnene på TV-en.";
+"brand_none" = "Ikke valgt";
+"brand_other" = "Annet";
 "busy" = "Forrige tast venter";
 "button" = "Knapp";
 "cancel" = "Avbryt";
@@ -21,6 +23,10 @@
 "captions" = "Undertekster";
 "cec" = "En ekstern skjerm trenger HDMI-CEC for å slå seg på også.";
 "check_connection" = "Kunne ikke sende. Sjekk TV-tilkoblingen.";
+"check_guest" = "Du kan også bruke denne enhetens hotspot. Gjeste-Wi-Fi kan blokkere tilkoblingen.";
+"check_local" = "Tilgang til lokalt nettverk er tillatt";
+"check_local_hint" = "Hvis du tidligere trykket på «Ikke tillat», slår du på tilgangen i Innstillinger.";
+"check_power" = "TV-en er på";
 "checking" = "Sjekker…";
 "checking_power" = "Sjekker strøm…";
 "choose_captions" = "Velg først et undertekstspråk på TV-en.";
@@ -127,7 +133,6 @@
 "no_response" = "TV-en svarte ikke. Sjekk tilkoblingen og prøv igjen.";
 "no_volume" = "Ingen volumkontroll";
 "no_wake" = "Nettverksvekking ikke tilgjengelig";
-"none_nearby" = "Ingen TV-er funnet i nærheten";
 "not_confirmed" = "Ingen bekreftelse. Prøv igjen senere eller bruk Del.";
 "not_nearby" = "Ikke funnet i nærheten";
 "not_supported" = "Knapp ikke tilgjengelig";
@@ -177,6 +182,7 @@
 "rename_hint" = "Dette endrer bare navnet på denne enheten. La det stå tomt for å gjenopprette originalen.";
 "repairing" = "Sjekk at TV-en er “%1$@”. Lagret tilgang oppdateres bare etter vellykket paring.";
 "report_detail" = "Når du sender en kommando, bekrefter det ikke at TV-en utførte den. Logger utelater enhetsnavn, nettverksadresser, paringskoder, tekstinntasting og seerhistorikk.";
+"report_excludes" = "Inneholder ikke TV-navn, nettverksadresser eller Wi-Fi-navn.";
 "report_format" = "Den eksakte tekniske rapporten nedenfor er på tradisjonell kinesisk. Den inneholder tilkoblings- og fjernhendelser, ikke det du skriver inn eller seerhistorikken din.";
 "report_issue" = "Rapporter et problem";
 "report_notice" = "Trykk Send rapport for å sende denne forhåndsvisningen til utvikleren via Cloudflare. Rapporter er kryptert, lagres i 14 dager og kan bare leses av utvikleren.";
@@ -209,6 +215,8 @@
 "send_tv" = "Send til TV";
 "sending" = "Sender…";
 "settings" = "Åpne Innstillinger";
+"setup_no_app" = "Ingen app nødvendig på TV-en";
+"setup_wifi" = "Bruk samme Wi-Fi som TV-en";
 "share_diagnostics" = "Del diagnostikk";
 "share_google" = "Koble først til Google TV i %1$@. Deling til Samsung TV-er støttes ikke.";
 "share_link" = "Del en YouTube-videolenke.";
@@ -228,6 +236,7 @@
 "switched" = "TV-en endret seg";
 "turn_on" = "Slå på";
 "tv" = "TV";
+"tv_brand" = "TV-merke";
 "tv_busy" = "Venter på TV-en. Vent litt.";
 "tv_code" = "6 tegn på TV-en";
 "tv_keyboard" = "TV-tastatur";
@@ -271,7 +280,6 @@
 "widget_down" = "Senke TV-volum";
 "widget_hint" = "Styr en TV som er satt opp for kontroll fra låseskjerm.";
 "widget_up" = "Øke TV-volum";
-"wifi_check" = "Sørg for at TV-en er på og koblet til samme Wi-Fi eller hotspot som denne enheten.";
 "youtube_data" = "Innstillinger og titler kommer direkte fra YouTube. Når du legger til en video, endres køen på TV-en.";
 "change_unconfirmed" = "TV-en har ikke bekreftet endringen. Prøv igjen senere.";
 "youtube_link" = "Lim inn en YouTube-videolenke";

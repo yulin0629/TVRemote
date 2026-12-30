@@ -12,6 +12,8 @@
 "background_off" = "关闭手表背景遥控";
 "backspace" = "删除一字";
 "bad_code" = "配对码不符，请核对电视上的 6 码。";
+"brand_none" = "未选择";
+"brand_other" = "其他";
 "busy" = "上一键仍在处理中";
 "button" = "按键";
 "cancel" = "取消";
@@ -21,6 +23,10 @@
 "captions" = "字幕";
 "cec" = "外置屏幕须支持 HDMI-CEC 才能一起开机";
 "check_connection" = "发送失败，请确认电视连接。";
+"check_guest" = "也可以用这部设备的个人热点。访客 Wi-Fi 可能会阻止连接。";
+"check_local" = "允许 App 访问「本地网络」";
+"check_local_hint" = "之前点了「不允许」，要到设置里打开。";
+"check_power" = "电视已开机";
 "checking" = "确认中…";
 "checking_power" = "确认电源状态中…";
 "choose_captions" = "请先在电视选一次字幕语言";
@@ -47,7 +53,7 @@
 "detect_mode" = "重新侦测 YouTube 模式";
 "disconnect" = "中断连接";
 "disconnected" = "电视已中断连接，请重试或重新配对。";
-"discovery_failed" = "搜索失败，请在「设置」允许局域网络访问后重试。";
+"discovery_failed" = "搜索失败，请在「设置」允许本地网络访问后重试。";
 "done" = "完成";
 "down" = "下";
 "duplicate_video" = "这部视频正在播放或已在清单中。";
@@ -117,7 +123,7 @@
 "missing_tv" = "找不到电视？";
 "more" = "更多";
 "mute" = "静音";
-"network_help" = "请确认电视已开机，并连上同一个 Wi-Fi 或这部设备的个人热点。请在设置中允许「%1$@」访问局域网络，然后返回清单重新搜索。";
+"network_help" = "请确认电视已开机，并连上同一个 Wi-Fi 或这部设备的个人热点。请在设置中允许「%1$@」访问本地网络，然后返回清单重新搜索。";
 "new_identity" = "电视未响应或身分变更，请重新连接。";
 "no_identity" = "无法创建遥控器凭证。";
 "no_iphone" = "无法连接 iPhone";
@@ -127,7 +133,6 @@
 "no_response" = "电视没有响应，请确认连接后再试。";
 "no_volume" = "电视未提供音量控制";
 "no_wake" = "无法使用网络开机";
-"none_nearby" = "附近没有找到电视";
 "not_confirmed" = "未收到确认，请稍后再试或改用分享。";
 "not_nearby" = "目前未搜索到";
 "not_supported" = "目前不支持这个按键";
@@ -177,6 +182,7 @@
 "rename_hint" = "只更改这台手机或平板上的名称。留白可恢复原名。";
 "repairing" = "请确认电视是「%1$@」。配对成功后才会更新本机的授权。";
 "report_detail" = "「手机已送出」不代表电视已运行。纪录不含设备名称、网络地址、配对码、输入文字或观看内容。";
+"report_excludes" = "不含电视名称、网络地址和 Wi-Fi 名称。";
 "report_format" = "以下为实际发送的繁体中文技术纪录，含连接状态与操作事件，不含输入文字或观看纪录。";
 "report_issue" = "报告问题";
 "report_notice" = "点「送出回报」才会将下方预览传给开发者。由 Cloudflare 处理，报告加密保存 14 天，只有开发者能解密。";
@@ -209,6 +215,8 @@
 "send_tv" = "送到电视";
 "sending" = "发送中…";
 "settings" = "打开设置";
+"setup_no_app" = "电视不用装 App";
+"setup_wifi" = "和电视连同一个 Wi-Fi";
 "share_diagnostics" = "分享诊断纪录";
 "share_google" = "请先在「%1$@」连接到 Google TV。三星电视不支持分享点播。";
 "share_link" = "请分享 YouTube 视频链接。";
@@ -228,6 +236,7 @@
 "switched" = "电视已切换";
 "turn_on" = "开机";
 "tv" = "电视";
+"tv_brand" = "电视品牌";
 "tv_busy" = "电视正在响应，请稍候。";
 "tv_code" = "电视画面上的 6 码";
 "tv_keyboard" = "电视键盘";
@@ -271,7 +280,6 @@
 "widget_down" = "降低电视音量";
 "widget_hint" = "操作已激活锁定画面遥控的电视。";
 "widget_up" = "提高电视音量";
-"wifi_check" = "请确认电视已开机，并和手机或平板连上同一个 Wi-Fi 或个人热点。";
 "youtube_data" = "设置和视频标题会直接向 YouTube 查找。加入视频会改变电视上的播放队列。";
 "change_unconfirmed" = "电视未确认变更，请稍后再试。";
 "youtube_link" = "粘贴 YouTube 视频链接";

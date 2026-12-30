@@ -12,6 +12,8 @@
 "background_off" = "Desativar controlo em segundo plano no relógio";
 "backspace" = "Eliminar caráter";
 "bad_code" = "Código incorreto. Verifica os 6 caracteres na TV.";
+"brand_none" = "Não selecionada";
+"brand_other" = "Outra";
 "busy" = "Tecla anterior pendente";
 "button" = "Botão";
 "cancel" = "Cancelar";
@@ -21,6 +23,10 @@
 "captions" = "Legendas";
 "cec" = "Um ecrã externo também precisa de HDMI-CEC para ligar.";
 "check_connection" = "Não foi possível enviar. Verifica a ligação à TV.";
+"check_guest" = "O hotspot deste dispositivo também funciona. O Wi-Fi para convidados pode bloquear a ligação.";
+"check_local" = "O acesso à Rede Local está permitido";
+"check_local_hint" = "Se antes tocaste em «Não permitir», ativa o acesso em Definições.";
+"check_power" = "A TV está ligada";
 "checking" = "A verificar…";
 "checking_power" = "A verificar energia…";
 "choose_captions" = "Escolhe primeiro um idioma de legendas na TV.";
@@ -127,7 +133,6 @@
 "no_response" = "A TV não respondeu. Verifica a ligação e tenta novamente.";
 "no_volume" = "Sem controlo de volume";
 "no_wake" = "Despertar pela rede indisponível";
-"none_nearby" = "Não foram encontradas TVs por perto";
 "not_confirmed" = "Sem confirmação. Tenta mais tarde ou usa Partilhar.";
 "not_nearby" = "Não encontrado por perto";
 "not_supported" = "Botão indisponível";
@@ -177,6 +182,7 @@
 "rename_hint" = "Isto altera apenas o nome neste dispositivo. Deixa em branco para restaurar o original.";
 "repairing" = "Confirma que a TV é “%1$@”. O acesso guardado só é atualizado após emparelhamento bem-sucedido.";
 "report_detail" = "Enviar um comando não confirma que a TV o executou. Os registos excluem nomes de dispositivos, endereços de rede, códigos de emparelhamento, texto introduzido e histórico de visualização.";
+"report_excludes" = "Não inclui nomes de TV, endereços de rede nem nomes de redes Wi-Fi.";
 "report_format" = "O relatório técnico exato abaixo está em chinês tradicional. Contém eventos de ligação e de controlo remoto, não o texto que escreveste nem o teu histórico de visualização.";
 "report_issue" = "Comunicar problema";
 "report_notice" = "Toca em Enviar relatório para enviar esta pré-visualização através de Cloudflare ao programador. Os relatórios são encriptados, guardados durante 14 dias e legíveis apenas pelo programador.";
@@ -209,6 +215,8 @@
 "send_tv" = "Enviar para a TV";
 "sending" = "A enviar…";
 "settings" = "Abrir Definições";
+"setup_no_app" = "Não precisas de uma app na TV";
+"setup_wifi" = "Usa o mesmo Wi-Fi que a tua TV";
 "share_diagnostics" = "Partilhar diagnósticos";
 "share_google" = "Liga primeiro ao Google TV em %1$@. A partilha para TVs Samsung não é suportada.";
 "share_link" = "Partilha um link de vídeo do YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "A TV mudou";
 "turn_on" = "Ligar";
 "tv" = "TV";
+"tv_brand" = "Marca da TV";
 "tv_busy" = "À espera da TV. Aguarda, por favor.";
 "tv_code" = "6 caracteres na tua TV";
 "tv_keyboard" = "Teclado da TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Baixar volume da TV";
 "widget_hint" = "Controla uma TV configurada para controlo no ecrã bloqueado.";
 "widget_up" = "Aumentar volume da TV";
-"wifi_check" = "Certifica-te de que a TV está ligada e conectada ao mesmo Wi-Fi ou hotspot que este dispositivo.";
 "youtube_data" = "As definições e os títulos vêm diretamente do YouTube. Adicionar um vídeo altera a fila na tua TV.";
 "change_unconfirmed" = "A TV não confirmou a alteração. Tenta mais tarde.";
 "youtube_link" = "Colar link de vídeo do YouTube";

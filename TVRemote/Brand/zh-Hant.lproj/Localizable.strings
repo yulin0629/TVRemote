@@ -12,6 +12,8 @@
 "background_off" = "關閉手錶背景遙控";
 "backspace" = "刪除一字";
 "bad_code" = "配對碼不符，請核對電視上的 6 碼。";
+"brand_none" = "未選擇";
+"brand_other" = "其他";
 "busy" = "上一鍵仍在處理中";
 "button" = "按鍵";
 "cancel" = "取消";
@@ -21,6 +23,10 @@
 "captions" = "字幕";
 "cec" = "外接螢幕須支援 HDMI-CEC 才能一起開機";
 "check_connection" = "傳送失敗，請確認電視連線。";
+"check_guest" = "也可以用這部裝置的個人熱點。訪客 Wi-Fi 可能會擋住連線。";
+"check_local" = "允許 App 使用「區域網路」";
+"check_local_hint" = "第一次按了「不允許」，要到設定打開。";
+"check_power" = "電視已開機";
 "checking" = "確認中…";
 "checking_power" = "確認電源狀態中…";
 "choose_captions" = "請先在電視選一次字幕語言";
@@ -127,7 +133,6 @@
 "no_response" = "電視沒有回應，請確認連線後再試。";
 "no_volume" = "電視未提供音量控制";
 "no_wake" = "無法使用網路開機";
-"none_nearby" = "附近沒有找到電視";
 "not_confirmed" = "未收到確認，請稍後再試或改用分享。";
 "not_nearby" = "目前未搜尋到";
 "not_supported" = "目前不支援這個按鍵";
@@ -177,6 +182,7 @@
 "rename_hint" = "只更改這台手機或平板上的名稱。留白可恢復原名。";
 "repairing" = "請確認電視是「%1$@」。配對成功後才會更新本機的授權。";
 "report_detail" = "「手機已送出」不代表電視已執行。紀錄不含裝置名稱、網路位址、配對碼、輸入文字或觀看內容。";
+"report_excludes" = "不含電視名稱、網路位址和 Wi-Fi 名稱。";
 "report_format" = "以下為實際傳送的繁體中文技術紀錄，含連線狀態與操作事件，不含輸入文字或觀看紀錄。";
 "report_issue" = "回報問題";
 "report_notice" = "點「送出回報」才會將下方預覽傳給開發者。由 Cloudflare 處理，報告加密保存 14 天，只有開發者能解密。";
@@ -209,6 +215,8 @@
 "send_tv" = "送到電視";
 "sending" = "傳送中…";
 "settings" = "開啟設定";
+"setup_no_app" = "電視不用裝 App";
+"setup_wifi" = "和電視連同一個 Wi-Fi";
 "share_diagnostics" = "分享診斷紀錄";
 "share_google" = "請先在「%1$@」連線到 Google TV。三星電視不支援分享點播。";
 "share_link" = "請分享 YouTube 影片連結。";
@@ -228,6 +236,7 @@
 "switched" = "電視已切換";
 "turn_on" = "開機";
 "tv" = "電視";
+"tv_brand" = "電視品牌";
 "tv_busy" = "電視正在回應，請稍候。";
 "tv_code" = "電視畫面上的 6 碼";
 "tv_keyboard" = "電視鍵盤";
@@ -271,7 +280,6 @@
 "widget_down" = "降低電視音量";
 "widget_hint" = "操作已啟用鎖定畫面遙控的電視。";
 "widget_up" = "提高電視音量";
-"wifi_check" = "請確認電視已開機，並和手機或平板連上同一個 Wi-Fi 或個人熱點。";
 "youtube_data" = "設定和影片標題會直接向 YouTube 查詢。加入影片會改變電視上的播放佇列。";
 "change_unconfirmed" = "電視未確認變更，請稍後再試。";
 "youtube_link" = "貼上 YouTube 影片連結";

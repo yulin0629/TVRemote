@@ -12,6 +12,8 @@
 "background_off" = "Turn Off Watch Background Control";
 "backspace" = "Delete Character";
 "bad_code" = "Incorrect code. Check all 6 characters on the TV.";
+"brand_none" = "Not selected";
+"brand_other" = "Other";
 "busy" = "Previous key pending";
 "button" = "Button";
 "cancel" = "Cancel";
@@ -21,6 +23,10 @@
 "captions" = "Captions";
 "cec" = "An external display needs HDMI-CEC to turn on too.";
 "check_connection" = "Couldn’t send. Check the TV connection.";
+"check_guest" = "This device’s hotspot works too. Guest Wi-Fi may block the connection.";
+"check_local" = "Local Network access is allowed";
+"check_local_hint" = "If you tapped Don’t Allow earlier, turn it on in Settings.";
+"check_power" = "The TV is on";
 "checking" = "Checking…";
 "checking_power" = "Checking power…";
 "choose_captions" = "Choose a caption language on the TV first.";
@@ -127,7 +133,6 @@
 "no_response" = "The TV didn’t respond. Check the connection and try again.";
 "no_volume" = "No volume control";
 "no_wake" = "Network wake unavailable";
-"none_nearby" = "No TVs found nearby";
 "not_confirmed" = "No confirmation. Try again later or use Share.";
 "not_nearby" = "Not found nearby";
 "not_supported" = "Button unavailable";
@@ -177,6 +182,7 @@
 "rename_hint" = "This changes the name only on this device. Leave it blank to restore the original.";
 "repairing" = "Check that the TV is “%1$@”. Saved access is updated only after successful pairing.";
 "report_detail" = "Sending a command doesn’t confirm the TV acted on it. Logs exclude device names, network addresses, pairing codes, text input and viewing history.";
+"report_excludes" = "Excludes TV names, network addresses and Wi-Fi names.";
 "report_format" = "The exact technical report below is in Traditional Chinese. It contains connection and remote events, not your typed text or viewing history.";
 "report_issue" = "Report a Problem";
 "report_notice" = "Tap Send Report to send this preview through Cloudflare to the developer. Reports are encrypted, kept for 14 days and readable only by the developer.";
@@ -209,6 +215,8 @@
 "send_tv" = "Send to TV";
 "sending" = "Sending…";
 "settings" = "Open Settings";
+"setup_no_app" = "No TV app needed";
+"setup_wifi" = "Use the same Wi-Fi as your TV";
 "share_diagnostics" = "Share Diagnostics";
 "share_google" = "First connect to Google TV in %1$@. Sharing to Samsung TVs isn’t supported.";
 "share_link" = "Share a YouTube video link.";
@@ -228,6 +236,7 @@
 "switched" = "TV changed";
 "turn_on" = "Power On";
 "tv" = "TV";
+"tv_brand" = "TV brand";
 "tv_busy" = "Waiting for the TV. Please wait.";
 "tv_code" = "6 characters on your TV";
 "tv_keyboard" = "TV Keyboard";
@@ -271,7 +280,6 @@
 "widget_down" = "Lower TV Volume";
 "widget_hint" = "Control a TV set up for Lock Screen control.";
 "widget_up" = "Raise TV Volume";
-"wifi_check" = "Make sure the TV is on and connected to the same Wi-Fi or hotspot as this device.";
 "youtube_data" = "Settings and titles come directly from YouTube. Adding a video changes the queue on your TV.";
 "change_unconfirmed" = "The TV didn’t confirm the change. Try again later.";
 "youtube_link" = "Paste a YouTube video link";

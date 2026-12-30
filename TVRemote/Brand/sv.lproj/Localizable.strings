@@ -12,6 +12,8 @@
 "background_off" = "Stäng av bakgrundskontroll på klockan";
 "backspace" = "Radera tecken";
 "bad_code" = "Fel kod. Kontrollera alla 6 tecken på TV:n.";
+"brand_none" = "Inte valt";
+"brand_other" = "Annat";
 "busy" = "Föregående knapp väntar";
 "button" = "Knapp";
 "cancel" = "Avbryt";
@@ -21,6 +23,10 @@
 "captions" = "Undertexter";
 "cec" = "En extern skärm behöver HDMI-CEC för att också slås på.";
 "check_connection" = "Kunde inte skicka. Kontrollera TV-anslutningen.";
+"check_guest" = "Den här enhetens hotspot fungerar också. Wi-Fi för gäster kan blockera anslutningen.";
+"check_local" = "Åtkomst till lokalt nätverk är tillåten";
+"check_local_hint" = "Om du tidigare tryckte på Tillåt inte aktiverar du åtkomsten i Inställningar.";
+"check_power" = "TV:n är på";
 "checking" = "Kontrollerar…";
 "checking_power" = "Kontrollerar ström…";
 "choose_captions" = "Välj först ett undertextspråk på TV:n.";
@@ -127,7 +133,6 @@
 "no_response" = "TV:n svarade inte. Kontrollera anslutningen och försök igen.";
 "no_volume" = "Ingen volymkontroll";
 "no_wake" = "Nätverksväckning inte tillgänglig";
-"none_nearby" = "Inga TV-apparater hittades i närheten";
 "not_confirmed" = "Ingen bekräftelse. Försök igen senare eller använd Dela.";
 "not_nearby" = "Hittades inte i närheten";
 "not_supported" = "Knappen är inte tillgänglig";
@@ -177,6 +182,7 @@
 "rename_hint" = "Detta ändrar bara namnet på den här enheten. Lämna tomt för att återställa originalnamnet.";
 "repairing" = "Kontrollera att TV:n är “%1$@”. Sparad åtkomst uppdateras bara efter lyckad parkoppling.";
 "report_detail" = "Att skicka ett kommando bekräftar inte att TV:n utförde det. Loggarna innehåller inte enhetsnamn, nätverksadresser, parkopplingskoder, textinmatning eller visningshistorik.";
+"report_excludes" = "Innehåller inte TV-namn, nätverksadresser eller Wi-Fi-namn.";
 "report_format" = "Den exakta tekniska rapporten nedan är på traditionell kinesiska. Den innehåller anslutnings- och fjärrhändelser, inte din skrivna text eller visningshistorik.";
 "report_issue" = "Rapportera ett problem";
 "report_notice" = "Tryck på Skicka rapport för att skicka den här förhandsgranskningen till utvecklaren via Cloudflare. Rapporter är krypterade, sparas i 14 dagar och kan bara läsas av utvecklaren.";
@@ -209,6 +215,8 @@
 "send_tv" = "Skicka till TV";
 "sending" = "Skickar…";
 "settings" = "Öppna Inställningar";
+"setup_no_app" = "Ingen app behövs på TV:n";
+"setup_wifi" = "Använd samma Wi-Fi som din TV";
 "share_diagnostics" = "Dela diagnostik";
 "share_google" = "Anslut först till Google TV i %1$@. Delning till Samsung TV stöds inte.";
 "share_link" = "Dela en YouTube-videolänk.";
@@ -228,6 +236,7 @@
 "switched" = "TV:n har ändrats";
 "turn_on" = "Slå på";
 "tv" = "TV";
+"tv_brand" = "TV-märke";
 "tv_busy" = "Väntar på TV:n. Vänta lite.";
 "tv_code" = "6 tecken på din TV";
 "tv_keyboard" = "TV-tangentbord";
@@ -271,7 +280,6 @@
 "widget_down" = "Sänk TV-volymen";
 "widget_hint" = "Styr en TV som är inställd för låsskärmskontroll.";
 "widget_up" = "Höj TV-volymen";
-"wifi_check" = "Kontrollera att TV:n är på och ansluten till samma Wi-Fi eller hotspot som den här enheten.";
 "youtube_data" = "Inställningar och titlar kommer direkt från YouTube. När du lägger till en video ändras kön på din TV.";
 "change_unconfirmed" = "TV:n har inte bekräftat ändringen. Försök igen senare.";
 "youtube_link" = "Klistra in en YouTube-videolänk";

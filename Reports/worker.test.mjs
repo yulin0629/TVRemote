@@ -49,6 +49,35 @@ test('Samsung approval accepts only the fixed iOS status, without a device name'
   assert.equal(valid(pending.replace('三星電視','客廳三星電視')),false)
 })
 
+test('search details accept only the fixed lines, in order and complete',()=>{
+  const lines=['電視品牌：Sony','網路：行動網路，沒有 Wi-Fi','搜尋錯誤碼：-72008','找到：Google TV 0 台、Samsung 0 台','配對過：0 台']
+  const build=extra=>['TVRemote 問題回報 · 搜尋或配對失敗','TVRemote 1.0 (45) · iOS 27.3','未連線','尚未找到電視',...extra,'',
+    '最近 60 秒（最多 120 筆，由新到舊）','這段時間沒有操作紀錄'].join('\n')
+  assert.equal(valid(build([])),true)
+  assert.equal(valid(build(lines)),true)
+  assert.equal(valid(build(lines.slice(0,4))),false)
+  assert.equal(valid(build(lines.slice(1))),false)
+  assert.equal(valid(build([...lines].reverse())),false)
+  assert.equal(valid(build([...lines,'配對過：0 台'])),false)
+  for (const [i,text] of [[0,'電視品牌：客廳電視'],[1,'網路：Home-5G'],[1,'網路：192.0.2.9'],[2,'搜尋錯誤碼：Living Room'],[3,'找到：Living Room']]) {
+    assert.equal(valid(build(lines.with(i,text))),false,text)
+  }
+})
+
+test('every brand and network the app can send is accepted',()=>{
+  const read=name=>readFileSync(new URL('../TVRemote/'+name+'.swift',import.meta.url),'utf8')
+  const quoted=text=>[...text.matchAll(/"([^"]+)"/g)].map(m=>m[1])
+  const diagnostics=read('Diagnostics')
+  const brands=[...quoted(/static let noBrand.*/.exec(diagnostics)[0]),...quoted(/static let brands = \[[^\]]*\]/.exec(diagnostics)[0])]
+  const networks=quoted(/var label: String \{[\s\S]*?\n    \}/.exec(diagnostics)[0])
+  assert.equal(brands.length,13)
+  assert.equal(networks.length,6)
+  const build=(brand,network)=>report.replace('沒有播放狀態',['沒有播放狀態','電視品牌：'+brand,'網路：'+network,
+    '搜尋錯誤碼：無','找到：Google TV 1 台、Samsung 0 台','配對過：1 台'].join('\n'))
+  for (const brand of brands) assert.ok(valid(build(brand,'Wi-Fi')),brand)
+  for (const network of networks) assert.ok(valid(build('Sony',network)),network)
+})
+
 // Run on a Mac with the app's Swift types. The portable checks do not require an Apple SDK.
 test('accept every Apple remote key and action', {skip: process.platform !== 'darwin'}, () => {
   const source = ['Wire', 'Events'].map(name =>

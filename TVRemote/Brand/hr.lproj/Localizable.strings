@@ -12,6 +12,8 @@
 "background_off" = "Isključi upravljanje pozadinom na satu";
 "backspace" = "Izbriši znak";
 "bad_code" = "Neispravan kod. Provjeri svih 6 znakova na TV-u.";
+"brand_none" = "Nije odabrano";
+"brand_other" = "Druga";
 "busy" = "Prethodni ključ na čekanju";
 "button" = "Gumb";
 "cancel" = "Odustani";
@@ -21,6 +23,10 @@
 "captions" = "Titlovi";
 "cec" = "Vanjski zaslon treba HDMI-CEC da bi se također uključio.";
 "check_connection" = "Slanje nije uspjelo. Provjeri vezu s TV-om.";
+"check_guest" = "Možeš koristiti i hotspot ovog uređaja. Wi-Fi za goste može blokirati vezu.";
+"check_local" = "Pristup lokalnoj mreži je dopušten";
+"check_local_hint" = "Ako si prije dodirnuo „Nemoj dopustiti”, uključi pristup u Postavkama.";
+"check_power" = "TV je uključen";
 "checking" = "Provjeravanje…";
 "checking_power" = "Provjera napajanja…";
 "choose_captions" = "Najprije odaberi jezik titlova na TV-u.";
@@ -127,7 +133,6 @@
 "no_response" = "TV nije odgovorio. Provjeri vezu i pokušaj ponovno.";
 "no_volume" = "Nema kontrole glasnoće";
 "no_wake" = "Buđenje putem mreže nije dostupno";
-"none_nearby" = "Nema pronađenih TV-a u blizini";
 "not_confirmed" = "Nema potvrde. Pokušaj kasnije ili koristi Dijeli.";
 "not_nearby" = "Nije pronađeno u blizini";
 "not_supported" = "Gumb nije dostupan";
@@ -177,6 +182,7 @@
 "rename_hint" = "Ovo mijenja naziv samo na ovom uređaju. Ostavi prazno za vraćanje izvornog.";
 "repairing" = "Provjeri da je TV “%1$@”. Spremljeni pristup ažurira se samo nakon uspješnog uparivanja.";
 "report_detail" = "Slanje naredbe ne potvrđuje da ju je TV izvršio. Zapisi ne uključuju nazive uređaja, mrežne adrese, kodove za uparivanje, unos teksta ni povijest gledanja.";
+"report_excludes" = "Ne uključuje nazive TV-a, mrežne adrese ni nazive Wi-Fi mreža.";
 "report_format" = "Točno tehničko izvješće u nastavku je na tradicionalnom kineskom. Sadrži veze i događaje daljinskog upravljanja, a ne tvoj uneseni tekst ili povijest gledanja.";
 "report_issue" = "Prijavi problem";
 "report_notice" = "Dodirni Pošalji izvješće za slanje ovog pregleda razvojnom programeru putem Cloudflarea. Izvješća su šifrirana, čuvaju se 14 dana i mogu ih čitati samo razvojni programeri.";
@@ -209,6 +215,8 @@
 "send_tv" = "Pošalji na TV";
 "sending" = "Slanje…";
 "settings" = "Otvori Postavke";
+"setup_no_app" = "Nije potrebna aplikacija na TV-u";
+"setup_wifi" = "Koristi isti Wi-Fi kao TV";
 "share_diagnostics" = "Dijeli dijagnostiku";
 "share_google" = "Najprije poveži Google TV u %1$@. Dijeljenje na Samsung TV-e nije podržano.";
 "share_link" = "Dijeli poveznicu na YouTube video.";
@@ -228,6 +236,7 @@
 "switched" = "TV se promijenio";
 "turn_on" = "Uključi napajanje";
 "tv" = "TV";
+"tv_brand" = "Marka TV-a";
 "tv_busy" = "Čekanje TV-a. Pričekaj.";
 "tv_code" = "6 znakova na TV-u";
 "tv_keyboard" = "TV tipkovnica";
@@ -271,7 +280,6 @@
 "widget_down" = "Smanji glasnoću TV-a";
 "widget_hint" = "Upravljaj TV-om postavljenim za upravljanje zaključanim zaslonom.";
 "widget_up" = "Pojačaj glasnoću TV-a";
-"wifi_check" = "Provjeri je li TV uključen i povezan na isti Wi-Fi ili hotspot kao ovaj uređaj.";
 "youtube_data" = "Postavke i naslovi dolaze izravno s YouTubea. Dodavanje videa mijenja red čekanja na TV-u.";
 "change_unconfirmed" = "TV nije potvrdio promjenu. Pokušaj kasnije.";
 "youtube_link" = "Zalijepi poveznicu na YouTube video";

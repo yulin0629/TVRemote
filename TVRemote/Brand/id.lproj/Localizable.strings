@@ -12,6 +12,8 @@
 "background_off" = "Matikan Kontrol Latar Belakang watch";
 "backspace" = "Hapus karakter";
 "bad_code" = "Kode salah. Periksa semua 6 karakter di TV.";
+"brand_none" = "Belum dipilih";
+"brand_other" = "Lainnya";
 "busy" = "Tombol sebelumnya tertunda";
 "button" = "Tombol";
 "cancel" = "Batal";
@@ -21,6 +23,10 @@
 "captions" = "Subtitel";
 "cec" = "Layar eksternal juga perlu HDMI-CEC untuk menyala.";
 "check_connection" = "Tidak dapat mengirim. Periksa koneksi TV.";
+"check_guest" = "Hotspot perangkat ini juga bisa digunakan. Wi-Fi tamu dapat memblokir koneksi.";
+"check_local" = "Akses Jaringan Lokal diizinkan";
+"check_local_hint" = "Jika sebelumnya Anda mengetuk Jangan Izinkan, aktifkan akses di Setelan.";
+"check_power" = "TV menyala";
 "checking" = "Memeriksa…";
 "checking_power" = "Memeriksa daya…";
 "choose_captions" = "Pilih bahasa subtitel di TV terlebih dahulu.";
@@ -127,7 +133,6 @@
 "no_response" = "TV tidak merespons. Periksa koneksi lalu coba lagi.";
 "no_volume" = "Tidak ada kontrol volume";
 "no_wake" = "Wake jaringan tidak tersedia";
-"none_nearby" = "Tidak ada TV ditemukan di sekitar";
 "not_confirmed" = "Tidak ada konfirmasi. Coba lagi nanti atau gunakan Bagikan.";
 "not_nearby" = "Tidak ditemukan di sekitar";
 "not_supported" = "Tombol tidak tersedia";
@@ -177,6 +182,7 @@
 "rename_hint" = "Ini hanya mengubah nama di perangkat ini. Kosongkan untuk memulihkan nama asli.";
 "repairing" = "Pastikan TV adalah “%1$@”. Akses tersimpan hanya diperbarui setelah pairing berhasil.";
 "report_detail" = "Mengirim perintah tidak berarti TV melakukannya. Log tidak menyertakan nama perangkat, alamat jaringan, kode pairing, input teks, dan riwayat tontonan.";
+"report_excludes" = "Tidak menyertakan nama TV, alamat jaringan, dan nama Wi-Fi.";
 "report_format" = "Laporan teknis tepat di bawah ini dalam Bahasa Mandarin Tradisional. Laporan ini memuat koneksi dan event remote, bukan teks yang Anda ketik atau riwayat tontonan.";
 "report_issue" = "Laporkan masalah";
 "report_notice" = "Ketuk Kirim Laporan untuk mengirim pratinjau ini melalui Cloudflare ke pengembang. Laporan dienkripsi, disimpan selama 14 hari, dan hanya bisa dibaca oleh pengembang.";
@@ -209,6 +215,8 @@
 "send_tv" = "Kirim ke TV";
 "sending" = "Mengirim…";
 "settings" = "Buka Setelan";
+"setup_no_app" = "Tidak perlu aplikasi di TV";
+"setup_wifi" = "Gunakan Wi-Fi yang sama dengan TV Anda";
 "share_diagnostics" = "Bagikan Diagnostik";
 "share_google" = "Hubungkan dulu ke Google TV di %1$@. Membagikan ke TV Samsung tidak didukung.";
 "share_link" = "Bagikan tautan video YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV berubah";
 "turn_on" = "Nyalakan";
 "tv" = "TV";
+"tv_brand" = "Merek TV";
 "tv_busy" = "Menunggu TV. Mohon tunggu.";
 "tv_code" = "6 karakter di TV Anda";
 "tv_keyboard" = "Keyboard TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Turunkan volume TV";
 "widget_hint" = "Kontrol TV yang disiapkan untuk kontrol Layar Terkunci.";
 "widget_up" = "Naikkan volume TV";
-"wifi_check" = "Pastikan TV menyala dan terhubung ke Wi-Fi atau hotspot yang sama dengan perangkat ini.";
 "youtube_data" = "Setelan dan judul diambil langsung dari YouTube. Menambah video mengubah queue di TV Anda.";
 "change_unconfirmed" = "TV belum mengonfirmasi perubahan. Coba lagi nanti.";
 "youtube_link" = "Tempel tautan video YouTube";

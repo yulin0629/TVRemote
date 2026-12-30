@@ -12,6 +12,8 @@
 "background_off" = "Désactiver le contrôle en arrière-plan sur Apple Watch";
 "backspace" = "Supprimer le caractère";
 "bad_code" = "Code incorrect. Vérifiez les 6 caractères affichés sur la TV.";
+"brand_none" = "Non sélectionnée";
+"brand_other" = "Autre";
 "busy" = "Touche précédente en attente";
 "button" = "Bouton";
 "cancel" = "Annuler";
@@ -21,6 +23,10 @@
 "captions" = "Sous-titres";
 "cec" = "Un écran externe doit aussi prendre en charge HDMI-CEC pour s'allumer.";
 "check_connection" = "Envoi impossible. Vérifiez la connexion à la TV.";
+"check_guest" = "Le hotspot de cet appareil fonctionne aussi. Le Wi-Fi invité peut bloquer la connexion.";
+"check_local" = "L’accès au réseau local est autorisé";
+"check_local_hint" = "Si vous avez touché « Ne pas autoriser », activez l’accès dans Réglages.";
+"check_power" = "La TV est allumée";
 "checking" = "Vérification…";
 "checking_power" = "Vérification de l'alimentation…";
 "choose_captions" = "Choisissez d'abord une langue de sous-titres sur la TV.";
@@ -127,7 +133,6 @@
 "no_response" = "La TV n'a pas répondu. Vérifiez la connexion puis réessayez.";
 "no_volume" = "Pas de contrôle du volume";
 "no_wake" = "Réveil réseau indisponible";
-"none_nearby" = "Aucune TV trouvée à proximité";
 "not_confirmed" = "Aucune confirmation. Réessayez plus tard ou utilisez Partager.";
 "not_nearby" = "Introuvable à proximité";
 "not_supported" = "Bouton indisponible";
@@ -177,6 +182,7 @@
 "rename_hint" = "Cela modifie uniquement le nom sur cet appareil. Laissez vide pour restaurer l'original.";
 "repairing" = "Vérifiez que la TV est « %1$@ ». L'accès enregistré est mis à jour uniquement après un appairage réussi.";
 "report_detail" = "L'envoi d'une commande ne confirme pas que la TV l'a exécutée. Les journaux excluent les noms d'appareil, adresses réseau, codes d'appairage, saisie de texte et historique de visionnage.";
+"report_excludes" = "Ne contient ni noms de TV, ni adresses réseau, ni noms de réseaux Wi-Fi.";
 "report_format" = "Le rapport technique exact ci-dessous est en chinois traditionnel. Il contient les événements de connexion et de télécommande, pas votre texte saisi ni votre historique de visionnage.";
 "report_issue" = "Signaler un problème";
 "report_notice" = "Touchez Envoyer le rapport pour envoyer cet aperçu au développeur via Cloudflare. Les rapports sont chiffrés, conservés pendant 14 jours et lisibles uniquement par le développeur.";
@@ -209,6 +215,8 @@
 "send_tv" = "Envoyer à la TV";
 "sending" = "Envoi…";
 "settings" = "Ouvrir Réglages";
+"setup_no_app" = "Aucune app nécessaire sur la TV";
+"setup_wifi" = "Utilisez le même Wi-Fi que votre TV";
 "share_diagnostics" = "Partager les diagnostics";
 "share_google" = "Connectez-vous d'abord à Google TV dans %1$@. Le partage vers les Samsung TV n'est pas pris en charge.";
 "share_link" = "Partagez un lien vidéo YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV modifiée";
 "turn_on" = "Allumer";
 "tv" = "TV";
+"tv_brand" = "Marque de la TV";
 "tv_busy" = "En attente de la TV. Veuillez patienter.";
 "tv_code" = "6 caractères sur votre TV";
 "tv_keyboard" = "Clavier TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Baisser le volume de la TV";
 "widget_hint" = "Contrôlez une TV configurée pour le contrôle via l'écran verrouillé.";
 "widget_up" = "Augmenter le volume de la TV";
-"wifi_check" = "Vérifiez que la TV est allumée et connectée au même Wi-Fi ou au même hotspot que cet appareil.";
 "youtube_data" = "Les réglages et les titres viennent directement de YouTube. L'ajout d'une vidéo modifie la file d'attente sur votre TV.";
 "change_unconfirmed" = "La TV n'a pas confirmé le changement. Réessayez plus tard.";
 "youtube_link" = "Coller un lien vidéo YouTube";

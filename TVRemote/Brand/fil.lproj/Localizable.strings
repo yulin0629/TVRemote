@@ -12,6 +12,8 @@
 "background_off" = "I-off ang watch background control";
 "backspace" = "Delete Character";
 "bad_code" = "Maling code. Suriin ang lahat ng 6 na character sa TV.";
+"brand_none" = "Walang napili";
+"brand_other" = "Iba pa";
 "busy" = "Naghihintay ang nakaraang key";
 "button" = "Button";
 "cancel" = "Kanselahin";
@@ -21,6 +23,10 @@
 "captions" = "Mga caption";
 "cec" = "Kailangan ng HDMI-CEC ng external display para mag-on din.";
 "check_connection" = "Hindi naipadala. Suriin ang koneksyon sa TV.";
+"check_guest" = "Puwede rin ang hotspot ng device na ito. Maaaring harangan ng guest Wi-Fi ang koneksyon.";
+"check_local" = "Pinapayagan ang Local Network access";
+"check_local_hint" = "Kung na-tap mo ang Don’t Allow dati, i-on ito sa Settings.";
+"check_power" = "Naka-on ang TV";
 "checking" = "Sinusuri…";
 "checking_power" = "Sinusuri ang power…";
 "choose_captions" = "Pumili muna ng wika ng caption sa TV.";
@@ -127,7 +133,6 @@
 "no_response" = "Hindi tumugon ang TV. Suriin ang koneksyon at subukang muli.";
 "no_volume" = "Walang kontrol sa volume";
 "no_wake" = "Hindi available ang network wake";
-"none_nearby" = "Walang TV na nahanap sa malapit";
 "not_confirmed" = "Walang kumpirmasyon. Subukan ulit mamaya o gamitin ang Share.";
 "not_nearby" = "Hindi nahanap sa malapit";
 "not_supported" = "Hindi available ang button";
@@ -177,6 +182,7 @@
 "rename_hint" = "Binabago lang nito ang pangalan sa device na ito. Iwan itong blangko para ibalik ang orihinal.";
 "repairing" = "Suriin na ang TV ay “%1$@”. Ina-update lang ang naka-save na access pagkatapos ng matagumpay na pag-pair.";
 "report_detail" = "Ang pagpapadala ng command ay hindi nagsisiguro na naisagawa ito ng TV. Hindi kasama sa logs ang mga pangalan ng device, address ng network, pairing code, text input at history ng panonood.";
+"report_excludes" = "Hindi kasama ang mga pangalan ng TV, address ng network at pangalan ng Wi-Fi.";
 "report_format" = "Ang eksaktong teknikal na ulat sa ibaba ay nasa Traditional Chinese. Naglalaman ito ng mga event sa koneksyon at remote, hindi ng text na tina-type mo o history ng panonood.";
 "report_issue" = "Mag-ulat ng problema";
 "report_notice" = "I-tap ang Ipadala ang Ulat para ipadala ang preview na ito sa developer sa pamamagitan ng Cloudflare. Naka-encrypt ang mga ulat, itinatago nang 14 na araw at mababasa lamang ng developer.";
@@ -209,6 +215,8 @@
 "send_tv" = "Ipadala sa TV";
 "sending" = "Ipinapadala…";
 "settings" = "Buksan ang Settings";
+"setup_no_app" = "Hindi kailangan ng app sa TV";
+"setup_wifi" = "Gamitin ang kaparehong Wi-Fi ng TV mo";
 "share_diagnostics" = "I-share ang Diagnostics";
 "share_google" = "Kumonekta muna sa Google TV sa %1$@. Hindi suportado ang pag-share sa mga Samsung TV.";
 "share_link" = "Mag-share ng link ng video sa YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "Nagbago ang TV";
 "turn_on" = "I-on ang Power";
 "tv" = "TV";
+"tv_brand" = "Brand ng TV";
 "tv_busy" = "Naghihintay sa TV. Pakihintay.";
 "tv_code" = "6 na character sa iyong TV";
 "tv_keyboard" = "Keyboard ng TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Ibaba ang volume ng TV";
 "widget_hint" = "Kontrolin ang TV na naka-set up para sa Lock Screen control.";
 "widget_up" = "Lakasan ang volume ng TV";
-"wifi_check" = "Tiyaking naka-on ang TV at nakakonekta sa kaparehong Wi-Fi o hotspot ng device na ito.";
 "youtube_data" = "Direktang mula sa YouTube ang mga setting at pamagat. Ang pagdagdag ng video ay nagpapalit ng queue sa iyong TV.";
 "change_unconfirmed" = "Hindi kinumpirma ng TV ang pagbabago. Subukan ulit mamaya.";
 "youtube_link" = "Idikit ang link ng video sa YouTube";

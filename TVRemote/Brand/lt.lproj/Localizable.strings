@@ -12,6 +12,8 @@
 "background_off" = "Išjungti laikrodžio fono valdymą";
 "backspace" = "Ištrinti simbolį";
 "bad_code" = "Neteisingas kodas. Patikrinkite visus 6 simbolius TV.";
+"brand_none" = "Nepasirinkta";
+"brand_other" = "Kitas";
 "busy" = "Ankstesnis klavišas laukia";
 "button" = "Mygtukas";
 "cancel" = "Atšaukti";
@@ -21,6 +23,10 @@
 "captions" = "Subtitrai";
 "cec" = "Išoriniam ekranui taip pat reikia HDMI-CEC, kad įsijungtų.";
 "check_connection" = "Nepavyko išsiųsti. Patikrinkite TV ryšį.";
+"check_guest" = "Tinka ir šio įrenginio prieigos taškas. Svečių Wi-Fi gali blokuoti ryšį.";
+"check_local" = "Prieiga prie vietinio tinklo leidžiama";
+"check_local_hint" = "Jei anksčiau palietėte „Neleisti“, įjunkite prieigą Nustatymuose.";
+"check_power" = "TV įjungtas";
 "checking" = "Tikrinama…";
 "checking_power" = "Tikrinamas maitinimas…";
 "choose_captions" = "Pirmiausia TV pasirinkite subtitrų kalbą.";
@@ -127,7 +133,6 @@
 "no_response" = "TV neatsakė. Patikrinkite ryšį ir bandykite dar kartą.";
 "no_volume" = "Nėra garsumo valdymo";
 "no_wake" = "Tinklo pažadinimas nepasiekiamas";
-"none_nearby" = "Netoliese TV nerasta";
 "not_confirmed" = "Patvirtinimo nėra. Bandykite vėliau arba naudokite Bendrinti.";
 "not_nearby" = "Netoliese nerasta";
 "not_supported" = "Mygtukas nepasiekiamas";
@@ -177,6 +182,7 @@
 "rename_hint" = "Tai pakeičia pavadinimą tik šiame įrenginyje. Palikite tuščią, kad atkurtumėte originalų.";
 "repairing" = "Patikrinkite, ar tai „%1$@“. Išsaugota prieiga atnaujinama tik po sėkmingo susiejimo.";
 "report_detail" = "Komandos siuntimas nepatvirtina, kad TV ją atliko. Žurnaluose nėra įrenginių pavadinimų, tinklo adresų, susiejimo kodų, įvesto teksto ir žiūrėjimo istorijos.";
+"report_excludes" = "Neįtraukiami TV pavadinimai, tinklo adresai ir Wi-Fi tinklų pavadinimai.";
 "report_format" = "Tiksli techninė ataskaita žemiau yra tradicine kinų kalba. Joje yra prisijungimo ir nuotolinio valdymo įvykiai, ne jūsų įvestas tekstas ar žiūrėjimo istorija.";
 "report_issue" = "Pranešti apie problemą";
 "report_notice" = "Palieskite Siųsti ataskaitą, kad šią peržiūrą išsiųstumėte kūrėjui per Cloudflare. Ataskaitos yra šifruotos, saugomos 14 dienų ir matomos tik kūrėjui.";
@@ -209,6 +215,8 @@
 "send_tv" = "Siųsti į TV";
 "sending" = "Siunčiama…";
 "settings" = "Atidaryti nustatymus";
+"setup_no_app" = "TV nereikia programėlės";
+"setup_wifi" = "Naudokite tą patį Wi-Fi kaip ir TV";
 "share_diagnostics" = "Bendrinti diagnostiką";
 "share_google" = "Pirmiausia prisijunkite prie Google TV skiltyje %1$@. Bendrinimas su Samsung TV nepalaikomas.";
 "share_link" = "Bendrinkite YouTube vaizdo įrašo nuorodą.";
@@ -228,6 +236,7 @@
 "switched" = "TV pasikeitė";
 "turn_on" = "Įjungti";
 "tv" = "TV";
+"tv_brand" = "TV prekės ženklas";
 "tv_busy" = "Laukiama TV. Palaukite.";
 "tv_code" = "6 simboliai TV ekrane";
 "tv_keyboard" = "TV klaviatūra";
@@ -271,7 +280,6 @@
 "widget_down" = "Mažinti TV garsą";
 "widget_hint" = "Valdykite TV, nustatytą užrakto ekrano valdymui.";
 "widget_up" = "Didinti TV garsą";
-"wifi_check" = "Įsitikinkite, kad TV įjungtas ir prijungtas prie to paties Wi-Fi arba šio įrenginio taško.";
 "youtube_data" = "Nustatymai ir pavadinimai gaunami tiesiai iš YouTube. Pridėjus vaizdo įrašą, eilė jūsų TV pasikeičia.";
 "change_unconfirmed" = "TV nepatvirtino pakeitimo. Bandykite vėliau.";
 "youtube_link" = "Įklijuokite YouTube vaizdo įrašo nuorodą";

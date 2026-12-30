@@ -4,6 +4,14 @@ const version = /^TVRemote \d{1,3}(\.\d{1,3}){1,2} \(\d{1,6}\) · (?:(iOS|iPadOS
 const status = /^(未連線|連線中|請在三星電視上允許 TVRemote|正在取得配對碼|等待配對碼|驗證中|已連線)$/
 const volume = /^電視回報 · 音量 (未知|\d{1,5}\/\d{1,5})(，未?靜音)?$/
 const detail = /^(電視未提供音量控制|尚未收到音量回報|沒有播放狀態|有播放狀態|區域網路搜尋失敗|尚未找到電視)$/
+// Build 45 and later add these five lines, in this order. Older apps and Android omit them.
+const search = [
+  /^電視品牌：(未選擇|Sony|Samsung|TCL|Xiaomi|BenQ|Sharp|Panasonic|Philips|Hisense|Google|LG|其他)$/,
+  /^網路：(Wi-Fi|個人熱點|沒有網路|有線網路|行動網路，沒有 Wi-Fi|其他網路)$/,
+  /^搜尋錯誤碼：(無|-?\d{1,6})$/,
+  /^找到：Google TV \d{1,2} 台、Samsung \d{1,2} 台$/,
+  /^配對過：\d{1,2} 台$/
+]
 const key = /^(點按|長按|放開|手機已送出) · (音量＋|音量－|靜音|電源|首頁|返回|上|下|左|右|確認|輸入來源|鍵盤|播放|暫停|播放或暫停|快轉|倒轉)$/
 const event = /^(開始連線|開始配對|等待輸入配對碼|驗證配對|配對驗證未通過|已連線|連線結束|連線或配對逾時|連線或配對發生錯誤|電視拒絕操作|使用 App 捷徑|使用鍵盤傳送文字|要求調整播放進度|無法確認播放進度|手機傳送失敗)$/
 
@@ -11,6 +19,11 @@ export function valid(text) {
   const [info, history, ...extra] = text.split('\n\n最近 60 秒（最多 120 筆，由新到舊）\n')
   if (!history || extra.length || /[\r\u2028\u2029]/.test(text)) return false
   const [problem, app, state, ...details] = info.split('\n')
+  const added = details.findIndex(s => search[0].test(s))
+  if (added >= 0) {
+    const lines = details.splice(added)
+    if (lines.length !== search.length || !lines.every((s, i) => search[i].test(s))) return false
+  }
   if (!title.test(problem) || !version.test(app) || !status.test(state) ||
       details.length > 2 || !details.every(s => detail.test(s) ||
         (s.startsWith('最近一次') && volume.test(s.slice(4))))) return false

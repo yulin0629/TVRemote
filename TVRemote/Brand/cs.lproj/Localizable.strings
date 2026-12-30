@@ -12,6 +12,8 @@
 "background_off" = "Vypnout ovládání na hodinkách na pozadí";
 "backspace" = "Smazat znak";
 "bad_code" = "Nesprávný kód. Zkontroluj všech 6 znaků na TV.";
+"brand_none" = "Nevybráno";
+"brand_other" = "Jiná";
 "busy" = "Předchozí klávesa čeká";
 "button" = "Tlačítko";
 "cancel" = "Zrušit";
@@ -21,6 +23,10 @@
 "captions" = "Titulky";
 "cec" = "Externí displej potřebuje také HDMI-CEC, aby se zapnul.";
 "check_connection" = "Odeslání se nezdařilo. Zkontroluj připojení k TV.";
+"check_guest" = "Můžeš použít i hotspot tohoto zařízení. Wi-Fi pro hosty může připojení blokovat.";
+"check_local" = "Přístup k místní síti je povolen";
+"check_local_hint" = "Pokud jsi dříve klepnul na „Nepovolit“, zapni přístup v Nastavení.";
+"check_power" = "TV je zapnutá";
 "checking" = "Kontroluji…";
 "checking_power" = "Kontroluji napájení…";
 "choose_captions" = "Nejprve vyber na TV jazyk titulků.";
@@ -127,7 +133,6 @@
 "no_response" = "TV neodpověděla. Zkontroluj připojení a zkus to znovu.";
 "no_volume" = "Žádné ovládání hlasitosti";
 "no_wake" = "Síťové probuzení není k dispozici";
-"none_nearby" = "V okolí nebyly nalezeny žádné TV";
 "not_confirmed" = "Žádné potvrzení. Zkus to později nebo použij Sdílet.";
 "not_nearby" = "V okolí nenalezeno";
 "not_supported" = "Tlačítko není k dispozici";
@@ -177,6 +182,7 @@
 "rename_hint" = "Tím se změní jen název na tomto zařízení. Pro obnovení původního ho ponech prázdné.";
 "repairing" = "Ověř, že jde o TV „%1$@“. Uložený přístup se aktualizuje jen po úspěšném párování.";
 "report_detail" = "Odeslání příkazu nepotvrzuje, že ho TV provedla. Záznamy neobsahují názvy zařízení, síťové adresy, párovací kódy, zadaný text ani historii sledování.";
+"report_excludes" = "Neobsahuje názvy TV, síťové adresy ani názvy Wi-Fi sítí.";
 "report_format" = "Přesná technická zpráva níže je v tradiční čínštině. Obsahuje události připojení a ovládání, ne tvůj zadaný text ani historii sledování.";
 "report_issue" = "Nahlásit problém";
 "report_notice" = "Klepnutím na Odeslat hlášení pošleš tento náhled přes Cloudflare vývojáři. Hlášení jsou šifrovaná, uchovávají se 14 dní a číst je může jen vývojář.";
@@ -209,6 +215,8 @@
 "send_tv" = "Odeslat na TV";
 "sending" = "Odesílám…";
 "settings" = "Otevřít Nastavení";
+"setup_no_app" = "Na TV není potřeba žádná aplikace";
+"setup_wifi" = "Použij stejnou Wi-Fi jako TV";
 "share_diagnostics" = "Sdílet diagnostiku";
 "share_google" = "Nejprve připoj Google TV v %1$@. Sdílení na Samsung TV není podporováno.";
 "share_link" = "Sdílej odkaz na video YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV se změnila";
 "turn_on" = "Zapnout";
 "tv" = "TV";
+"tv_brand" = "Značka TV";
 "tv_busy" = "Čekám na TV. Počkej prosím.";
 "tv_code" = "6 znaků na TV";
 "tv_keyboard" = "Klávesnice TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Snížit hlasitost TV";
 "widget_hint" = "Ovládej TV nastavenou pro ovládání ze zamknuté obrazovky.";
 "widget_up" = "Zvýšit hlasitost TV";
-"wifi_check" = "Ujisti se, že je TV zapnutá a připojená ke stejné Wi-Fi nebo hotspotu jako toto zařízení.";
 "youtube_data" = "Nastavení a názvy pocházejí přímo z YouTube. Přidání videa změní frontu na TV.";
 "change_unconfirmed" = "TV nepotvrdila změnu. Zkus to později.";
 "youtube_link" = "Vložit odkaz na video YouTube";

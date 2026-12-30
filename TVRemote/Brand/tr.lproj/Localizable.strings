@@ -12,6 +12,8 @@
 "background_off" = "Saat arka plan denetimini kapat";
 "backspace" = "Karakter sil";
 "bad_code" = "Kod yanlış. TV'deki 6 karakterin tamamını kontrol edin.";
+"brand_none" = "Seçilmedi";
+"brand_other" = "Diğer";
 "busy" = "Önceki tuş beklemede";
 "button" = "Düğme";
 "cancel" = "İptal";
@@ -21,6 +23,10 @@
 "captions" = "Altyazılar";
 "cec" = "Harici ekranın da açılması için HDMI-CEC gerekir.";
 "check_connection" = "Gönderilemedi. TV bağlantısını kontrol edin.";
+"check_guest" = "Bu cihazın hotspot'unu da kullanabilirsiniz. Misafir Wi-Fi ağı bağlantıyı engelleyebilir.";
+"check_local" = "Yerel Ağ erişimine izin verildi";
+"check_local_hint" = "Daha önce “İzin Verme”ye dokunduysanız Ayarlar'dan erişimi açın.";
+"check_power" = "TV açık";
 "checking" = "Kontrol ediliyor…";
 "checking_power" = "Güç kontrol ediliyor…";
 "choose_captions" = "Önce TV'de bir altyazı dili seçin.";
@@ -127,7 +133,6 @@
 "no_response" = "TV yanıt vermedi. Bağlantıyı kontrol edin ve yeniden deneyin.";
 "no_volume" = "Ses kontrolü yok";
 "no_wake" = "Ağdan uyandırma kullanılamıyor";
-"none_nearby" = "Yakında TV bulunamadı";
 "not_confirmed" = "Onay yok. Daha sonra tekrar deneyin veya Paylaş'ı kullanın.";
 "not_nearby" = "Yakında bulunamadı";
 "not_supported" = "Düğme kullanılamıyor";
@@ -177,6 +182,7 @@
 "rename_hint" = "Bu yalnızca bu cihazdaki adı değiştirir. Özgün adı geri yüklemek için boş bırakın.";
 "repairing" = "TV'nin “%1$@” olduğunu doğrulayın. Kayıtlı erişim yalnızca başarılı eşleştirmeden sonra güncellenir.";
 "report_detail" = "Komut göndermek, TV'nin bunu uyguladığını doğrulamaz. Günlüklerde cihaz adları, ağ adresleri, eşleştirme kodları, metin girişi ve izleme geçmişi yer almaz.";
+"report_excludes" = "TV adları, ağ adresleri ve Wi-Fi adları dahil değildir.";
 "report_format" = "Aşağıdaki tam teknik rapor Geleneksel Çince'dir. Bağlantı ve uzaktan kumanda olaylarını içerir, yazdığınız metni veya izleme geçmişinizi içermez.";
 "report_issue" = "Sorun bildir";
 "report_notice" = "Bu önizlemeyi geliştiriciye Cloudflare üzerinden göndermek için Rapor Gönder'e dokunun. Raporlar şifrelenir, 14 gün saklanır ve yalnızca geliştirici tarafından okunabilir.";
@@ -209,6 +215,8 @@
 "send_tv" = "TV'ye gönder";
 "sending" = "Gönderiliyor…";
 "settings" = "Ayarlar'ı aç";
+"setup_no_app" = "TV'de uygulama gerekmez";
+"setup_wifi" = "TV'nizle aynı Wi-Fi ağını kullanın";
 "share_diagnostics" = "Tanılama bilgilerini paylaş";
 "share_google" = "Önce %1$@ içinde Google TV'ye bağlanın. Samsung TV'lere paylaşım desteklenmez.";
 "share_link" = "Bir YouTube video bağlantısı paylaşın.";
@@ -228,6 +236,7 @@
 "switched" = "TV değişti";
 "turn_on" = "Güç aç";
 "tv" = "TV";
+"tv_brand" = "TV markası";
 "tv_busy" = "TV bekleniyor. Lütfen bekleyin.";
 "tv_code" = "TV'nizdeki 6 karakter";
 "tv_keyboard" = "TV klavyesi";
@@ -271,7 +280,6 @@
 "widget_down" = "TV sesini azalt";
 "widget_hint" = "Kilidi Ekranı kontrolü için ayarlanmış bir TV'yi kontrol edin.";
 "widget_up" = "TV sesini artır";
-"wifi_check" = "TV'nin açık ve bu cihazla aynı Wi-Fi'a veya hotspot'a bağlı olduğundan emin olun.";
 "youtube_data" = "Ayarlar ve başlıklar doğrudan YouTube'dan gelir. Video eklemek, TV'nizdeki sırayı değiştirir.";
 "change_unconfirmed" = "TV değişikliği onaylamadı. Daha sonra yeniden deneyin.";
 "youtube_link" = "Bir YouTube video bağlantısı yapıştır";

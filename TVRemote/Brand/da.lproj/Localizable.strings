@@ -12,6 +12,8 @@
 "background_off" = "Slå baggrundsstyring på ur fra";
 "backspace" = "Slet tegn";
 "bad_code" = "Forkert kode. Tjek alle 6 tegn på TV'et.";
+"brand_none" = "Ikke valgt";
+"brand_other" = "Andet";
 "busy" = "Forrige tast venter";
 "button" = "Knapp";
 "cancel" = "Annuller";
@@ -21,6 +23,10 @@
 "captions" = "Undertekster";
 "cec" = "En ekstern skærm skal også bruge HDMI-CEC for at tænde.";
 "check_connection" = "Kunne ikke sende. Tjek TV-forbindelsen.";
+"check_guest" = "Du kan også bruge denne enheds hotspot. Wi-Fi til gæster kan blokere forbindelsen.";
+"check_local" = "Adgang til det lokale netværk er tilladt";
+"check_local_hint" = "Hvis du tidligere trykkede på »Tillad ikke«, skal du slå adgangen til i Indstillinger.";
+"check_power" = "TV'et er tændt";
 "checking" = "Tjekker…";
 "checking_power" = "Tjekker strøm…";
 "choose_captions" = "Vælg først et undertekstsprog på TV'et.";
@@ -127,7 +133,6 @@
 "no_response" = "TV'et svarede ikke. Tjek forbindelsen, og prøv igen.";
 "no_volume" = "Ingen lydstyrkekontrol";
 "no_wake" = "Netværksvækning ikke tilgængelig";
-"none_nearby" = "Ingen TV'er fundet i nærheden";
 "not_confirmed" = "Ingen bekræftelse. Prøv igen senere, eller brug Del.";
 "not_nearby" = "Ikke fundet i nærheden";
 "not_supported" = "Knappen er ikke tilgængelig";
@@ -177,6 +182,7 @@
 "rename_hint" = "Dette ændrer kun navnet på denne enhed. Lad det stå tomt for at gendanne det oprindelige.";
 "repairing" = "Kontroller, at TV'et er “%1$@”. Gemt adgang opdateres kun efter vellykket parring.";
 "report_detail" = "Når du sender en kommando, bekræfter det ikke, at TV'et udførte den. Logfiler udelader enhedsnavne, netværksadresser, parringskoder, tekstinput og visningshistorik.";
+"report_excludes" = "Indeholder ikke TV-navne, netværksadresser eller Wi-Fi-navne.";
 "report_format" = "Den præcise tekniske rapport nedenfor er på traditionelt kinesisk. Den indeholder forbindelses- og fjernhændelser, ikke din indtastede tekst eller visningshistorik.";
 "report_issue" = "Rapportér et problem";
 "report_notice" = "Tryk Send rapport for at sende denne forhåndsvisning via Cloudflare til udvikleren. Rapporter er krypterede, gemmes i 14 dage og kan kun læses af udvikleren.";
@@ -209,6 +215,8 @@
 "send_tv" = "Send til TV";
 "sending" = "Sender…";
 "settings" = "Åbn Indstillinger";
+"setup_no_app" = "Ingen app nødvendig på TV'et";
+"setup_wifi" = "Brug samme Wi-Fi som dit TV";
 "share_diagnostics" = "Del diagnostik";
 "share_google" = "Opret først forbindelse til Google TV i %1$@. Deling til Samsung TV'er understøttes ikke.";
 "share_link" = "Del et YouTube-videolink.";
@@ -228,6 +236,7 @@
 "switched" = "TV ændret";
 "turn_on" = "Tænd";
 "tv" = "TV";
+"tv_brand" = "TV-mærke";
 "tv_busy" = "Venter på TV'et. Vent venligst.";
 "tv_code" = "6 tegn på dit TV";
 "tv_keyboard" = "TV-tastatur";
@@ -271,7 +280,6 @@
 "widget_down" = "Sænk TV-lydstyrken";
 "widget_hint" = "Styr et TV, der er konfigureret til Låseskærm-kontrol.";
 "widget_up" = "Øg TV-lydstyrken";
-"wifi_check" = "Sørg for, at TV'et er tændt og forbundet til det samme Wi-Fi eller hotspot som denne enhed.";
 "youtube_data" = "Indstillinger og titler kommer direkte fra YouTube. Tilføjelse af en video ændrer køen på dit TV.";
 "change_unconfirmed" = "TV'et har ikke bekræftet ændringen. Prøv igen senere.";
 "youtube_link" = "Indsæt et YouTube-videolink";

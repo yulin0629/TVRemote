@@ -12,6 +12,8 @@
 "background_off" = "Bediening op watch op de achtergrond uit";
 "backspace" = "Teken verwijderen";
 "bad_code" = "Onjuiste code. Controleer alle 6 tekens op de TV.";
+"brand_none" = "Niet geselecteerd";
+"brand_other" = "Anders";
 "busy" = "Vorige toets in behandeling";
 "button" = "Knop";
 "cancel" = "Annuleren";
@@ -21,6 +23,10 @@
 "captions" = "Ondertitels";
 "cec" = "Een extern beeldscherm heeft ook HDMI-CEC nodig om in te schakelen.";
 "check_connection" = "Verzenden mislukt. Controleer de TV-verbinding.";
+"check_guest" = "De hotspot van dit apparaat werkt ook. Wi-Fi voor gasten kan de verbinding blokkeren.";
+"check_local" = "Toegang tot het lokale netwerk is toegestaan";
+"check_local_hint" = "Als je eerder op ‘Sta niet toe’ hebt getikt, schakel je de toegang in via Instellingen.";
+"check_power" = "De TV staat aan";
 "checking" = "Controleren…";
 "checking_power" = "Voeding controleren…";
 "choose_captions" = "Kies eerst een ondertitelingstaal op de TV.";
@@ -127,7 +133,6 @@
 "no_response" = "De TV reageerde niet. Controleer de verbinding en probeer opnieuw.";
 "no_volume" = "Geen volumeregeling";
 "no_wake" = "Netwerkwekker niet beschikbaar";
-"none_nearby" = "Geen TV's in de buurt gevonden";
 "not_confirmed" = "Geen bevestiging. Probeer later opnieuw of gebruik Delen.";
 "not_nearby" = "Niet in de buurt gevonden";
 "not_supported" = "Knop niet beschikbaar";
@@ -177,6 +182,7 @@
 "rename_hint" = "Dit wijzigt alleen de naam op dit apparaat. Laat leeg om de oorspronkelijke naam te herstellen.";
 "repairing" = "Controleer of de TV “%1$@” is. Opgeslagen toegang wordt alleen bijgewerkt na geslaagd koppelen.";
 "report_detail" = "Als je een opdracht verzendt, wordt niet bevestigd dat de TV deze heeft uitgevoerd. Logboeken sluiten apparaatnamen, netwerkadressen, koppelcodes, ingevoerde tekst en kijkgeschiedenis uit.";
+"report_excludes" = "Bevat geen TV-namen, netwerkadressen of Wi-Fi-namen.";
 "report_format" = "Het exacte technische rapport hieronder is in Traditioneel Chinees. Het bevat verbindings- en afstandsgebeurtenissen, niet je getypte tekst of kijkgeschiedenis.";
 "report_issue" = "Probleem melden";
 "report_notice" = "Tik op Rapport verzenden om dit voorbeeld via Cloudflare naar de ontwikkelaar te sturen. Rapporten zijn versleuteld, 14 dagen bewaard en alleen leesbaar voor de ontwikkelaar.";
@@ -209,6 +215,8 @@
 "send_tv" = "Naar TV sturen";
 "sending" = "Verzenden…";
 "settings" = "Instellingen openen";
+"setup_no_app" = "Geen app op de TV nodig";
+"setup_wifi" = "Gebruik hetzelfde Wi-Fi-netwerk als je TV";
 "share_diagnostics" = "Diagnostiek delen";
 "share_google" = "Verbind eerst met Google TV in %1$@. Delen naar Samsung TV's wordt niet ondersteund.";
 "share_link" = "Deel een YouTube-videolink.";
@@ -228,6 +236,7 @@
 "switched" = "TV gewijzigd";
 "turn_on" = "Aanzetten";
 "tv" = "TV";
+"tv_brand" = "TV-merk";
 "tv_busy" = "Wachten op de TV. Even geduld.";
 "tv_code" = "6 tekens op je TV";
 "tv_keyboard" = "TV-toetsenbord";
@@ -271,7 +280,6 @@
 "widget_down" = "TV-volume zachter";
 "widget_hint" = "Bedien een TV die is ingesteld voor bediening via het toegangsscherm.";
 "widget_up" = "TV-volume harder";
-"wifi_check" = "Zorg dat de TV aan staat en verbonden is met hetzelfde Wi-Fi of hotspot als dit apparaat.";
 "youtube_data" = "Instellingen en titels komen rechtstreeks van YouTube. Als je een video toevoegt, verandert de wachtrij op je TV.";
 "change_unconfirmed" = "De TV heeft de wijziging niet bevestigd. Probeer later opnieuw.";
 "youtube_link" = "YouTube-videolink plakken";

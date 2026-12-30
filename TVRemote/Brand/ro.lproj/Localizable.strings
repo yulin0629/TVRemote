@@ -12,6 +12,8 @@
 "background_off" = "Oprește controlul în fundal pe watch";
 "backspace" = "Șterge caracterul";
 "bad_code" = "Cod incorect. Verifică toate cele 6 caractere de pe TV.";
+"brand_none" = "Neselectată";
+"brand_other" = "Alta";
 "busy" = "Tastă anterioară în așteptare";
 "button" = "Buton";
 "cancel" = "Anulează";
@@ -21,6 +23,10 @@
 "captions" = "Subtitrări";
 "cec" = "Un ecran extern are nevoie de HDMI-CEC pentru a porni și el.";
 "check_connection" = "Nu s-a putut trimite. Verifică conexiunea TV-ului.";
+"check_guest" = "Poți folosi și hotspotul acestui dispozitiv. Rețeaua Wi-Fi pentru oaspeți poate bloca conexiunea.";
+"check_local" = "Accesul la rețeaua locală este permis";
+"check_local_hint" = "Dacă ai atins anterior „Nu permiteți”, activează accesul în Setări.";
+"check_power" = "TV-ul este pornit";
 "checking" = "Se verifică…";
 "checking_power" = "Se verifică alimentarea…";
 "choose_captions" = "Alege mai întâi o limbă pentru subtitrări pe TV.";
@@ -127,7 +133,6 @@
 "no_response" = "TV-ul nu a răspuns. Verifică conexiunea și încearcă din nou.";
 "no_volume" = "Fără control al volumului";
 "no_wake" = "Trezirea din rețea indisponibilă";
-"none_nearby" = "Nu s-au găsit TV-uri în apropiere";
 "not_confirmed" = "Fără confirmare. Încearcă mai târziu sau folosește Partajează.";
 "not_nearby" = "Nu s-a găsit în apropiere";
 "not_supported" = "Buton indisponibil";
@@ -177,6 +182,7 @@
 "rename_hint" = "Aceasta schimbă numele doar pe acest dispozitiv. Lasă gol pentru a restaura numele original.";
 "repairing" = "Verifică dacă TV-ul este “%1$@”. Accesul salvat se actualizează doar după o împerechere reușită.";
 "report_detail" = "Trimiterea unei comenzi nu confirmă faptul că TV-ul a acționat-o. Jurnalele exclud numele dispozitivelor, adresele de rețea, codurile de împerechere, textul introdus și istoricul vizionării.";
+"report_excludes" = "Nu include numele TV-urilor, adresele de rețea sau numele rețelelor Wi-Fi.";
 "report_format" = "Raportul tehnic exact de mai jos este în chineză tradițională. Conține evenimente de conexiune și telecomandă, nu textul tău tastat sau istoricul vizionării.";
 "report_issue" = "Raportează o problemă";
 "report_notice" = "Atinge Trimite raport pentru a trimite această previzualizare prin Cloudflare către dezvoltator. Rapoartele sunt criptate, păstrate 14 zile și pot fi citite doar de dezvoltator.";
@@ -209,6 +215,8 @@
 "send_tv" = "Trimite la TV";
 "sending" = "Se trimite…";
 "settings" = "Deschide Setări";
+"setup_no_app" = "Nu ai nevoie de o aplicație pe TV";
+"setup_wifi" = "Folosește același Wi-Fi ca TV-ul tău";
 "share_diagnostics" = "Partajează diagnostice";
 "share_google" = "Mai întâi conectează-te la Google TV în %1$@. Partajarea pe Samsung TV-uri nu este acceptată.";
 "share_link" = "Partajează un link video YouTube.";
@@ -228,6 +236,7 @@
 "switched" = "TV schimbat";
 "turn_on" = "Pornește";
 "tv" = "TV";
+"tv_brand" = "Marca TV-ului";
 "tv_busy" = "Se așteaptă TV-ul. Te rugăm să aștepți.";
 "tv_code" = "6 caractere pe TV";
 "tv_keyboard" = "Tastatură TV";
@@ -271,7 +280,6 @@
 "widget_down" = "Scade volumul TV-ului";
 "widget_hint" = "Controlează un TV configurat pentru control de pe ecranul de blocare.";
 "widget_up" = "Crește volumul TV-ului";
-"wifi_check" = "Asigură-te că TV-ul este pornit și conectat la același Wi-Fi sau hotspot ca acest dispozitiv.";
 "youtube_data" = "Setările și titlurile vin direct de la YouTube. Adăugarea unui video schimbă coada de pe TV.";
 "change_unconfirmed" = "TV-ul nu a confirmat modificarea. Încearcă mai târziu.";
 "youtube_link" = "Lipește un link video YouTube";
