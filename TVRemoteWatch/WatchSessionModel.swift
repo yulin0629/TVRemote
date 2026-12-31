@@ -136,20 +136,28 @@ private final class WCWatchSessionTransport: NSObject, WatchSessionTransport, WC
         return try? JSONDecoder().decode(WatchSnapshot.self, from: data)
     }
 
-    func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void) {
+    func request(_ envelope: WatchCommandEnvelope, completion: @escaping @MainActor @Sendable (WatchDelivery) -> Void) {
         guard let data = try? JSONEncoder().encode(envelope) else { completion(.rejected(.malformed)); return }
         revision &+= 1
         let requested = revision
-        WCSession.default.sendMessage(["payload": data], replyHandler: { [weak self] reply in
+        Self.send(["payload": data], reply: { [weak self] reply in
             let result = (reply["payload"] as? Data).flatMap { try? JSONDecoder().decode(WatchDelivery.self, from: $0) }
             let snapshot = (reply["state"] as? Data).flatMap { try? JSONDecoder().decode(WatchSnapshot.self, from: $0) }
             Task { @MainActor in
                 if let self, self.revision == requested, let snapshot { self.handler?(snapshot) }
                 completion(result ?? .indeterminate)
             }
-        }, errorHandler: { error in
-            completion((error as? WCError)?.code == .messageReplyTimedOut ? .indeterminate : .offline)
+        }, failure: { error in
+            let result = (error as? WCError)?.code == .messageReplyTimedOut ? WatchDelivery.indeterminate : .offline
+            Task { @MainActor in completion(result) }
         })
+    }
+
+    // WatchConnectivity may answer off the main thread but doesn't declare its handlers Sendable.
+    // Without these types a closure written on the main actor compiles, then traps when that happens.
+    private static func send(_ message: [String: Any], reply: @escaping @Sendable ([String: Any]) -> Void,
+                             failure: @escaping @Sendable (Error) -> Void) {
+        WCSession.default.sendMessage(message, replyHandler: reply, errorHandler: failure)
     }
 
     func observe(_ handler: @escaping (WatchSnapshot) -> Void) { self.handler = handler }
@@ -164,14 +172,14 @@ private final class WCWatchSessionTransport: NSObject, WatchSessionTransport, WC
         guard isReachable else { receiveContext(); return }
         revision &+= 1
         let requested = revision
-        WCSession.default.sendMessage(["snapshot": true], replyHandler: { [weak self] reply in
+        Self.send(["snapshot": true], reply: { [weak self] reply in
             guard let data = reply["payload"] as? Data,
                   let latest = try? JSONDecoder().decode(WatchSnapshot.self, from: data) else { return }
             Task { @MainActor in
                 guard let self, self.revision == requested, self.isReachable else { return }
                 self.handler?(latest)
             }
-        }, errorHandler: { [weak self] _ in
+        }, failure: { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.revision == requested else { return }
                 self.handler?(WatchSnapshot(tv: nil))

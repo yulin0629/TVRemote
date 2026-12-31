@@ -78,6 +78,6 @@ protocol WatchSessionTransport: AnyObject {
     func activate()
     func refresh()
     func snapshot() -> WatchSnapshot?
-    func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void)
+    func request(_ envelope: WatchCommandEnvelope, completion: @escaping @MainActor @Sendable (WatchDelivery) -> Void)
     func observe(_ handler: @escaping (WatchSnapshot) -> Void)
 }

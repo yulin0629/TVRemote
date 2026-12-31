@@ -102,6 +102,8 @@ final class PhoneWatchBridge: NSObject, WCSessionDelegate {
                              replyHandler: @escaping ([String: Any]) -> Void) {
         let data = message["payload"] as? Data
         let wantsSnapshot = message["snapshot"] as? Bool == true
+        // Called once, and WatchConnectivity accepts the reply from any thread.
+        nonisolated(unsafe) let replyHandler = replyHandler
         Task { @MainActor in
             if wantsSnapshot {
                 replyHandler(Self.encode(await self.refresh()))

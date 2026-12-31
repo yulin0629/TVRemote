@@ -194,7 +194,7 @@ private final class MockWatchTransport: WatchSessionTransport {
     let reply: WatchDelivery
     private(set) var requests = [WatchCommandEnvelope]()
     var holdFirst = false
-    var held: ((WatchDelivery) -> Void)?
+    var held: (@MainActor @Sendable (WatchDelivery) -> Void)?
     private var observer: ((WatchSnapshot) -> Void)?
 
     init(reachable: Bool, snapshot: WatchSnapshot? = nil, reply: WatchDelivery = .delivered) {
@@ -207,7 +207,7 @@ private final class MockWatchTransport: WatchSessionTransport {
     func refresh() { observer?(storedSnapshot ?? WatchSnapshot(tv: nil)) }
     func snapshot() -> WatchSnapshot? { storedSnapshot }
     func observe(_ handler: @escaping (WatchSnapshot) -> Void) { observer = handler }
-    func request(_ envelope: WatchCommandEnvelope, completion: @escaping (WatchDelivery) -> Void) {
+    func request(_ envelope: WatchCommandEnvelope, completion: @escaping @MainActor @Sendable (WatchDelivery) -> Void) {
         requests.append(envelope)
         if holdFirst && requests.count == 1 { held = completion } else { completion(reply) }
     }

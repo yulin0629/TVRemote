@@ -204,7 +204,7 @@ Cast 連線不啟動投放，也不傳送媒體網址。透過 [Cast 媒體訊�
 | --- | --- |
 | 專案測試 | [ProtocolTests](../TVRemoteTests/ProtocolTests.swift) 和 [ContextTests](../TVRemoteTests/ContextTests.swift) 在 iPhone 14 Pro 與 iPad Pro 11 吋模擬器各 26 項通過，涵蓋舊版配對資料相容性、配對、長按、媒體鍵、訊息分框、協商、音量、鍵盤、Keychain、時間軸支援度、換 App 時遲到的播放訊息及字幕語言的切換與保留。 |
 | 取消配對後重試 | 限定同一台電視、兩次嘗試，舊結果成功或失敗都曾在 4 步內干擾重試。以隔離的 Swift 測試控制完成順序，兩例均先失敗再通過。修正後 TLC 遍歷 16 個狀態，3 項條件通過，3 個指定交錯皆可達。模型到開啟通道為止，不涵蓋網路、配對碼或 Keychain 故障。 |
-| 架構與並行 | Remote、Channel 和 CastPlayback 限定 MainActor。舊版原始碼曾通過 Swift 6 嚴格並行型別檢查，專案仍使用 Swift 5 語言模式。 |
+| 架構與並行 | Remote、Channel 和 CastPlayback 限定 MainActor。專案使用 Swift 6 語言模式。系統從背景執行緒呼叫的回呼必須標成 `@Sendable`，否則編譯會過，執行時才閃退。 |
 | iPhone 介面 | iPhone 14 模擬器用隔離資料檢查深淺色與放大字體。播放時圓盤和時間軸並存。第 23 版選擇直接顯示 YouTube 控制時，Netflix 捷徑移至「⋯」。 |
 | 實體 Chromecast | 已配對的 iPad 模擬器可重新連線。確認 YouTube 播放、暫停、雙向跳轉，以及 Google TV 首頁、YouTube 和 Netflix 的前景 App 回報。 |
 | 切換到 Netflix | YouTube 設定面板已收起，方向圓盤仍可用。前景 App 名稱只能識別目前使用的 App，不能用來判斷是否正在播放。 |

@@ -100,7 +100,15 @@ enum QuickAccess {
     static func hideCard(except id: String? = nil) {
         for activity in activities where activity.id != id {
             ending.insert(activity.id)
-            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            let id = activity.id
+            Task { await end(id) }
+        }
+    }
+
+    // An Activity can't cross actors, so these look it up where they use it.
+    private nonisolated static func end(_ id: String) async {
+        for activity in Activity<RemoteActivity>.activities where activity.id == id {
+            await activity.end(nil, dismissalPolicy: .immediate)
         }
     }
 
@@ -182,8 +190,9 @@ enum QuickAccess {
         try await link.press(key)
     }
 
-    private static func report(failure: Bool, token: String) async {
-        for activity in activities where activity.attributes.token == token && activity.content.state.failure != failure {
+    private nonisolated static func report(failure: Bool, token: String) async {
+        for activity in Activity<RemoteActivity>.activities
+        where activity.attributes.token == token && activity.content.state.failure != failure {
             await activity.update(ActivityContent(state: .init(failure: failure), staleDate: activity.attributes.expiry))
         }
     }

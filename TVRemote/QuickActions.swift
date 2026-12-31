@@ -16,15 +16,15 @@ enum QuickKey: String, AppEnum {
     // Raw values are stored by controls the user has already placed.
     case playback, quieter, louder, pause, play
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "key_type"
-    static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "key_type"
+    static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .playback: "play_pause", .quieter: "quieter", .louder: "louder",
         .pause: "pause", .play: "play"
     ]
 }
 
 struct RemoteIntent: LiveActivityIntent {
-    static var title: LocalizedStringResource = "control_tv"
+    static let title: LocalizedStringResource = "control_tv"
     static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
     static var isDiscoverable: Bool { false }
     @Parameter(title: "button") var key: QuickKey
