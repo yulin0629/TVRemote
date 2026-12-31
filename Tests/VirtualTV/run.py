@@ -315,6 +315,7 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--case", choices=TESTS, action="append",
                            help="Repeat for several flows on one disposable simulator. Default: baseline + lifecycle.")
+    selection.add_argument("--all", action="store_true", help="Every flow, as required before a release.")
     selection.add_argument("--verify-faults", action="store_true")
     args = parser.parse_args()
     started = time.monotonic()
@@ -324,7 +325,7 @@ def main():
         sim = ["xcrun", "simctl"]
         device = sp.check_output(sim + ["clone", template(), work.name], text=True).strip()
         try:
-            cases = list(dict.fromkeys(args.case or ("baseline", "lifecycle")))
+            cases = list(dict.fromkeys(TESTS if args.all else args.case or ("baseline", "lifecycle")))
             # Compile before booting, so the two heaviest phases do not overlap.
             if xcodebuild(work, device, cases[0], "build-for-testing").returncode:
                 print_log(work)

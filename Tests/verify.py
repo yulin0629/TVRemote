@@ -87,7 +87,7 @@ def command(stage, apk=False):
         "locale": python + ["Tests/check-localizations.py"],
         "reports": ["node", "--test", "Reports/worker.test.mjs"],
         "android": ["./Android/test.sh"] + (["--apk"] if apk else []),
-        "virtual": python + ["Tests/VirtualTV/run.py"],
+        "virtual": python + ["Tests/VirtualTV/run.py", "--all"],
         "faults": python + ["Tests/VirtualTV/run.py", "--verify-faults"],
         "mutation": python + ["Tests/mutation.py"],
     }[stage]

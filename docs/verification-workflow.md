@@ -23,11 +23,11 @@ python3 -B Tests/VirtualTV/run.py --case bravia-inputs --case bravia-native
 python3 -B Tests/VirtualTV/run.py --case sony-wake --case bravia-power --case bravia-picker --case bravia-legacy
 ```
 
-可重複指定 `--case`。省略時執行完整的 `baseline` 和 `lifecycle`。每次呼叫共用一個暫時模擬器，各案例獨立啟動接收端。單項適合迭代，所有單項都跑一遍會重複配對，沒有必要再疊到候選流程。故障注入模式本身會先跑完整正常流程。
+可重複指定 `--case`。省略時執行完整的 `baseline` 和 `lifecycle`。每次呼叫共用一個暫時模擬器，各案例獨立啟動接收端。單項適合迭代。`--all` 依序執行全部案例，遇到第一個失敗就停止，發版前的候選流程使用這個模式。只跑兩條時，三個 Sony 案例曾失效超過一週沒人發現。全部跑完約 20 分鐘。執行期間避免在同一台電腦跑其他模擬器測試，負載過高時各案例會明顯變慢，曾同時出現一次三星鎖定畫面案例漏收按鍵，原因未證實。故障注入模式只會先跑 `baseline` 和 `lifecycle`，不能代替 `--all`。
 
 ## TestFlight 候選
 
-1. 確認版本號一致並提交。執行 `Tests/verify.sh candidate` 核對多語系、iPhone、iPad、Watch 與兩條完整虛擬流程。以 `--plan` 預覽，`--fresh` 強制重驗。使用 `TVREMOTE_IOS_DEVICE`、`TVREMOTE_IPAD_DEVICE`、`TVREMOTE_WATCH_DEVICE` 可指定模擬器名稱。
+1. 確認版本號一致並提交。執行 `Tests/verify.sh candidate` 核對多語系、iPhone、iPad、Watch 與全部虛擬流程。任何一條失敗都不能封存。以 `--plan` 預覽，`--fresh` 強制重驗。使用 `TVREMOTE_IOS_DEVICE`、`TVREMOTE_IPAD_DEVICE`、`TVREMOTE_WATCH_DEVICE` 可指定模擬器名稱。
 2. 檢視相對於上次發行版的差異、已知限制與結果。**先完成程式碼審查，再封存**。記下審查時的完整提交識別碼。修正後重跑候選和審查。
 3. 執行 `Tests/verify.sh archive --reviewed <審查過的完整提交> --archive-path <新路徑.xcarchive>`。封存前後都會比對版本和證據。核對封存中的主程式、手錶、兩個延伸功能的識別碼、版本、顯示名稱與簽章。指令不會自動上傳。
 4. 查詢 App Store Connect 的建置版本與上傳紀錄。若已有建置版本、收件時間或處理中的上傳，追蹤原紀錄，避免重傳。若查無建置版本，且沒有上傳紀錄或所有紀錄都是 `AWAITING_UPLOAD` 且 `uploadedDate` 為空，先確認沒有其他上傳正在進行，再驗證封存。若有失敗紀錄，先查明原因。

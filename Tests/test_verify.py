@@ -27,7 +27,7 @@ class Checks(unittest.TestCase):
                               ["locale", "android"])
         self.assertNotIn("android", v.select(["TVRemote/Sheets.swift", "TVRemote.xcodeproj/project.pbxproj"], ci=True))
         self.assertEqual(len(v.FULL), len(set(v.FULL)))
-        self.assertNotIn("virtual", v.FULL)  # --verify-faults already includes both baseline flows.
+        self.assertNotIn("virtual", v.FULL)  # --verify-faults runs its own two normal flows. Only a candidate needs all.
 
     def test_freshness(self):
         with tempfile.TemporaryDirectory() as folder:
