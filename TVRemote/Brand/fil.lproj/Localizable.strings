@@ -185,6 +185,9 @@
 "report_excludes" = "Hindi kasama ang mga pangalan ng TV, address ng network at pangalan ng Wi-Fi.";
 "report_format" = "Ang eksaktong teknikal na ulat sa ibaba ay nasa Traditional Chinese. Naglalaman ito ng mga event sa koneksyon at remote, hindi ng text na tina-type mo o history ng panonood.";
 "report_issue" = "Mag-ulat ng problema";
+"usage_log" = "Log ng Paggamit";
+"usage_toggle" = "I-record ang Huling 7 Araw";
+"usage_notice" = "Itinatala sa device na ito ang bilang ng pagpindot sa button at resulta ng koneksyon sa loob ng 7 araw. Walang ipapadala maliban kung ibabahagi mo. Mabubura ang log kapag in-off ito.";
 "report_notice" = "I-tap ang Ipadala ang Ulat para ipadala ang preview na ito sa developer sa pamamagitan ng Cloudflare. Naka-encrypt ang mga ulat, itinatago nang 14 na araw at mababasa lamang ng developer.";
 "report_preview" = "Preview ng ulat";
 "resolve_failed" = "Hindi mahanap ang address ng “%1$@”. Subukang muli o ilagay ang IP address nito.";

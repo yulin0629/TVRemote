@@ -2,7 +2,7 @@
 
 [English](#privacy-policy) · [使用說明與支援](support.md)
 
-生效日 2026 年 12 月 30 日。適用於開發者 yulin0629 提供的 WhereMote（原名 TVRemote），包括 iPhone、iPad、Apple Watch 與 Android 版。聯絡信箱為 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。
+生效日 2026 年 12 月 31 日。適用於開發者 yulin0629 提供的 WhereMote（原名 TVRemote），包括 iPhone、iPad、Apple Watch 與 Android 版。聯絡信箱為 [wheremote@yician0629.com](mailto:wheremote@yician0629.com)。
 
 **操作電視不必註冊帳號。** 基本遙控在你的區域網路內運作。我們不刊登廣告、不做跨 App 追蹤、不出售資料，也不在背景上傳使用分析。你可以不送出診斷報告，照常使用遙控器。
 
@@ -25,7 +25,8 @@
 
 1. App 會在記憶體暫存操作事件供你排查問題。預覽僅取最近 60 秒內最多 120 筆。內容包括你選的問題類型、App 與系統版本、連線狀態、按鍵種類、相對時間、音量與靜音狀態等。iPhone 和 iPad 第 45 版起，也包括你選的電視品牌、網路類型（例如 Wi-Fi 或行動網路）、搜尋錯誤碼，以及找到與配對過的電視數量。**不含錄音、片名、鍵盤文字、電視名稱、配對碼、IP 位址或 Wi-Fi 名稱。**
 2. 只有按「送出回報」才會透過 HTTPS 傳送預覽內容。Cloudflare Workers 會在收件時處理明文，驗證格式後加密儲存。開發者用私鑰解密以排查問題。收件服務只保存報告密文、隨機回報編號和到期時間，**14 天後自動到期**。網路服務處理連線時會接觸 IP 位址等資訊，這些資訊不寫入報告。
-3. 若改用系統分享，收件人由你選擇，保存方式依你選用的服務而定。使用 TestFlight 時，Apple 另依其[測試與隱私權說明](https://testflight.apple.com/)處理測試意見及當機資訊。
+3. **使用紀錄**　iPhone 和 iPad 第 46 版起，可在「更多 → 使用紀錄」自行開啟，預設關閉。開啟後 App 會在本機保留最近 7 天的每日統計，包括各種按鍵、捷徑、鍵盤和播放進度操作的次數，以及連線成功、失敗、取消、逾時、斷線、配對失敗、配對碼錯誤、電視拒絕和傳送失敗的次數與連線所需時間。分享的內容另含 App 與系統版本，以及裝置是 iPhone 或 iPad。不記錄輸入文字、片名、電視名稱、IP 位址或 Wi-Fi 名稱。App 不會自動上傳，只有你用系統分享時才會交給你選的收件人。關閉後立即刪除。這些統計可能包含在你的裝置備份中。
+4. 若改用系統分享，收件人由你選擇，保存方式依你選用的服務而定。使用 TestFlight 時，Apple 另依其[測試與隱私權說明](https://testflight.apple.com/)處理測試意見及當機資訊。
 
 ## 撤回授權與刪除資料
 
@@ -39,7 +40,7 @@
 
 ## Privacy policy
 
-Effective December 30, 2026. This policy covers WhereMote (formerly TVRemote) for iPhone, iPad, Apple Watch and Android, provided by yulin0629. Contact [wheremote@yician0629.com](mailto:wheremote@yician0629.com).
+Effective December 31, 2026. This policy covers WhereMote (formerly TVRemote) for iPhone, iPad, Apple Watch and Android, provided by yulin0629. Contact [wheremote@yician0629.com](mailto:wheremote@yician0629.com).
 
 **No account is required.** Basic controls use your local network. We do not sell data, show ads, track you across apps or upload background analytics. Sending a report is optional.
 
@@ -66,6 +67,8 @@ YouTube controls, inline controls and queue actions can send screen and session 
 ### Diagnostics and support
 
 WhereMote keeps a temporary event history in memory. The preview shows up to 120 events from the last 60 seconds. A report can contain the issue category, app and OS versions, connection status, button types, relative timing, volume and mute state. From build 45 on iPhone and iPad, it also contains the TV brand you select, the network type (such as Wi-Fi or cellular), a search error code and the number of TVs found and paired. It excludes recordings, titles, typed text, TV names, pairing codes, IP addresses and Wi-Fi names.
+
+From build 46 on iPhone and iPad, you can turn on More → Usage Log. It is off by default. While on, it keeps daily totals for the last 7 days on your device: how often you use each type of button, shortcuts, the keyboard and seeking, how often connections succeed, fail, are canceled, time out or drop, failed pairings, wrong codes, commands the TV declines or the phone cannot send, and how long connecting takes. The text you share also includes the app and OS versions and whether the device is an iPhone or iPad. It never records typed text, titles, TV names, IP addresses or Wi-Fi names. The app does not upload it. It leaves the app only if you share it with a recipient you choose. Turning it off deletes it immediately. Device backups may include these totals.
 
 Only tapping the submit button sends the preview over HTTPS. Cloudflare Workers processes it in plaintext, validates the format and encrypts it for the developer to troubleshoot using a private key. The inbox stores ciphertext, a random report number and an expiration time. **Reports expire after 14 days.** Network services handle connection information such as IP addresses separately from the report. If you use the system share sheet, the recipient and service you choose determine retention. Apple separately handles [TestFlight feedback and crash data](https://testflight.apple.com/).
 

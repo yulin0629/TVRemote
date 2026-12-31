@@ -185,6 +185,9 @@
 "report_excludes" = "Indeholder ikke TV-navne, netværksadresser eller Wi-Fi-navne.";
 "report_format" = "Den præcise tekniske rapport nedenfor er på traditionelt kinesisk. Den indeholder forbindelses- og fjernhændelser, ikke din indtastede tekst eller visningshistorik.";
 "report_issue" = "Rapportér et problem";
+"usage_log" = "Brugslog";
+"usage_toggle" = "Registrer de seneste 7 dage";
+"usage_notice" = "Registrerer antal knaptryk og forbindelsesresultater på denne enhed i 7 dage. Intet sendes, medmindre du deler det. Loggen slettes, når du slår den fra.";
 "report_notice" = "Tryk Send rapport for at sende denne forhåndsvisning via Cloudflare til udvikleren. Rapporter er krypterede, gemmes i 14 dage og kan kun læses af udvikleren.";
 "report_preview" = "Rapportforhåndsvisning";
 "resolve_failed" = "Kan ikke finde adressen for “%1$@”. Prøv igen, eller indtast IP-adressen.";

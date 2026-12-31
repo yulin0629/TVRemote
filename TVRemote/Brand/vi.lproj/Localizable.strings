@@ -185,6 +185,9 @@
 "report_excludes" = "Không bao gồm tên TV, địa chỉ mạng và tên Wi-Fi.";
 "report_format" = "Báo cáo kỹ thuật chính xác bên dưới được viết bằng tiếng Trung phồn thể. Báo cáo chứa sự kiện kết nối và điều khiển từ xa, không có văn bản bạn nhập hay lịch sử xem.";
 "report_issue" = "Báo lỗi";
+"usage_log" = "Nhật ký sử dụng";
+"usage_toggle" = "Ghi lại 7 ngày qua";
+"usage_notice" = "Ghi số lần nhấn nút và kết quả kết nối trên thiết bị này trong 7 ngày. Không có gì được gửi đi trừ khi bạn chia sẻ. Tắt tính năng này sẽ xóa nhật ký.";
 "report_notice" = "Chạm Gửi báo cáo để gửi phần xem trước này qua Cloudflare cho nhà phát triển. Báo cáo được mã hóa, lưu 14 ngày và chỉ nhà phát triển đọc được.";
 "report_preview" = "Xem trước báo cáo";
 "resolve_failed" = "Không tìm thấy địa chỉ của “%1$@”. Thử lại hoặc nhập địa chỉ IP.";

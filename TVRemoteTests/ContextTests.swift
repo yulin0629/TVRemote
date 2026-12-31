@@ -163,6 +163,55 @@ final class ContextTests: XCTestCase {
         XCTAssertEqual(usage.shortcuts(for: "a").map(\.name), ["YouTube", "NETFLIX"])
     }
 
+    func testUsageLogKeepsSevenDaysOnlyWhileEnabled() throws {
+        let suite = "usage-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let clock = ContinuousClock.now, today = Date.now
+        var usage = UsageLog()
+        usage.count(.requested(.ok, .tap))
+        XCTAssertEqual(usage.summary(), "尚無紀錄")
+
+        // Turned on during a connection attempt, the log still knows its start.
+        usage.count(.connecting, at: clock)
+        usage.enable(true)
+        usage.count(.connected, at: clock + .seconds(2))
+        usage.count(.requested(.up, .longStart))
+        usage.count(.requested(.up, .longEnd))
+        usage.count(.connectionError)
+        usage.count(.disconnected)
+        usage.count(.connecting, at: clock)
+        usage.count(.connectionError)
+        usage.count(.disconnected)
+        // The time a person takes to pair is not connection time.
+        usage.count(.connecting, at: clock)
+        usage.count(.pairing)
+        usage.count(.connected, at: clock + .seconds(90))
+        usage.count(.disconnected)
+        // Giving up, or a retry that replaces an attempt, ends without an error.
+        usage.count(.connecting, at: clock)
+        usage.count(.disconnected)
+        // The TV's startup is not connection time either.
+        usage.count(.connecting, at: clock)
+        usage.count(.connected, power: true, at: clock + .seconds(14))
+        let text = usage.summary()
+        for line in ["未連上就取消或重試 1 次", "Sony 開關機時重新連上 1 次",
+                     "成功 2 次，平均 2.0 秒，最久 2.0 秒", "失敗 1 次（含自動重試）", "使用中斷線 1 次（含電視關機）", "上：1"] {
+            XCTAssertTrue(text.contains(line), text)
+        }
+
+        usage.save(to: defaults)
+        XCTAssertEqual(UsageLog.load(from: defaults).summary(), text)
+        let calendar = Calendar.current
+        XCTAssertEqual(usage.summary(on: try XCTUnwrap(calendar.date(byAdding: .day, value: 6, to: today))), text)
+        XCTAssertEqual(usage.summary(on: try XCTUnwrap(calendar.date(byAdding: .day, value: 7, to: today))), "尚無紀錄")
+        usage.enable(false)
+        usage.save(to: defaults)
+        XCTAssertFalse(UsageLog.load(from: defaults).enabled)
+        usage.enable(true)
+        XCTAssertEqual(usage.summary(), "尚無紀錄")
+    }
+
     // Reinstalling the app clears the preferences but may leave the Keychain grant behind.
     @MainActor
     func testQuickGrantWithoutConsentSendsNothingAndIsRemoved() async throws {

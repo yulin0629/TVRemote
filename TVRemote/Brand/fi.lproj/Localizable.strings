@@ -185,6 +185,9 @@
 "report_excludes" = "Ei sisällä TV:iden nimiä, verkko-osoitteita eikä Wi-Fi-verkkojen nimiä.";
 "report_format" = "Tarkka tekninen raportti alla on perinteisellä kiinalla. Se sisältää yhteys- ja kaukosäädintapahtumia, ei kirjoittamaasi tekstiä tai katseluhistoriaa.";
 "report_issue" = "Ilmoita ongelmasta";
+"usage_log" = "Käyttöloki";
+"usage_toggle" = "Tallenna viimeiset 7 päivää";
+"usage_notice" = "Tallentaa tähän laitteeseen painallusten määrät ja yhteyksien tulokset 7 päivän ajalta. Mitään ei lähetetä, ellet jaa sitä. Poistaminen käytöstä poistaa lokin.";
 "report_notice" = "Napauta Lähetä raportti lähettääksesi tämän esikatselun Cloudflaren kautta kehittäjälle. Raportit salataan, säilytetään 14 päivää ja vain kehittäjä voi lukea ne.";
 "report_preview" = "Raportin esikatselu";
 "resolve_failed" = "Osoitetta “%1$@” ei löydy. Yritä uudelleen tai anna sen IP-osoite.";

@@ -185,6 +185,9 @@
 "report_excludes" = "Ne uključuje nazive TV-a, mrežne adrese ni nazive Wi-Fi mreža.";
 "report_format" = "Točno tehničko izvješće u nastavku je na tradicionalnom kineskom. Sadrži veze i događaje daljinskog upravljanja, a ne tvoj uneseni tekst ili povijest gledanja.";
 "report_issue" = "Prijavi problem";
+"usage_log" = "Zapisnik upotrebe";
+"usage_toggle" = "Bilježi zadnjih 7 dana";
+"usage_notice" = "Na ovom uređaju 7 dana bilježi broj pritisaka tipki i rezultate povezivanja. Ništa se ne šalje ako to ne podijelite. Isključivanjem se zapisnik briše.";
 "report_notice" = "Dodirni Pošalji izvješće za slanje ovog pregleda razvojnom programeru putem Cloudflarea. Izvješća su šifrirana, čuvaju se 14 dana i mogu ih čitati samo razvojni programeri.";
 "report_preview" = "Pregled izvješća";
 "resolve_failed" = "Nije moguće pronaći adresu za “%1$@”. Pokušaj ponovno ili unesi njegovu IP adresu.";

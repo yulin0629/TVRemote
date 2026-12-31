@@ -185,6 +185,9 @@
 "report_excludes" = "TV adları, ağ adresleri ve Wi-Fi adları dahil değildir.";
 "report_format" = "Aşağıdaki tam teknik rapor Geleneksel Çince'dir. Bağlantı ve uzaktan kumanda olaylarını içerir, yazdığınız metni veya izleme geçmişinizi içermez.";
 "report_issue" = "Sorun bildir";
+"usage_log" = "Kullanım Günlüğü";
+"usage_toggle" = "Son 7 Günü Kaydet";
+"usage_notice" = "Düğmeye basma sayılarını ve bağlantı sonuçlarını bu aygıtta 7 gün boyunca kaydeder. Siz paylaşmadıkça hiçbir şey gönderilmez. Kapatınca günlük silinir.";
 "report_notice" = "Bu önizlemeyi geliştiriciye Cloudflare üzerinden göndermek için Rapor Gönder'e dokunun. Raporlar şifrelenir, 14 gün saklanır ve yalnızca geliştirici tarafından okunabilir.";
 "report_preview" = "Rapor önizlemesi";
 "resolve_failed" = "“%1$@” adresi bulunamıyor. Tekrar deneyin veya IP adresini girin.";

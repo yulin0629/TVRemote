@@ -185,6 +185,9 @@
 "report_excludes" = "Não inclui nomes de TVs, endereços de rede nem nomes de redes Wi-Fi.";
 "report_format" = "O relatório técnico exato abaixo está em chinês tradicional. Ele contém eventos de conexão e de controle remoto, não o texto digitado nem o histórico de exibição.";
 "report_issue" = "Relatar um problema";
+"usage_log" = "Registro de uso";
+"usage_toggle" = "Registrar os últimos 7 dias";
+"usage_notice" = "Registra neste dispositivo os toques nos botões e os resultados de conexão por 7 dias. Nada é enviado, a menos que você compartilhe. Desativar apaga o registro.";
 "report_notice" = "Toque em Enviar relatório para enviar esta prévia ao desenvolvedor pelo Cloudflare. Os relatórios são criptografados, ficam guardados por 14 dias e só podem ser lidos pelo desenvolvedor.";
 "report_preview" = "Prévia do relatório";
 "resolve_failed" = "Não foi possível encontrar o endereço de “%1$@”. Tente de novo ou digite o IP.";

@@ -36,12 +36,14 @@ struct Diagnostics {
         }
     }
 
+    var onRecord: ((Event) -> Void)?
     private var records: [(time: ContinuousClock.Instant, event: Event)] = []
 
     mutating func record(_ event: Event, at now: ContinuousClock.Instant = .now) {
         records.removeAll { $0.time < now - .seconds(60) }
         if records.count >= 120 { records.removeFirst() }
         records.append((now, event))
+        onRecord?(event)
     }
 
     func history(at now: ContinuousClock.Instant = .now) -> [String] {
@@ -54,7 +56,7 @@ struct Diagnostics {
     }
 }
 
-private extension TVKey {
+extension TVKey {
     var diagnosticName: String {
         switch self {
         case .louder: "音量＋"

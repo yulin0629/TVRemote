@@ -185,6 +185,9 @@
 "report_excludes" = "Neįtraukiami TV pavadinimai, tinklo adresai ir Wi-Fi tinklų pavadinimai.";
 "report_format" = "Tiksli techninė ataskaita žemiau yra tradicine kinų kalba. Joje yra prisijungimo ir nuotolinio valdymo įvykiai, ne jūsų įvestas tekstas ar žiūrėjimo istorija.";
 "report_issue" = "Pranešti apie problemą";
+"usage_log" = "Naudojimo žurnalas";
+"usage_toggle" = "Įrašyti pastarąsias 7 dienas";
+"usage_notice" = "Šiame įrenginyje 7 dienas įrašomas mygtukų paspaudimų skaičius ir prisijungimo rezultatai. Niekas nesiunčiama, nebent pasidalysite. Išjungus žurnalas ištrinamas.";
 "report_notice" = "Palieskite Siųsti ataskaitą, kad šią peržiūrą išsiųstumėte kūrėjui per Cloudflare. Ataskaitos yra šifruotos, saugomos 14 dienų ir matomos tik kūrėjui.";
 "report_preview" = "Ataskaitos peržiūra";
 "resolve_failed" = "Nepavyksta rasti „%1$@“ adreso. Bandykite dar kartą arba įveskite jo IP adresą.";

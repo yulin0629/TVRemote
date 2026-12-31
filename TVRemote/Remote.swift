@@ -75,6 +75,7 @@ final class Remote {
     }
 
     @ObservationIgnored private(set) var diagnostics = Diagnostics()
+    @ObservationIgnored private(set) var usage = UsageLog.load()
     let discovery = Discovery()
     let network = NetworkKind()
     private let devices = PairedDevices()
@@ -204,7 +205,17 @@ final class Remote {
         input.coast(key, steps: steps, after: last)
     }
 
+    func recordUsage(_ on: Bool) {
+        usage.enable(on)
+        usage.save()
+    }
+
     init() {
+        diagnostics.onRecord = { [weak self] event in
+            guard let self else { return }
+            // Save each time, so a crash keeps the session that led to it.
+            if self.usage.count(event, power: self.sonyPower != nil) { self.usage.save() }
+        }
         playback.onDiagnostic = { [weak self] event in self?.diagnostics.record(event) }
         discovery.onSamsungHost = { [weak self] host, service in
             Task { @MainActor in

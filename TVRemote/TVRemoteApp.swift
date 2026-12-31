@@ -35,6 +35,7 @@ struct TVRemoteApp: App {
 struct RemoteView: View {
     let remote: Remote
     @State private var report: IssueReport?
+    @State private var usage = false
     @State private var devices = false
     @State private var keyboard = false
     @State private var youtubeSheet: YouTubeLounge?
@@ -178,6 +179,7 @@ struct RemoteView: View {
             Text("lock_permission")
         }
         .sheet(item: $report) { ReportSheet(report: $0) }
+        .sheet(isPresented: $usage) { UsageSheet(remote: remote) }
         .sheet(isPresented: $devices) { DeviceSheet(remote: remote) }
         .sheet(isPresented: $keyboard) { KeyboardSheet(remote: remote) }
     }
@@ -754,6 +756,8 @@ struct RemoteView: View {
                         Button("report_issue", systemImage: "exclamationmark.bubble") {
                             showAfterClosing { report = IssueReport(remote: remote) }
                         }
+                        Button("usage_log", systemImage: "chart.bar") { showAfterClosing { usage = true } }
+                            .accessibilityIdentifier("usage-log")
                     }
                 }
             }

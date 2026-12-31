@@ -34,13 +34,17 @@ struct IssueReport: Identifiable {
     let issue: String
     let history: String
 
-    @MainActor init(remote: Remote) {
+    @MainActor static var app: String {
         let bundle = Bundle.main
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         let device = UIDevice.current
         let system = device.userInterfaceIdiom == .pad ? "iPadOS" : "iOS"
-        var lines = ["TVRemote \(version) (\(build)) · \(system) \(device.systemVersion)", remote.reportStatus]
+        return "TVRemote \(version) (\(build)) · \(system) \(device.systemVersion)"
+    }
+
+    @MainActor init(remote: Remote) {
+        var lines = [Self.app, remote.reportStatus]
         if remote.online {
             let control = remote.control
             if !control.features.contains(.volume) {

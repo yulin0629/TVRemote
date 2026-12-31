@@ -185,6 +185,9 @@
 "report_excludes" = "Tidak termasuk nama TV, alamat rangkaian dan nama Wi-Fi.";
 "report_format" = "Laporan teknikal tepat di bawah adalah dalam Bahasa Cina Tradisional. Ia mengandungi sambungan dan peristiwa alat kawalan jauh, bukan teks yang anda taip atau sejarah tontonan anda.";
 "report_issue" = "Laporkan Masalah";
+"usage_log" = "Log Penggunaan";
+"usage_toggle" = "Rekod 7 Hari Terakhir";
+"usage_notice" = "Merekodkan bilangan tekanan butang dan hasil sambungan pada peranti ini selama 7 hari. Tiada apa-apa dihantar melainkan anda berkongsinya. Mematikannya akan memadamkan log.";
 "report_notice" = "Ketik Hantar Laporan untuk hantar pratonton ini melalui Cloudflare kepada pembangun. Laporan disulitkan, disimpan selama 14 hari dan hanya boleh dibaca oleh pembangun.";
 "report_preview" = "Pratonton Laporan";
 "resolve_failed" = "Tak dapat cari alamat “%1$@”. Cuba lagi atau masukkan alamat IPnya.";

@@ -1015,6 +1015,49 @@ final class Routing: XCTestCase {
         try await delivery(expected)
     }
 
+    // Off by default, survives a relaunch, and turning it off deletes the totals.
+    @MainActor func testUsageLog() async throws {
+        continueAfterFailure = false
+        app.launch()
+        try await pairGoogle()
+        item("dpad-23").tap()
+        func open() {
+            item("more").tap()
+            // The list builds this row only after scrolling.
+            let row = app.buttons["usage-log"]
+            _ = item("layout-classic")
+            for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+            row.tap()
+        }
+        func toggle() { item("usage-toggle").switches.firstMatch.tap() }
+        open()
+        XCTAssertFalse(app.staticTexts["usage-preview"].exists)
+        toggle()
+        XCTAssertTrue(item("usage-preview").label.contains("尚無紀錄"))
+        item("關閉").tap()
+        for _ in 0..<2 { item("dpad-23").tap() }
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        app.terminate()
+        app.launch()
+        await ready()
+        open()
+        let preview = item("usage-preview").label
+        XCTAssertTrue(preview.contains("確認：2"), preview)
+        XCTAssertTrue(preview.contains("成功 1 次，平均"), preview)
+        XCTAssertTrue(item("usage-share").isHittable)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "usage-log"
+        shot.lifetime = .keepAlways
+        add(shot)
+        toggle()
+        XCTAssertTrue(app.staticTexts["usage-preview"].waitForNonExistence(timeout: 5))
+        item("關閉").tap()
+        open()
+        toggle()
+        XCTAssertTrue(item("usage-preview").label.contains("尚無紀錄"))
+    }
+
     @MainActor func testSamsungVolume() async throws {
         continueAfterFailure = false
         app.launch()

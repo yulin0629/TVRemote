@@ -185,6 +185,9 @@
 "report_excludes" = "Nav iekļauti TV nosaukumi, tīkla adreses un Wi-Fi tīklu nosaukumi.";
 "report_format" = "Precīzs tehniskais ziņojums zemāk ir tradicionālajā ķīniešu valodā. Tas satur savienojuma un tālvadības notikumus, nevis jūsu ievadīto tekstu vai skatīšanās vēsturi.";
 "report_issue" = "Ziņot par problēmu";
+"usage_log" = "Lietojuma žurnāls";
+"usage_toggle" = "Ierakstīt pēdējās 7 dienas";
+"usage_notice" = "Šajā ierīcē 7 dienas ieraksta pogu nospiešanas reižu skaitu un savienojuma rezultātus. Nekas netiek nosūtīts, ja vien to nekopīgojat. Izslēdzot žurnāls tiek dzēsts.";
 "report_notice" = "Pieskarieties Sūtīt ziņojumu, lai nosūtītu šo priekšskatījumu izstrādātājam caur Cloudflare. Ziņojumi tiek šifrēti, glabāti 14 dienas un ir lasāmi tikai izstrādātājam.";
 "report_preview" = "Ziņojuma priekšskatījums";
 "resolve_failed" = "Nevar atrast “%1$@” adresi. Mēģiniet vēlreiz vai ievadiet IP adresi.";

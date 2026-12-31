@@ -185,6 +185,9 @@
 "report_excludes" = "Nu include numele TV-urilor, adresele de rețea sau numele rețelelor Wi-Fi.";
 "report_format" = "Raportul tehnic exact de mai jos este în chineză tradițională. Conține evenimente de conexiune și telecomandă, nu textul tău tastat sau istoricul vizionării.";
 "report_issue" = "Raportează o problemă";
+"usage_log" = "Jurnal de utilizare";
+"usage_toggle" = "Înregistrează ultimele 7 zile";
+"usage_notice" = "Înregistrează pe acest dispozitiv numărul de apăsări ale butoanelor și rezultatele conectării timp de 7 zile. Nu se trimite nimic decât dacă distribui jurnalul. Dezactivarea îl șterge.";
 "report_notice" = "Atinge Trimite raport pentru a trimite această previzualizare prin Cloudflare către dezvoltator. Rapoartele sunt criptate, păstrate 14 zile și pot fi citite doar de dezvoltator.";
 "report_preview" = "Previzualizare raport";
 "resolve_failed" = "Nu se poate găsi adresa pentru “%1$@”. Reîncearcă sau introdu adresa IP.";

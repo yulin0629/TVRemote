@@ -185,6 +185,9 @@
 "report_excludes" = "Ne contient ni noms de TV, ni adresses réseau, ni noms de réseaux Wi-Fi.";
 "report_format" = "Le rapport technique exact ci-dessous est en chinois traditionnel. Il contient les événements de connexion et de télécommande, pas votre texte saisi ni votre historique de visionnage.";
 "report_issue" = "Signaler un problème";
+"usage_log" = "Journal d’utilisation";
+"usage_toggle" = "Enregistrer les 7 derniers jours";
+"usage_notice" = "Enregistre sur cet appareil les appuis sur les touches et les résultats de connexion pendant 7 jours. Rien n’est envoyé sauf si vous le partagez. La désactivation supprime le journal.";
 "report_notice" = "Touchez Envoyer le rapport pour envoyer cet aperçu au développeur via Cloudflare. Les rapports sont chiffrés, conservés pendant 14 jours et lisibles uniquement par le développeur.";
 "report_preview" = "Aperçu du rapport";
 "resolve_failed" = "Impossible de trouver l'adresse de « %1$@ ». Réessayez ou saisissez son adresse IP.";

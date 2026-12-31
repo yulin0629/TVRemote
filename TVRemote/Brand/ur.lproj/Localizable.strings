@@ -185,6 +185,9 @@
 "report_excludes" = "TV کے نام، network addresses اور Wi-Fi کے نام شامل نہیں ہیں۔";
 "report_format" = "نیچے دی گئی عین تکنیکی رپورٹ Traditional Chinese میں ہے۔ اس میں connection اور remote events شامل ہیں، آپ کا typed text یا viewing history نہیں۔";
 "report_issue" = "مسئلہ رپورٹ کریں";
+"usage_log" = "استعمال کا لاگ";
+"usage_toggle" = "پچھلے 7 دن ریکارڈ کریں";
+"usage_notice" = "اس ڈیوائس پر 7 دن تک بٹن دبانے کی تعداد اور کنکشن کے نتائج ریکارڈ کرتا ہے۔ جب تک آپ شیئر نہ کریں کچھ نہیں بھیجا جاتا۔ بند کرنے پر لاگ حذف ہو جاتا ہے۔";
 "report_notice" = "رپورٹ بھیجیں ٹیپ کر کے یہ پیش نظارہ Cloudflare کے ذریعے developer کو بھیجیں۔ رپورٹس encrypted ہوتی ہیں، 14 دن تک رکھی جاتی ہیں اور صرف developer پڑھ سکتا ہے۔";
 "report_preview" = "رپورٹ پیش نظارہ";
 "resolve_failed" = "“%1$@” کا پتہ نہیں مل سکا۔ دوبارہ کوشش کریں یا اس کا IP پتہ درج کریں۔";

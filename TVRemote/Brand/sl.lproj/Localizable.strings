@@ -185,6 +185,9 @@
 "report_excludes" = "Ne vključuje imen TV-jev, omrežnih naslovov ali imen omrežij Wi-Fi.";
 "report_format" = "Točno tehnično poročilo spodaj je v tradicionalni kitajščini. Vsebuje povezave in dogodke daljinskega upravljanja, ne pa tvojega vnesenega besedila ali zgodovine gledanja.";
 "report_issue" = "Prijavi težavo";
+"usage_log" = "Dnevnik uporabe";
+"usage_toggle" = "Beleži zadnjih 7 dni";
+"usage_notice" = "V tej napravi 7 dni beleži število pritiskov gumbov in rezultate povezovanja. Nič se ne pošlje, razen če to delite. Z izklopom se dnevnik izbriše.";
 "report_notice" = "Tapni Pošlji poročilo, da ta predogled pošlješ razvijalcu prek Cloudflare. Poročila so šifrirana, hranjena 14 dni in berljiva samo razvijalcu.";
 "report_preview" = "Predogled poročila";
 "resolve_failed" = "Naslova »%1$@« ni mogoče najti. Poskusi znova ali vnesi njegov naslov IP.";

@@ -185,6 +185,9 @@
 "report_excludes" = "Neobsahuje názvy TV, síťové adresy ani názvy Wi-Fi sítí.";
 "report_format" = "Přesná technická zpráva níže je v tradiční čínštině. Obsahuje události připojení a ovládání, ne tvůj zadaný text ani historii sledování.";
 "report_issue" = "Nahlásit problém";
+"usage_log" = "Záznam používání";
+"usage_toggle" = "Zaznamenávat posledních 7 dní";
+"usage_notice" = "Na tomto zařízení zaznamenává počty stisknutí tlačítek a výsledky připojení za 7 dní. Nic se neodešle, pokud to nesdílíte. Vypnutím se záznam smaže.";
 "report_notice" = "Klepnutím na Odeslat hlášení pošleš tento náhled přes Cloudflare vývojáři. Hlášení jsou šifrovaná, uchovávají se 14 dní a číst je může jen vývojář.";
 "report_preview" = "Náhled hlášení";
 "resolve_failed" = "Nelze najít adresu „%1$@“. Zkus to znovu nebo zadej jeho IP adresu.";

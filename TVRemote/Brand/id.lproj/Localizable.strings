@@ -185,6 +185,9 @@
 "report_excludes" = "Tidak menyertakan nama TV, alamat jaringan, dan nama Wi-Fi.";
 "report_format" = "Laporan teknis tepat di bawah ini dalam Bahasa Mandarin Tradisional. Laporan ini memuat koneksi dan event remote, bukan teks yang Anda ketik atau riwayat tontonan.";
 "report_issue" = "Laporkan masalah";
+"usage_log" = "Log Penggunaan";
+"usage_toggle" = "Rekam 7 Hari Terakhir";
+"usage_notice" = "Merekam jumlah penekanan tombol dan hasil koneksi di perangkat ini selama 7 hari. Tidak ada yang dikirim kecuali Anda membagikannya. Menonaktifkannya akan menghapus log.";
 "report_notice" = "Ketuk Kirim Laporan untuk mengirim pratinjau ini melalui Cloudflare ke pengembang. Laporan dienkripsi, disimpan selama 14 hari, dan hanya bisa dibaca oleh pengembang.";
 "report_preview" = "Pratinjau laporan";
 "resolve_failed" = "Tidak dapat menemukan alamat “%1$@”. Coba lagi atau masukkan alamat IP-nya.";

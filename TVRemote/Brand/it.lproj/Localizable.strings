@@ -185,6 +185,9 @@
 "report_excludes" = "Non include nomi delle TV, indirizzi di rete e nomi delle reti Wi-Fi.";
 "report_format" = "Il report tecnico esatto qui sotto è in cinese tradizionale. Contiene eventi di connessione e del telecomando, non il testo digitato o la cronologia di visione.";
 "report_issue" = "Segnala un problema";
+"usage_log" = "Registro di utilizzo";
+"usage_toggle" = "Registra gli ultimi 7 giorni";
+"usage_notice" = "Registra su questo dispositivo le pressioni dei tasti e gli esiti delle connessioni per 7 giorni. Non viene inviato nulla se non lo condividi. Disattivandolo, il registro viene eliminato.";
 "report_notice" = "Tocca Invia segnalazione per inviare questa anteprima allo sviluppatore tramite Cloudflare. Le segnalazioni sono crittografate, conservate per 14 giorni e leggibili solo dallo sviluppatore.";
 "report_preview" = "Anteprima segnalazione";
 "resolve_failed" = "Impossibile trovare l'indirizzo di “%1$@”. Riprova o inserisci il suo indirizzo IP.";

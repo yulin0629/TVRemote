@@ -185,6 +185,9 @@
 "report_excludes" = "Bevat geen TV-namen, netwerkadressen of Wi-Fi-namen.";
 "report_format" = "Het exacte technische rapport hieronder is in Traditioneel Chinees. Het bevat verbindings- en afstandsgebeurtenissen, niet je getypte tekst of kijkgeschiedenis.";
 "report_issue" = "Probleem melden";
+"usage_log" = "Gebruikslogboek";
+"usage_toggle" = "Laatste 7 dagen vastleggen";
+"usage_notice" = "Legt op dit apparaat 7 dagen lang het aantal keer drukken op knoppen en verbindingsresultaten vast. Er wordt niets verzonden tenzij je het deelt. Uitschakelen verwijdert het logboek.";
 "report_notice" = "Tik op Rapport verzenden om dit voorbeeld via Cloudflare naar de ontwikkelaar te sturen. Rapporten zijn versleuteld, 14 dagen bewaard en alleen leesbaar voor de ontwikkelaar.";
 "report_preview" = "Rapportvoorbeeld";
 "resolve_failed" = "Kan het adres van “%1$@” niet vinden. Probeer opnieuw of voer het IP-adres in.";

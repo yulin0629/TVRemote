@@ -185,6 +185,9 @@
 "report_excludes" = "Enthält keine TV-Namen, Netzwerkadressen oder Wi-Fi-Namen.";
 "report_format" = "Der genaue technische Bericht unten ist in traditionellem Chinesisch. Er enthält Verbindungs- und Fernbedienungsereignisse, nicht deinen eingegebenen Text oder deinen Wiedergabeverlauf.";
 "report_issue" = "Problem melden";
+"usage_log" = "Nutzungsprotokoll";
+"usage_toggle" = "Letzte 7 Tage aufzeichnen";
+"usage_notice" = "Zeichnet auf diesem Gerät 7 Tage lang Tastendrücke und Verbindungsergebnisse auf. Es wird nichts gesendet, außer du teilst es. Beim Ausschalten wird das Protokoll gelöscht.";
 "report_notice" = "Tippe auf Bericht senden, um diese Vorschau über Cloudflare an den Entwickler zu senden. Berichte sind verschlüsselt, 14 Tage lang gespeichert und nur für den Entwickler lesbar.";
 "report_preview" = "Berichtsvorschau";
 "resolve_failed" = "Die Adresse von „%1$@“ konnte nicht gefunden werden. Erneut versuchen oder die IP-Adresse eingeben.";

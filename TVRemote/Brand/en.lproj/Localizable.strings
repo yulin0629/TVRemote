@@ -185,6 +185,9 @@
 "report_excludes" = "Excludes TV names, network addresses and Wi-Fi names.";
 "report_format" = "The exact technical report below is in Traditional Chinese. It contains connection and remote events, not your typed text or viewing history.";
 "report_issue" = "Report a Problem";
+"usage_log" = "Usage Log";
+"usage_toggle" = "Record the Last 7 Days";
+"usage_notice" = "Records button counts and connection results on this device for 7 days. Nothing is sent unless you share it. Turning this off deletes the log.";
 "report_notice" = "Tap Send Report to send this preview through Cloudflare to the developer. Reports are encrypted, kept for 14 days and readable only by the developer.";
 "report_preview" = "Report Preview";
 "resolve_failed" = "Can’t find the address of “%1$@”. Retry or enter its IP address.";

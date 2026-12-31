@@ -27,6 +27,7 @@ TESTS = {
     "lock-consent": "testLockConsent",
     "samsung-lock": "testSamsungLockScreen",
     "shortcuts": "testShortcuts",
+    "usage-log": "testUsageLog",
     "share": "testShare",
     "sony-wake": "testSonyWake",
     "bravia-inputs": "testBraviaInputs",

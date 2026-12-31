@@ -183,8 +183,11 @@
 "repairing" = "Skontrolujte, či je TV „%1$@“. Uložený prístup sa aktualizuje až po úspešnom párovaní.";
 "report_detail" = "Odoslanie príkazu nepotvrdzuje, že ho TV vykonal. Záznamy neobsahujú názvy zariadení, sieťové adresy, párovacie kódy, zadaný text ani históriu sledovania.";
 "report_excludes" = "Neobsahuje názvy TV, sieťové adresy ani názvy Wi-Fi sietí.";
-"report_format" = "Presné technické hlásenie nižšie je v zjednodušenej čínštine. Obsahuje udalosti pripojenia a diaľkového ovládania, nie váš zadaný text ani históriu sledovania.";
+"report_format" = "Presné technické hlásenie nižšie je v tradičnej čínštine. Obsahuje udalosti pripojenia a diaľkového ovládania, nie váš zadaný text ani históriu sledovania.";
 "report_issue" = "Nahlásiť problém";
+"usage_log" = "Záznam používania";
+"usage_toggle" = "Zaznamenávať posledných 7 dní";
+"usage_notice" = "Na tomto zariadení zaznamenáva počty stlačení tlačidiel a výsledky pripojenia za 7 dní. Nič sa neodošle, pokiaľ to nezdieľate. Vypnutím sa záznam vymaže.";
 "report_notice" = "Ťuknutím na Odoslať hlásenie odošlete tento náhľad vývojárovi cez Cloudflare. Hlásenia sú šifrované, uchovávané 14 dní a čitateľné len pre vývojára.";
 "report_preview" = "Náhľad hlásenia";
 "resolve_failed" = "Nepodarilo sa nájsť adresu „%1$@“. Skúste znova alebo zadajte jeho IP adresu.";

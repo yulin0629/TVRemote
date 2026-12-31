@@ -185,6 +185,9 @@
 "report_excludes" = "Ei sisalda TV-de nimesid, võrgu-aadresse ega Wi-Fi-võrkude nimesid.";
 "report_format" = "Allolev täpne tehniline aruanne on traditsioonilises hiina keeles. See sisaldab ühenduse ja kaugjuhtimise sündmusi, mitte su sisestatud teksti ega vaatamisajalugu.";
 "report_issue" = "Teata probleemist";
+"usage_log" = "Kasutuslogi";
+"usage_toggle" = "Salvesta viimased 7 päeva";
+"usage_notice" = "Salvestab selles seadmes 7 päeva nupuvajutuste arvu ja ühenduse tulemused. Midagi ei saadeta, kui sa seda ei jaga. Väljalülitamine kustutab logi.";
 "report_notice" = "Puuduta Saada aruanne, et saata see eelvaade arendajale läbi Cloudflare'i. Aruanded on krüptitud, säilitatakse 14 päeva ja neid saab lugeda ainult arendaja.";
 "report_preview" = "Teate eelvaade";
 "resolve_failed" = "Aadressi “%1$@” ei leitud. Proovi uuesti või sisesta selle IP-aadress.";

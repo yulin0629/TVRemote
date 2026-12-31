@@ -185,6 +185,9 @@
 "report_excludes" = "Nem tartalmaz TV-neveket, hálózati címeket és Wi-Fi-neveket.";
 "report_format" = "A pontos technikai jelentés lent hagyományos kínai nyelvű. Kapcsolati és távirányítási eseményeket tartalmaz, nem a begépelt szöveget vagy a megtekintési előzményeket.";
 "report_issue" = "Hiba jelentése";
+"usage_log" = "Használati napló";
+"usage_toggle" = "Az utolsó 7 nap rögzítése";
+"usage_notice" = "Ezen az eszközön 7 napig rögzíti a gombnyomások számát és a kapcsolódások eredményét. Semmit sem küld el, hacsak meg nem osztja. Kikapcsoláskor a napló törlődik.";
 "report_notice" = "Koppints a Jelentés küldése elemre, hogy ezt az előnézetet a Cloudflare-en keresztül elküldd a fejlesztőnek. A jelentések titkosítottak, 14 napig megőrzöttek, és csak a fejlesztő olvashatja őket.";
 "report_preview" = "Jelentés előnézete";
 "resolve_failed" = "Nem találom a(z) „%1$@” címét. Próbáld újra, vagy add meg az IP-címét.";

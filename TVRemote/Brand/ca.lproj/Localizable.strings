@@ -185,6 +185,9 @@
 "report_excludes" = "No inclou noms de TV, adreces de xarxa ni noms de xarxes Wi-Fi.";
 "report_format" = "L'informe tècnic exacte de sota està en xinès tradicional. Conté esdeveniments de connexió i comandament, no el text que has escrit ni l'historial de visionat.";
 "report_issue" = "Informa d'un problema";
+"usage_log" = "Registre d’ús";
+"usage_toggle" = "Registra els darrers 7 dies";
+"usage_notice" = "Registra en aquest dispositiu les pulsacions de botons i els resultats de connexió durant 7 dies. No s’envia res si no ho comparteixes. En desactivar-ho, s’elimina el registre.";
 "report_notice" = "Toca Envia l'informe per enviar aquesta vista prèvia a través de Cloudflare al desenvolupador. Els informes s'encripten, es guarden durant 14 dies i només els pot llegir el desenvolupador.";
 "report_preview" = "Vista prèvia de l'informe";
 "resolve_failed" = "No es pot trobar l'adreça de “%1$@”. Torna-ho a provar o introdueix la seva adreça IP.";

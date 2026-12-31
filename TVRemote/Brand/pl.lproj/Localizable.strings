@@ -185,6 +185,9 @@
 "report_excludes" = "Nie zawiera nazw TV, adresów sieciowych ani nazw sieci Wi-Fi.";
 "report_format" = "Dokładny raport techniczny poniżej jest w tradycyjnym chińskim. Zawiera zdarzenia połączenia i pilota, nie zawiera wpisywanego tekstu ani historii oglądania.";
 "report_issue" = "Zgłoś problem";
+"usage_log" = "Dziennik użycia";
+"usage_toggle" = "Zapisuj ostatnie 7 dni";
+"usage_notice" = "Zapisuje na tym urządzeniu liczbę naciśnięć przycisków i wyniki połączeń z 7 dni. Nic nie jest wysyłane, chyba że to udostępnisz. Wyłączenie usuwa dziennik.";
 "report_notice" = "Stuknij Wyślij raport, aby wysłać ten podgląd do dewelopera przez Cloudflare. Raporty są szyfrowane, przechowywane przez 14 dni i czytelne tylko dla dewelopera.";
 "report_preview" = "Podgląd raportu";
 "resolve_failed" = "Nie można znaleźć adresu „%1$@”. Spróbuj ponownie lub wpisz jego adres IP.";
