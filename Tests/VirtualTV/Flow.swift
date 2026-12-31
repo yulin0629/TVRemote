@@ -400,7 +400,8 @@ final class Routing: XCTestCase {
         XCTAssertEqual(wakeRow.label, "開機")
         item("tv-Google Test").tap()
         let timeout = app.staticTexts["電視未回應。若電視在待機，請點「開機」。"]
-        XCTAssertTrue(timeout.waitForExistence(timeout: 8))
+        // The app waits 15 seconds for the TV before it says so.
+        XCTAssertTrue(timeout.waitForExistence(timeout: 20))
         try await check(1, 1)
         XCTAssertTrue(wakeRow.exists && wakeRow.isHittable, "A listed paired Sony needs an explicit wake action after timeout")
         wakeRow.tap()
@@ -438,7 +439,8 @@ final class Routing: XCTestCase {
         XCTAssertTrue(item("tv-KD-Test").label.contains("目前未搜尋到"))
         item("tv-wake-KD-Test").tap()
         let prompt = NSPredicate(format: "label CONTAINS '電視電源鍵' AND label CONTAINS '重連'")
-        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 8))
+        // The app waits 15 seconds for the TV before it says so.
+        XCTAssertTrue(app.staticTexts.matching(prompt).firstMatch.waitForExistence(timeout: 20))
         try await check(1, 1)
 
         // Follow the recovery prompt while Bonjour is still unavailable.

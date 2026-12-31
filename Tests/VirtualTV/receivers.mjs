@@ -391,7 +391,9 @@ const journal = http.createServer(async (req, res) => {
   assert.notEqual(req.url, '/unexpected', 'the receiver must not be able to redirect a local command')
   if (bravia && req.url === '/sony-pin') return res.end(pin || '')
   if (url.pathname.startsWith('/sony/')) {
-    assert(bravia && pairedPeer && googleOn)
+    assert(sony && pairedPeer && googleOn)
+    // Opening More asks any Sony for its inputs. One without this API must not stop the remote.
+    if (!bravia) return res.writeHead(404).end()
     assert.equal(req.method, 'POST')
     const body = await requestBody(req)
     if (body === null) return
